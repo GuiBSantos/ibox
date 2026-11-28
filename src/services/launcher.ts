@@ -202,6 +202,10 @@ export const useLauncher = create<LauncherState>((set, get) => ({
     set({ phase: "starting" });
     try {
       const running = await launcherApi.launch(gameId);
+      // lancement confié à une boutique (Steam déjà ouvert, Epic…) : sa fin (`launch://ended`)
+      // peut arriver avant la réponse de la commande. La repasser à « running » laissait iBox
+      // « en jeu » pour toujours, bouton Jouer bloqué (retour de zay, 1.0.33).
+      if (get().phase !== "starting") return;
       music.setSuspended(true);
       set({ phase: "running", current: { gameId, title, emulatorName: running.emulatorName, startedAt: Date.now() } });
     } catch (e) {
@@ -243,9 +247,19 @@ export const useLauncher = create<LauncherState>((set, get) => ({
       // l'historique de jeu (dernière partie, temps de jeu) a changé
       void import("./library").then(({ useLibrary }) => useLibrary.getState().reload());
     });
+    // filet de sécurité : le natif ne suit plus aucune partie, l'interface non plus
+    const reconcile = window.setInterval(() => {
+      if (get().phase !== "running") return;
+      void launcherApi.status().then((running) => {
+        if (running || get().phase !== "running") return;
+        music.setSuspended(get().storeGame !== null);
+        set({ phase: "idle", current: null });
+      }, () => undefined);
+    }, 5000);
     return () => {
       offStore();
       offEnded();
+      window.clearInterval(reconcile);
     };
   },
 }));

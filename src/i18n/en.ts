@@ -4635,4 +4635,12 @@ export const EN: Record<string, string> = {
     "Music in the Box reopens where you left it",
   "Le lecteur se rouvre sur l’écran où il a été fermé, même après avoir relancé iBox. Si cet écran est débranché, il s’ouvre sur celui d’iBox ou du jeu.":
     "The player reopens on the screen where it was closed, even after restarting iBox. If that screen is unplugged, it opens on the screen of iBox or of the game.",
+  "Une intro au lancement":
+    "A launch intro",
+  "Nouvelle intro au lancement : la boîte d’iBox s’ouvre sur quelques notes de piano, des jaquettes en sortent puis y rentrent, et elle s’ouvre sur votre bibliothèque. Un clic, une touche ou un bouton de manette la passe.":
+    "New launch intro: the iBox box opens to a few piano notes, game cases fly out and back in, then it opens onto your library. Any click, key or controller button skips it.",
+  "Plus de jeu « toujours en cours »":
+    "No more game “still running”",
+  "Après quelques parties lancées depuis Steam, Epic ou GOG, iBox pouvait encore se croire en jeu, bouton Jouer bloqué sur « Un jeu est déjà en cours ». La fin de partie n’est plus perdue, et iBox revérifie toutes les cinq secondes qu’une partie tourne vraiment.":
+    "After a few games launched from Steam, Epic or GOG, iBox could still think a game was running, with the Play button stuck on “A game is already running”. The end of a game is no longer lost, and iBox checks every five seconds that a game is really running.",
 };

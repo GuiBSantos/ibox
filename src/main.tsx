@@ -12,6 +12,7 @@ import { loadPlatform } from "./services/platform";
 import { sound } from "./services/sound";
 import { attachSaved } from "./services/saved";
 import { ErrorBoundary, RootFallback } from "./components/shell/ErrorBoundary";
+import { INTRO_CLASS, playIntro } from "./intro/intro";
 
 // erreurs non rattrapées de cette fenêtre : notées dans logs/crash.log
 attachCrashLog();
@@ -77,6 +78,9 @@ if (isSecond) {
 } else if (isToast) {
   void initialize().then(() => import("./components/social/ToastWindow")).then(({ ToastWindow }) => root.render(<ToastWindow />));
 } else {
+  // intro au lancement (src/intro/intro.ts), pendant que la bibliothèque se prépare derrière
+  if ((window as { __iboxWebViewTooOld?: unknown }).__iboxWebViewTooOld) document.documentElement.classList.remove(INTRO_CLASS);
+  else void playIntro();
   void initialize().then(async () => {
     // Android : WebView trop ancienne, le message de `public/webview-check.js` reste affiché
     if ((window as { __iboxWebViewTooOld?: unknown }).__iboxWebViewTooOld) return;

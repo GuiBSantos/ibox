@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.34",
+    date: "2026-11-28",
+    highlights: [
+      { icon: "sparkle", title: "Une intro au lancement", text: "Nouvelle intro au lancement : la boîte d’iBox s’ouvre sur quelques notes de piano, des jaquettes en sortent puis y rentrent, et elle s’ouvre sur votre bibliothèque. Un clic, une touche ou un bouton de manette la passe." },
+      { icon: "gamepad", title: "Plus de jeu « toujours en cours »", text: "Après quelques parties lancées depuis Steam, Epic ou GOG, iBox pouvait encore se croire en jeu, bouton Jouer bloqué sur « Un jeu est déjà en cours ». La fin de partie n’est plus perdue, et iBox revérifie toutes les cinq secondes qu’une partie tourne vraiment." },
+    ],
+  },
+  {
     version: "1.0.33",
     date: "2026-11-28",
     highlights: [
