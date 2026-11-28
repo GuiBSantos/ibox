@@ -14,6 +14,7 @@ import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { sound } from "@/services/sound";
 import { emulatorsApi, useEmulators } from "@/services/emulators";
 import { useNav } from "@/app/navigation";
+import { pcApi } from "@/services/pc";
 
 /**
  * Émulateurs : iBox n'en télécharge aucun. Vous désignez ceux que vous avez
@@ -392,6 +393,21 @@ export function ChooseEmulatorModal({
     setSaved(true);
   };
   const name = (id: number) => emulators.find((e) => e.id === id)?.name ?? "?";
+  // n'importe quelle application (recompilation, lanceur à part) : choisie dans les fichiers
+  const [addError, setAddError] = useState<string | null>(null);
+  const addApp = async () => {
+    setAddError(null);
+    try {
+      const exe = await pcApi.pickExe();
+      if (!exe) return;
+      const added = await launcherApi.add(exe);
+      await useLauncher.getState().load();
+      choose(added.id);
+    } catch (e) {
+      sound.play("error");
+      setAddError(e instanceof Error ? e.message : String(e));
+    }
+  };
   return (
     <Modal title={title} subtitle={onToggleAlternative ? "Touchez un émulateur pour en faire le profil par défaut, cochez les alternatives proposées au lancement." : "Touchez un émulateur pour le choisir."} onClose={onClose}>
       <div className="mb-3 flex items-center gap-2 rounded-xl bg-[var(--accent-soft)] px-4 py-3 text-[0.88rem] font-semibold text-ink">
@@ -440,11 +456,14 @@ export function ChooseEmulatorModal({
             </div>
           );
         })}
-        {emulators.length === 0 && (
-          <p className="rounded-lg bg-cream-deep px-4 py-3 text-[0.9rem] font-semibold text-ink-soft">
-            Ajoutez d'abord un émulateur dans les paramètres.
-          </p>
-        )}
+        <button
+          data-focusable
+          onClick={() => void addApp()}
+          className="ibox-focusable flex h-14 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-ink/15 text-[0.9rem] font-bold text-ink-soft [--ring-radius:var(--radius-lg)] hover:text-ink"
+        >
+          <Icon name="plus" size="1em" /> Ajouter une application…
+        </button>
+        {addError && <p className="px-1 text-[0.82rem] font-semibold text-[#B8573A]">{addError}</p>}
       </div>
       <div className="mt-4 flex justify-end">
         <Button variant="primary" icon="check" onClick={onClose}>Terminé</Button>

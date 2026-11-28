@@ -112,6 +112,17 @@ export function PlayControls({ game, beforeLaunch, row }: { game: Game; beforeLa
   const android = usePlatform((p) => !!p.android);
   const installable = (pcEmulators || android) && !!consoleInfo(game.platformId)?.recommended;
   const consoleEmu = emulators.find((e) => e.id === platformMap[game.platformId]);
+  // jeu Steam installé : mise à jour en attente ? (relu à l'ouverture de la fiche)
+  const steamApp = game.platformId === "pc" ? launchState(game).install : null;
+  const steamAppId = steamApp?.source === "steam" && steamApp.installed ? steamApp.externalId : null;
+  const [updatePending, setUpdatePending] = useState(false);
+  useEffect(() => {
+    setUpdatePending(false);
+    if (!steamAppId) return;
+    let live = true;
+    void pcApi.steamUpdatePending(steamAppId).then((v) => live && setUpdatePending(v), () => undefined);
+    return () => { live = false; };
+  }, [steamAppId]);
 
   const launch = () => {
     beforeLaunch?.();
@@ -140,6 +151,9 @@ export function PlayControls({ game, beforeLaunch, row }: { game: Game; beforeLa
   if (game.platformId === "pc") {
     const { install, action, reason: pcReason } = launchState(game);
     const why = (action === "install" && reason === "Un jeu est déjà en cours" ? null : reason) ?? pcReason;
+    // Steam a une mise à jour en attente : « Mettre à jour » à la place de « Jouer » (Steam la
+    // fait au lancement, puis lance le jeu)
+    const update = updatePending && action === "play" && install?.source === "steam";
     return (
       <div className={row ? "flex flex-wrap items-start gap-3" : "flex flex-col gap-2"}>
         {why ? (
@@ -149,11 +163,21 @@ export function PlayControls({ game, beforeLaunch, row }: { game: Game; beforeLa
         ) : action === "install" && install ? (
           <InstallButton installId={install.id} source={install.source} />
         ) : (
-          <Button variant="primary" size="lg" icon="play" autoFocusScreen={!busy} disabled={busy} onClick={launch}>
-            {thisOne && busy ? "En cours…" : install?.source === "rsi" ? "Ouvrir RSI Launcher" : "Jouer"}
+          <Button variant="primary" size="lg" icon={update ? "download" : "play"} autoFocusScreen={!busy} disabled={busy} onClick={launch} title={update ? "Steam a une mise à jour pour ce jeu : elle se fait au lancement" : undefined}>
+            {thisOne && busy ? "En cours…" : install?.source === "rsi" ? "Ouvrir RSI Launcher" : update ? "Mettre à jour" : "Jouer"}
           </Button>
         )}
         {action !== "install" && <RemotePlayButton game={game} size={row ? "lg" : "md"} onLaunch={why ? undefined : launch} />}
+        {/* magasin du jeu : un simple lien, dans le client de la boutique */}
+        {install?.source === "steam" && (
+          <button
+            data-focusable
+            onClick={() => { sound.play("select"); void pcApi.openStore(install.id).catch(() => undefined); }}
+            className="ibox-focusable basis-full self-start rounded-full px-2 py-0.5 text-[0.82rem] font-bold text-accent-text underline-offset-2 hover:underline [--ring-radius:999px]"
+          >
+            Voir dans le magasin Steam
+          </button>
+        )}
       </div>
     );
   }

@@ -53,6 +53,10 @@ export const pcApi = {
   setPreferred: (installId: number) => call<void>("pc_set_preferred", { installId }),
   removeInstall: (installId: number) => call<boolean>("pc_remove_install", { installId }),
   setHidden: (installId: number, hidden: boolean) => call<void>("pc_set_hidden", { installId, hidden }),
+  /** Mise à jour Steam en attente (lue dans le manifeste du jeu). */
+  steamUpdatePending: (appId: string) => (isTauri() ? call<boolean>("pc_steam_update_pending", { appId }) : Promise.resolve(false)),
+  /** Page du jeu dans le magasin de sa boutique (Steam : dans le client Steam). */
+  openStore: (installId: number) => call<void>("pc_open_store", { installId }),
   /** Synchronise les boutiques activées (jeux installés). */
   sync: (enabled: string[]) => call<PcSyncSummary[]>("pc_sync", { enabled }),
   /** Ouvre la fenêtre d'installation de la boutique ; renvoie son nom. */

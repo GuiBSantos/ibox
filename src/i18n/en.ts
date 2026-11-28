@@ -4655,4 +4655,19 @@ export const EN: Record<string, string> = {
     "Mega Pokémon",
   "Pour décorer l’accueil, les Pokémon qui en ont une proposent leur forme Méga, Méga X et Méga Y comprises, en 3D animée normale et chromatique.":
     "To decorate the home screen, Pokémon that have one now offer their Mega form, Mega X and Mega Y included, in animated 3D, normal and shiny.",
+  "Voir dans le magasin Steam": "View in the Steam store",
+  "Steam a une mise à jour pour ce jeu : elle se fait au lancement": "Steam has an update for this game: it installs when you launch it",
+  "Ajouter une application…": "Add an app…",
+  "Mise à jour Steam signalée":
+    "Steam updates shown",
+  "Quand Steam a une mise à jour pour un jeu, le bouton Jouer de sa fiche devient « Mettre à jour » : Steam l’installe au lancement, puis lance le jeu.":
+    "When Steam has an update for a game, the Play button on its page becomes “Update”: Steam installs it at launch, then starts the game.",
+  "Le magasin du jeu en un clic":
+    "The game’s store page in one click",
+  "Sous le bouton Jouer d’un jeu Steam, « Voir dans le magasin Steam » ouvre sa page dans Steam, sans connexion à votre compte dans iBox.":
+    "Under the Play button of a Steam game, “View in the Steam store” opens its page in Steam, with no sign-in to your account inside iBox.",
+  "N’importe quelle application comme lanceur":
+    "Any app as a launcher",
+  "Dans le choix de l’émulateur d’un jeu ou d’une console, « Ajouter une application… » permet de choisir n’importe quel programme : une recompilation avec son propre lanceur garde sa console et ses belles illustrations.":
+    "When choosing the emulator of a game or console, “Add an app…” lets you pick any program: a recompilation with its own launcher keeps its console and its full artwork.",
 };

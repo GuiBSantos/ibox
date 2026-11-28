@@ -13,6 +13,9 @@ export const CHANGELOG: Release[] = [
     version: "1.0.35",
     date: "2026-11-28",
     highlights: [
+      { icon: "download", title: "Mise à jour Steam signalée", text: "Quand Steam a une mise à jour pour un jeu, le bouton Jouer de sa fiche devient « Mettre à jour » : Steam l’installe au lancement, puis lance le jeu." },
+      { icon: "globe", title: "Le magasin du jeu en un clic", text: "Sous le bouton Jouer d’un jeu Steam, « Voir dans le magasin Steam » ouvre sa page dans Steam, sans connexion à votre compte dans iBox." },
+      { icon: "gamepad", title: "N’importe quelle application comme lanceur", text: "Dans le choix de l’émulateur d’un jeu ou d’une console, « Ajouter une application… » permet de choisir n’importe quel programme : une recompilation avec son propre lanceur garde sa console et ses belles illustrations." },
       { icon: "shelf", title: "Retour à la collection", text: "Sur la fiche d’un jeu ouvert depuis une collection, Retour rouvre la collection et son étagère ramène le boîtier du jeu, au lieu de revenir à l’accueil sans animation." },
       { icon: "sparkle", title: "Les Pokémon en forme Méga", text: "Pour décorer l’accueil, les Pokémon qui en ont une proposent leur forme Méga, Méga X et Méga Y comprises, en 3D animée normale et chromatique." },
     ],

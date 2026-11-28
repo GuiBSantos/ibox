@@ -558,6 +558,14 @@ pub fn sync_source(conn: &mut Connection, source: &str, entries: &[SourceEntry])
     Ok(sum)
 }
 
+/// Page du jeu dans le magasin de sa boutique, si iBox sait l'ouvrir.
+pub fn store_target(source: &str, external_id: &str) -> Option<String> {
+    match source {
+        "steam" if !external_id.is_empty() && external_id.bytes().all(|b| b.is_ascii_digit()) => Some(format!("steam://store/{external_id}")),
+        _ => None,
+    }
+}
+
 /// Jeux Steam : installés (fichiers locaux) et, avec la clé de l'utilisateur,
 /// possédés (API Web officielle) puis, si demandé, ceux de la Famille Steam
 /// (bibliothèques publiques des autres membres). `None` si Steam n'est pas installé.
@@ -936,6 +944,28 @@ pub mod commands {
         Ok(Vec::new())
     }
 
+    /// Mise à jour Steam en attente pour ce jeu (fiche : « Mettre à jour » au lieu de « Jouer »).
+    #[tauri::command]
+    pub async fn pc_steam_update_pending(app_id: String) -> Res<bool> {
+        if cfg!(target_os = "android") {
+            return Ok(false);
+        }
+        tauri::async_runtime::spawn_blocking(move || steam::root().is_some_and(|root| steam::update_pending(&root, &app_id)))
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    /// Ouvre la page du jeu dans le magasin de sa boutique (Steam : dans le client Steam, sans
+    /// connexion de compte dans iBox).
+    #[tauri::command]
+    pub fn pc_open_store(state: State<LibraryState>, install_id: i64) -> Res<()> {
+        let (source, id): (String, String) = state.with(|c| {
+            Ok(c.query_row("SELECT source, external_id FROM pc_installs WHERE id = ?1", [install_id], |r| Ok((r.get(0)?, r.get(1)?)))?)
+        })?;
+        let target = store_target(&source, &id).ok_or("Pas de page de magasin pour ce jeu.")?;
+        crate::shell::open_target(target)
+    }
+
     /// Ouvre la fenêtre d'installation de la boutique. Renvoie le nom de la boutique.
     #[tauri::command]
     pub fn pc_install(state: State<LibraryState>, install_id: i64) -> Res<String> {
@@ -1234,6 +1264,13 @@ mod tests {
         set_hidden(&conn, inst[0].id, true).unwrap();
         sync_source(&mut conn, "steam", &[entry("1966720", "Lethal Company", true)]).unwrap();
         assert!(installs(&conn, lethal.id).unwrap()[0].hidden);
+    }
+
+    #[test]
+    fn page_du_magasin_steam_seulement() {
+        assert_eq!(store_target("steam", "367520").as_deref(), Some("steam://store/367520"));
+        assert_eq!(store_target("steam", "1;calc"), None);
+        assert_eq!(store_target("epic", "abc"), None);
     }
 
     #[test]

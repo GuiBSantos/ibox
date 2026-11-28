@@ -224,6 +224,27 @@ pub fn parse_manifest(text: &str, steamapps: &Path) -> Option<SteamApp> {
     })
 }
 
+/// Une mise à jour attend ou est en cours pour ce jeu installé (`StateFlags` du manifeste, valeurs
+/// d'`EAppState` de Steam : 2 mise à jour requise, 256 en cours, 512 en pause, 1024 commencée,
+/// 1048576 téléchargement, 2097152 préparation, 4194304 application). Steam ne la note qu'après
+/// l'avoir vue : sans Steam ouvert depuis, rien n'est signalé.
+pub fn update_flags(flags: u32) -> bool {
+    const PENDING: u32 = 2 | 256 | 512 | 1024 | 1_048_576 | 2_097_152 | 4_194_304;
+    flags & 4 != 0 && flags & PENDING != 0
+}
+
+/// Mise à jour en attente d'un jeu Steam installé (lecture de son seul manifeste).
+pub fn update_pending(root: &Path, appid: &str) -> bool {
+    if appid.is_empty() || !appid.bytes().all(|b| b.is_ascii_digit()) {
+        return false;
+    }
+    libraries(root).iter().find_map(|lib| std::fs::read_to_string(lib.join("steamapps").join(format!("appmanifest_{appid}.acf"))).ok()).is_some_and(|text| {
+        let doc = vdf::parse(&text);
+        let flags = doc.get("AppState").and_then(|a| a.get("StateFlags")).and_then(Value::str).and_then(|f| f.parse().ok()).unwrap_or(0);
+        update_flags(flags)
+    })
+}
+
 /// Temps de jeu (minutes) enregistré par Steam pour un compte.
 pub fn playtimes(root: &Path, owner_steamid64: &str) -> HashMap<String, i64> {
     let mut out = HashMap::new();
@@ -514,5 +535,32 @@ mod tests {
         std::fs::create_dir_all(tmp.path().join("steamapps")).unwrap();
         assert!(valid_root(tmp.path()));
         assert!(!valid_root(Path::new("relatif/Steam")));
+    }
+
+    #[test]
+    fn mise_a_jour_en_attente_selon_le_manifeste() {
+        assert!(!update_flags(4), "installé, à jour");
+        assert!(update_flags(6), "mise à jour requise");
+        assert!(update_flags(4 | 1024 | 1_048_576), "téléchargement commencé");
+        assert!(!update_flags(2), "pas installé : c'est une installation, pas une mise à jour");
+        let tmp = tempfile::tempdir().unwrap();
+        let apps = tmp.path().join("steamapps");
+        std::fs::create_dir_all(&apps).unwrap();
+        std::fs::write(apps.join("appmanifest_367520.acf"), "\"AppState\"
+{
+	\"appid\"	\"367520\"
+	\"StateFlags\"	\"6\"
+}
+").unwrap();
+        std::fs::write(apps.join("appmanifest_620.acf"), "\"AppState\"
+{
+	\"appid\"	\"620\"
+	\"StateFlags\"	\"4\"
+}
+").unwrap();
+        assert!(update_pending(tmp.path(), "367520"));
+        assert!(!update_pending(tmp.path(), "620"));
+        assert!(!update_pending(tmp.path(), "999"));
+        assert!(!update_pending(tmp.path(), "../x"));
     }
 }
