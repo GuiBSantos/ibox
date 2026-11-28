@@ -26,7 +26,7 @@ export interface PluginTexts { name?: string; description?: string; notes?: stri
  * Texte d'un plugin dans la langue d'iBox : `i18n[langue]`, puis `i18n.en`, puis la base.
  * L'anglais est la langue par défaut des plugins ; un ancien plugin sans `i18n` garde son texte.
  */
-export function pluginText(p: PluginView, field: keyof PluginTexts, lang: "fr" | "en"): string {
+export function pluginText(p: PluginView, field: keyof PluginTexts, lang: string): string {
   const base = field === "notes" ? p.available?.notes : field === "screen" ? p.screen : p[field];
   return p.i18n?.[lang]?.[field] || p.i18n?.en?.[field] || base || "";
 }
@@ -45,10 +45,10 @@ export const installPlugin = (id: string) => invoke<PluginList>("plugins_install
 export const setPluginEnabled = (id: string, enabled: boolean) => invoke<PluginList>("plugins_set_enabled", { id, enabled });
 export const uninstallPlugin = (id: string) => invoke<PluginList>("plugins_uninstall", { id });
 /** Langue et thème d'iBox pour les pages des plugins (panneau en jeu, Studio). */
-export const setPluginLook = (lang: "fr" | "en", dark: boolean) => (isTauri() ? invoke<void>("plugins_look", { lang, dark }) : Promise.resolve());
+export const setPluginLook = (lang: string, dark: boolean) => (isTauri() ? invoke<void>("plugins_look", { lang, dark }) : Promise.resolve());
 
 /** Ouvre l'écran plein d'un plugin (iClips Studio) dans la langue et le thème d'iBox. */
-export const openPluginScreen = (id: string, lang: "fr" | "en") =>
+export const openPluginScreen = (id: string, lang: string) =>
   invoke<void>("plugins_open_screen", { id, lang, dark: getComputedStyle(document.documentElement).colorScheme.includes("dark") });
 
 /** Libellé lisible d'une permission (affiché avant l'installation). */

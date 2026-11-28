@@ -10,7 +10,7 @@ import { Button, Segmented } from "@/components/ui/Button";
 import { getAppInfo, type AppInfo } from "@/services/native";
 import { BackupsPanel } from "@/components/library/BackupsPanel";
 import { duplicateGroups } from "@/components/game/Versions";
-import { useUpdater } from "@/services/updater";
+import { notesIn, useUpdater } from "@/services/updater";
 import { useLibrary } from "@/services/library";
 import { CLIP_SECONDS_CHOICES } from "@/services/community";
 import { useNotifications } from "@/services/notifications";
@@ -280,6 +280,7 @@ export function DuplicatesButton() {
 }
 
 function UpdatesPanel() {
+  const language = useSettings((st) => st.language ?? "en");
   const { available, notes, installing, progress, error, check, install } = useUpdater();
   // Android : APK vérifié par sa somme SHA-256, puis installeur d'Android (l'utilisateur confirme)
   const android = usePlatform((p) => p.android);
@@ -315,7 +316,7 @@ function UpdatesPanel() {
               : version
                 ? `Nouvelle version ${version} disponible${info ? ` (vous avez la ${info.current})` : ""}.`
                 : info ? `iBox est à jour (version ${info.current}). iBox vérifie tout seul toutes les 30 minutes.` : "Vérifiez si une nouvelle version d'iBox est disponible."}
-        {(notes ?? info?.notes) && version && <p data-no-i18n className="mt-1 whitespace-pre-line text-ink">{notes ?? info?.notes}</p>}
+        {notesIn(notes ?? info?.notes, language) && version && <p data-no-i18n className="mt-1 whitespace-pre-line text-ink">{notesIn(notes ?? info?.notes, language)}</p>}
         {installing && <p role="status" className="mt-2">{status}</p>}
         {installing && progress?.stage === "downloading" && (
           <progress className="mt-1 w-full" aria-label="Téléchargement de la mise à jour" max={100} value={percent} />
@@ -424,7 +425,7 @@ function AddToSteamButton() {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       // illustrations dans la langue d'iBox (sous-titre de la grille et de la capsule)
-      const r = await invoke<{ added: boolean }>("steam_add_ibox", { lang: useSettings.getState().language ?? "fr" });
+      const r = await invoke<{ added: boolean }>("steam_add_ibox", { lang: useSettings.getState().language ?? "en" });
       setState({ busy: false, ok: true, message: r.added ? "Ajouté : relancez Steam pour voir iBox dans votre bibliothèque." : "iBox est déjà dans votre bibliothèque Steam : illustrations mises à jour." });
     } catch (e) {
       setState({ busy: false, ok: false, message: String(e) });

@@ -8,7 +8,7 @@ import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import type { Game } from "@/domain/types";
 import { ShelfView } from "@/three/lazy";
 import { ShelfRow } from "@/components/ui/Section";
-import { Modal } from "@/components/ui/Modal";
+import { MODAL_ACTIONS, Modal } from "@/components/ui/Modal";
 import { Button, Segmented } from "@/components/ui/Button";
 import { IconBar, IconBarButton } from "@/components/ui/IconBar";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -140,12 +140,9 @@ export function CollectionsRow() {
     return input.onBack(() => { finish(); return true; });
   }, [organizing]);
 
-  return (
-    <ShelfRow
-      title="Mes collections"
-      group="home-collections"
-      wrap
-      action={
+  // les boutons de la section (Organiser, Décoration, Nouvelle collection) : en haut de la
+  // section, puis en barre flottante en bas de l'écran quand on descend dans les collections
+  const actions = (
         <IconBar>
           {list.length > 1 && (
             <IconBarButton
@@ -161,8 +158,32 @@ export function CollectionsRow() {
           {!organizing && <IconBarButton icon="sparkle" label="Décoration" title="Ajouter une décoration (image ou GIF)" cue="open" tint="var(--tone-pink-ink)" onClick={() => setDecorating("new")} />}
           {!organizing && <IconBarButton icon="plus" label="Nouvelle collection" cue="open" tint="var(--tone-blue-ink)" onClick={() => setEditing("new")} />}
         </IconBar>
-      }
+  );
+  const head = useRef<HTMLDivElement>(null);
+  const tail = useRef<HTMLDivElement>(null);
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const a = head.current?.getBoundingClientRect();
+      const b = tail.current?.getBoundingClientRect();
+      setFloating(!!a && !!b && a.top < 40 && b.top > window.innerHeight * 0.3);
+    };
+    check();
+    window.addEventListener("scroll", check, true);
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check, true);
+      window.removeEventListener("resize", check);
+    };
+  }, [list.length]);
+  return (
+    <ShelfRow
+      title="Mes collections"
+      group="home-collections"
+      wrap
+      action={actions}
     >
+      <div ref={head} aria-hidden className="absolute" />
       {list.length === 0 && (
         <div className="flex h-40 items-center gap-3 rounded-lg bg-white/60 px-6 text-[0.95rem] font-semibold text-ink-soft">
           <Icon name="grid" /> Rangez vos jeux comme vous voulez : « À finir », « Coop »… depuis la fiche d'un jeu (bouton Collections).
@@ -256,6 +277,24 @@ export function CollectionsRow() {
           );
         })}
       </motion.div>
+      <div ref={tail} aria-hidden />
+      {createPortal(
+        <AnimatePresence>
+          {floating && active && !organizing && !open && !editing && !decorating && list.length > 0 && (
+            <motion.div
+              key="collections-bar"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduced ? { opacity: 0, transition: TWEEN.fast } : { opacity: 0, y: 16, scale: 0.97, transition: TWEEN.fast }}
+              transition={reduced ? TWEEN.fast : SPRING.smooth}
+              className="fixed bottom-[4.5rem] left-1/2 z-[120] -translate-x-1/2"
+            >
+              {actions}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
       {/* rangement : la barre suit l'écran (posée en bas, au-dessus des aides) avec un vrai bouton Valider */}
       {createPortal(
         <AnimatePresence>
@@ -709,7 +748,8 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
           </EditorSection>
         )}
 
-        <div className="mt-1 flex flex-wrap justify-between gap-2">
+        {error && <p role="alert" className="text-[0.85rem] font-bold text-peach-deep">{error}</p>}
+        <div className={MODAL_ACTIONS}>
           {collection ? (
             confirm ? (
               <Button
@@ -743,7 +783,6 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
             Enregistrer
           </Button>
         </div>
-        {error && <p role="alert" className="text-[0.85rem] font-bold text-peach-deep">{error}</p>}
       </form>
     </Modal>
   );
@@ -1086,7 +1125,7 @@ function OrderEditor({ collection, games, onClose }: { collection: Collection; g
         <button type="button" data-focusable disabled={index === ordered.length - 1} aria-label={`Descendre ${game.title}`} onClick={() => move(index, 1)} className="ibox-focusable rounded-full bg-white px-3 py-1 disabled:opacity-30">↓</button>
       </div>)}
     </div>
-    <div className="mt-4 flex justify-end"><Button variant="primary" icon="check" onClick={() => { setStyle(collection.id, { ...useCollectionStyles.getState().styles[collection.id], gameOrder: ordered.map((g) => g.dbId!).filter((id) => id !== undefined) }); saved(); onClose(); }}>Enregistrer</Button></div>
+    <div className={`${MODAL_ACTIONS} !justify-end`}><Button variant="primary" icon="check" onClick={() => { setStyle(collection.id, { ...useCollectionStyles.getState().styles[collection.id], gameOrder: ordered.map((g) => g.dbId!).filter((id) => id !== undefined) }); saved(); onClose(); }}>Enregistrer</Button></div>
   </Modal>;
 }
 
@@ -1150,7 +1189,7 @@ function GamesEditor({ collection, onClose }: { collection: Collection; onClose:
             );
           })}
         </div>
-        <div className="flex justify-end">
+        <div className={`${MODAL_ACTIONS} !justify-end`}>
           <Button variant="primary" icon="check" onClick={onClose}>Terminé</Button>
         </div>
       </div>
@@ -1453,7 +1492,8 @@ function DecorEditor({ decor, onClose }: { decor: Collection | null; onClose: ()
             <p className="text-[0.8rem] text-ink-soft">PNG ou WebP transparents et GIF animés rendent le mieux.</p>
           </div>
         )}
-        <div className="flex flex-wrap justify-between gap-2">
+        {error && <p role="alert" className="text-[0.85rem] font-bold text-peach-deep">{error}</p>}
+        <div className={MODAL_ACTIONS}>
           {decor ? (
             confirm ? (
               <Button type="button" icon="trash" cue="back" disabled={saving} onClick={async () => {
@@ -1466,7 +1506,6 @@ function DecorEditor({ decor, onClose }: { decor: Collection | null; onClose: ()
             {decor ? "Enregistrer" : "Ajouter"}
           </Button>
         </div>
-        {error && <p role="alert" className="text-[0.85rem] font-bold text-peach-deep">{error}</p>}
       </div>
     </Modal>
   );

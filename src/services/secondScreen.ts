@@ -256,7 +256,7 @@ async function send() {
   const dark = document.documentElement.dataset.theme === "dark";
   const state: SecondState = {
     v: 1,
-    lang: s.language === "en" ? "en" : "fr",
+    lang: s.language ?? "en",
     dark,
     reduced: document.documentElement.dataset.motion === "reduced",
     sound: { enabled: s.soundEnabled, volume: s.soundVolume },

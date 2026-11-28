@@ -59,7 +59,7 @@ type AndroidState = ReturnType<typeof useAndroidPlatform> & { status: ConsoleSta
 
 function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState }) {
   const reduced = useReducedMotion();
-  const lang = useSettings((s) => s.language ?? "fr");
+  const lang = useSettings((s) => s.language ?? "en");
   const go = useNav((s) => s.go);
   const { platformMap, emulators } = useLauncher();
   const overview = useEmulators((s) => s.overview);
@@ -132,7 +132,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
           <StatusPill status={status} />
           {info.generation && (
             <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[0.78rem] font-bold text-ink-soft ring-1 ring-ink/8">
-              {lang === "en" ? <span data-no-i18n>Generation {info.generation}</span> : <span data-no-i18n>{info.generation}e génération</span>}
+              {lang !== "fr" ? <span data-no-i18n>Generation {info.generation}</span> : <span data-no-i18n>{info.generation}e génération</span>}
             </span>
           )}
           {info.support === "discovery" && (
@@ -141,7 +141,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
         </div>
 
         <p data-no-i18n className="mt-5 max-w-[38rem] text-[1.08rem] leading-relaxed font-semibold text-ink">
-          {info.history[lang]}
+          {info.history[lang === "fr" ? "fr" : "en"]}
         </p>
 
         {android ? <AndroidHeroAction info={info} status={status} /> : <HeroAction info={info} status={status} />}

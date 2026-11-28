@@ -148,11 +148,12 @@ pub fn entry(name: &str, exe: &str, icon: &str) -> BVal {
     ])
 }
 
-/// Illustrations embarquées pour une langue (`fr` par défaut, `en`) : (suffixe du nom de fichier
+/// Illustrations embarquées pour une langue (`fr`, anglais pour toute autre) : (suffixe du nom de fichier
 /// Steam, contenu).
 #[cfg(any(target_os = "linux", test))]
 pub fn artwork(lang: &str) -> [(&'static str, &'static [u8]); 5] {
-    let english = lang.eq_ignore_ascii_case("en");
+    // le français a ses images ; toute autre langue prend l'anglais (repli)
+    let english = !lang.eq_ignore_ascii_case("fr");
     [
         ("p.jpg", if english { include_bytes!("../../assets/steam/portrait_en.jpg") } else { include_bytes!("../../assets/steam/portrait.jpg") }),
         (".jpg", if english { include_bytes!("../../assets/steam/wide_en.jpg") } else { include_bytes!("../../assets/steam/wide.jpg") }),
@@ -277,7 +278,7 @@ pub async fn steam_add_ibox(lang: Option<String>) -> Result<Added, String> {
         #[cfg(target_os = "linux")]
         {
             let grid = file.parent().map(|d| d.join("grid")).ok_or("dossier Steam invalide")?;
-            let icon = write_artwork(&grid, shortcut_id(&format!("\"{exe}\""), "iBox"), lang.as_deref().unwrap_or("fr"))?;
+            let icon = write_artwork(&grid, shortcut_id(&format!("\"{exe}\""), "iBox"), lang.as_deref().unwrap_or("en"))?;
             add_to(&file, "iBox", &exe, &icon.to_string_lossy())
         }
         #[cfg(not(target_os = "linux"))]

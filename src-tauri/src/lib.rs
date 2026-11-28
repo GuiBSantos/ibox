@@ -309,6 +309,7 @@ pub fn run() {
             meta_cmd::avatar_steam_download,
             app_quit,
             shell::shell_behavior_set,
+            shell::shell_tray_labels,
             shell::shell_hide,
             shell::shell_minimize,
             achievements::achievements_read,

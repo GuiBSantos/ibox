@@ -109,7 +109,7 @@ export interface SecondCollection {
 
 export interface SecondState {
   v: 1;
-  lang: "fr" | "en";
+  lang: string;
   dark: boolean;
   reduced: boolean;
   sound: { enabled: boolean; volume: number };
@@ -211,7 +211,7 @@ export function sessionTime(startedAt: number | undefined, now: number): string 
 }
 
 /** Clavier tactile des notes (la fenêtre du bas ne prend jamais le focus : pas de clavier du système). */
-export function keyboardRows(lang: "fr" | "en"): string[][] {
+export function keyboardRows(lang: string): string[][] {
   const letters = lang === "fr" ? ["azertyuiop", "qsdfghjklm", "wxcvbn'-?"] : ["qwertyuiop", "asdfghjkl'", "zxcvbnm-?"];
   return [["1234567890"], ...letters.map((r) => [r])].map(([r]) => [...r]);
 }

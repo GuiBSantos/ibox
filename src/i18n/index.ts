@@ -1,20 +1,22 @@
-import { EN } from "./en";
+import { FALLBACK_LANG, SOURCE_LANG, language, offeredLanguages, pickLanguage, type Lang } from "./languages";
+
+export { LANGUAGES, offeredLanguages, intlLocale, share, type Lang, type Language } from "./languages";
 
 /**
- * Traduction de l'interface. Le français est la langue source : chaque texte
+ * Traduction de l'interface. Le français est la langue source du code : chaque texte
  * affiché (nœuds de texte et attributs lisibles : placeholder, aria-label,
  * title, alt) est remplacé par sa traduction au moment où il apparaît, grâce à
  * un MutationObserver. Les composants n'ont pas à changer ; les gabarits
  * (« {0} jeux ») couvrent les textes variables.
  *
+ * Chaque langue est un fichier `src/i18n/<code>.ts` (registre : `languages.ts`). Une clé
+ * absente ou vide d'une langue prend le texte anglais (`en.ts`), langue par défaut.
  * Changer de langue recharge la fenêtre : on repart toujours du français.
  */
-export type Lang = "fr" | "en";
 
 const ATTRS = ["placeholder", "aria-label", "title", "alt"] as const;
 const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE", "PRE"]);
 
-const exact = new Map<string, string>();
 interface Pattern {
   re: RegExp;
   out: string;
@@ -23,27 +25,51 @@ interface Pattern {
   /** Longueur totale du texte fixe (départage). */
   fixed: number;
 }
-const patterns: Pattern[] = [];
-for (const [fr, en] of Object.entries(EN)) {
-  const key = fr.trim();
-  if (!/\{\d+\}/.test(key)) {
-    exact.set(key, en);
-    continue;
-  }
-  const parts = key.split(/\{\d+\}/);
-  // Un marqueur collé à la fin d'un mot (« jour{1} ») n'est qu'une marque de pluriel : il ne
-  // capture que quelques lettres, sinon « Mises à jour automatiques » devenait « Mises à days ».
-  const escape = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const source = parts
-    .map((p, i) => (i === 0 ? "" : /[A-Za-zÀ-ÿ]$/.test(parts[i - 1]) ? "([a-zàâçéèêëîïôûùü]{0,3})" : "(.*?)") + escape(p))
-    .join("");
-  const re = new RegExp(`^${source}$`, "s");
-  const hint = parts.reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), "");
-  patterns.push({ re, out: en, hint, fixed: parts.join("").length });
+interface Dictionary {
+  exact: Map<string, string>;
+  patterns: Pattern[];
 }
-// les gabarits les plus précis d'abord (à égalité, celui qui a le plus de texte fixe :
-// « Associer {0} jeu{1}… » avant « Associer {0} »)
-patterns.sort((a, b) => b.hint.length - a.hint.length || b.fixed - a.fixed);
+
+/** Dictionnaire d'une langue : ses traductions, et l'anglais pour les clés absentes ou vides. */
+function compile(lang: Lang): Dictionary {
+  const exact = new Map<string, string>();
+  const patterns: Pattern[] = [];
+  const merged: Record<string, string> = { ...(language(FALLBACK_LANG)?.strings ?? {}) };
+  if (lang !== FALLBACK_LANG) {
+    for (const [fr, out] of Object.entries(language(lang)?.strings ?? {})) if (typeof out === "string" && out.trim() !== "") merged[fr] = out;
+  }
+  for (const [fr, out] of Object.entries(merged)) {
+    const key = fr.trim();
+    if (!/\{\d+\}/.test(key)) {
+      exact.set(key, out);
+      continue;
+    }
+    const parts = key.split(/\{\d+\}/);
+    // Un marqueur collé à la fin d'un mot (« jour{1} ») n'est qu'une marque de pluriel : il ne
+    // capture que quelques lettres, sinon « Mises à jour automatiques » devenait « Mises à days ».
+    const escape = (p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const source = parts
+      .map((p, i) => (i === 0 ? "" : /[A-Za-zÀ-ÿ]$/.test(parts[i - 1]) ? "([a-zàâçéèêëîïôûùü]{0,3})" : "(.*?)") + escape(p))
+      .join("");
+    const re = new RegExp(`^${source}$`, "s");
+    const hint = parts.reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), "");
+    patterns.push({ re, out, hint, fixed: parts.join("").length });
+  }
+  // les gabarits les plus précis d'abord (à égalité, celui qui a le plus de texte fixe :
+  // « Associer {0} jeu{1}… » avant « Associer {0} »)
+  patterns.sort((a, b) => b.hint.length - a.hint.length || b.fixed - a.fixed);
+  return { exact, patterns };
+}
+
+const dictionaries = new Map<Lang, Dictionary>();
+function dictionary(lang: Lang): Dictionary {
+  let d = dictionaries.get(lang);
+  if (!d) dictionaries.set(lang, (d = compile(lang)));
+  return d;
+}
+
+/** Langue de la page (posée par `startTranslation`) ; l'anglais avant. */
+let active: Lang = FALLBACK_LANG;
 
 /** Longueur maximale d'une partie variable de gabarit (un titre de jeu, un nom, un nombre). */
 const MAX_SLOT = 120;
@@ -54,9 +80,11 @@ const FRENCH_HINT =
   /[àâçéèêëîïôûùüœ’«»]|\b(le|la|les|des|du|une|un|vos|votre|pour|avec|dans|sur|est|pas|aucun|aucune|jeux?|et|ou|ce|cette|ces|au|aux|vous|nous|plus|tous|toutes?|sans|par|qui|que|mes|mon|ma|son|sa|ses|leur|encore|ici|choisir|ouvrir|fermer|ajouter|joueurs?|manettes?|partie|compte|réglages)\b/i;
 
 /** Traduit un texte (null si inconnu). Les parties variables sont traduites elles aussi. */
-export function translate(text: string, depth = 0): string | null {
+export function translate(text: string, lang: Lang = active, depth = 0): string | null {
+  if (lang === SOURCE_LANG) return null;
   const core = text.trim();
   if (!core || !/[A-Za-zÀ-ÿ]/.test(core)) return null;
+  const { exact, patterns } = dictionary(lang);
   let out = exact.get(core);
   if (out === undefined) {
     for (const p of patterns) {
@@ -68,7 +96,7 @@ export function translate(text: string, depth = 0): string | null {
       out = p.out.replace(/\{(\d+)(?:\?([^}]*))?\}/g, (_, i: string, word?: string) => {
         const v = m[Number(i) + 1] ?? "";
         if (word !== undefined) return v ? word : "";
-        return depth < 2 ? (translate(v, depth + 1) ?? v) : v;
+        return depth < 2 ? (translate(v, lang, depth + 1) ?? v) : v;
       });
       break;
     }
@@ -107,8 +135,9 @@ let observer: MutationObserver | null = null;
 
 /** Active la traduction pour toute la page (à appeler une fois au démarrage). */
 export function startTranslation(lang: Lang) {
+  active = lang;
   document.documentElement.lang = lang;
-  if (lang === "fr" || observer) return;
+  if (lang === SOURCE_LANG || observer) return;
   translateNode(document.body);
   observer = new MutationObserver((records, activeObserver) => {
     // Les écritures de traduction ne doivent pas déclencher une seconde traduction.
@@ -129,11 +158,13 @@ export function startTranslation(lang: Lang) {
 }
 
 /** Traduction ponctuelle (textes hors page : notifications système, menus…). */
-export function tr(text: string, lang: Lang): string {
-  return lang === "en" ? (translate(text) ?? text) : text;
+export function tr(text: string, lang: Lang = active): string {
+  return translate(text, lang) ?? text;
 }
 
-/** Langue proposée à la première ouverture : celle de Windows. */
+/** Langue proposée à la première ouverture : celle du système si iBox la propose, sinon l'anglais. */
 export function defaultLang(): Lang {
-  return typeof navigator !== "undefined" && !/^fr\b/i.test(navigator.language) ? "en" : "fr";
+  if (typeof navigator === "undefined") return FALLBACK_LANG;
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+  return pickLanguage(preferred.filter(Boolean), offeredLanguages());
 }

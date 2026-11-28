@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { reloadForLanguage } from "@/services/profiles";
+import { offeredLanguages } from "@/i18n/languages";
 import { usePlatform } from "@/services/platform";
 import { useAndroidDevice } from "@/services/androidDevice";
 import { retry3D, useThreeD, type ThreeDChoice } from "@/services/render3d";
@@ -32,20 +33,18 @@ export function DisplayPage() {
   return (
     <>
       <Group title="Langue" icon="globe">
-        <Row label="Langue de l'interface" note="Français · English">
-          <Segmented<"fr" | "en">
+        <Row label="Langue de l'interface">
+          {/* langues du registre `src/i18n/` ; leurs noms s'écrivent dans leur propre langue */}
+          <Segmented<string>
             label="Langue"
-            value={s.language ?? "fr"}
+            value={s.language ?? "en"}
             onChange={(v) => {
-              if (v === (s.language ?? "fr")) return;
+              if (v === (s.language ?? "en")) return;
               s.set("language", v);
               // on repart toujours du texte d'origine : la fenêtre se recharge
               reloadForLanguage();
             }}
-            options={[
-              { value: "fr", label: "Français" },
-              { value: "en", label: "English" },
-            ]}
+            options={offeredLanguages(s.language).map((l) => ({ value: l.code, label: l.name }))}
           />
         </Row>
       </Group>

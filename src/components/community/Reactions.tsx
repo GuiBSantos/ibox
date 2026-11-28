@@ -83,7 +83,7 @@ export function Comments({ shareId, onCount }: { shareId: string; onCount: (n: n
   const picked = useRef<Picked>(new Map());
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const lang = useSettings((s) => s.language ?? "fr");
+  const lang = useSettings((s) => s.language ?? "en");
   const people = useKnownPeople(items?.map((c) => ({ id: c.authorId, name: c.authorName, avatar: c.avatar })) ?? []);
 
   const load = useCallback((focus?: string) => {

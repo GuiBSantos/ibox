@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { intlLocale } from "@/i18n/languages";
 import { Segmented } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useLauncher } from "@/services/launcher";
@@ -192,7 +193,7 @@ export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "date inconnue";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const lang = document.documentElement.lang === "en" ? "en-GB" : "fr-FR";
+  const lang = intlLocale(document.documentElement.lang || "en", "en-GB");
   return d.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
 }
 

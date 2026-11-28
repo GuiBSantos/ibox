@@ -7,6 +7,13 @@ import { Icon } from "./Icon";
 import { sound } from "@/services/sound";
 
 /**
+ * Rangée de validation d'une fenêtre (Enregistrer, Ajouter, Terminé) : collée au bas de la
+ * fenêtre pendant le défilement, toujours visible sans remonter ni descendre.
+ */
+export const MODAL_ACTIONS =
+  "sticky -bottom-7 z-10 -mx-7 -mb-7 mt-2 flex flex-wrap items-center justify-between gap-2 bg-white px-7 pt-3 pb-6 shadow-[0_-14px_18px_-16px_rgba(0,0,0,0.45)]";
+
+/**
  * Fenêtre modale navigable au clavier et à la manette :
  * - devient la racine de navigation (le focus ne s'échappe pas) ;
  * - Échap / Retour la ferme ;

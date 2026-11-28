@@ -70,7 +70,7 @@ export function manualOptions() {
   return {
     sources: MANUAL_SOURCES.filter((id) => s.manualSources?.[id] !== false),
     region: s.preferredRegion,
-    language: s.language ?? "fr",
+    language: s.language ?? "en",
   };
 }
 

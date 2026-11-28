@@ -72,8 +72,8 @@ export interface SettingsState {
   hideOnLaunch: boolean;
   /** Démarrage avec Windows déjà activé une première fois (l'utilisateur garde ensuite son choix). */
   autostartOffered?: boolean;
-  /** Langue de l'interface. */
-  language?: "fr" | "en";
+  /** Langue de l'interface : code d'un fichier `src/i18n/<code>.ts` (`en`, `pt-BR`…), ou `fr` (langue source). */
+  language?: string;
   /** Dernière version dont l'écran « Quoi de neuf » a été vu. */
   lastSeenVersion?: string;
   /** Notifications d'activité des amis (connexion, jeu lancé). */

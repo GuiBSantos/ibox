@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { START, HIT, LAND, REVEAL, SKIP_REVEAL, lidPose, boxPose, casePose, letterPose, revealProgress } from "./timeline";
+import { START, HIT, LAND, REVEAL, lidPose, boxPose, casePose, letterPose, revealProgress } from "./timeline";
 
 /** Plus grand écart d'une valeur entre deux images à 240 Hz, sur tout le déroulé. */
 function maxStep(value: (T: number) => number, from: number = START, to: number = REVEAL[1]): { step: number; at: number } {
@@ -72,10 +72,8 @@ describe("intro : jaquettes et mot", () => {
 });
 
 describe("intro : ouverture sur la bibliothèque", () => {
-  it("s'ouvre à la fin, ou tout de suite quand on passe", () => {
-    expect(revealProgress(4.9, null)).toBe(0);
-    expect(revealProgress(REVEAL[1], null)).toBe(1);
-    expect(revealProgress(1.5, 1.5)).toBe(0);
-    expect(revealProgress(1.5 + SKIP_REVEAL, 1.5)).toBe(1);
+  it("s'ouvre seulement à la fin", () => {
+    expect(revealProgress(4.9)).toBe(0);
+    expect(revealProgress(REVEAL[1])).toBe(1);
   });
 });

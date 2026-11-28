@@ -8,6 +8,7 @@ import type { Game } from "@/domain/types";
 import { journalApi, type Journal } from "@/services/extras";
 import { formatPlayTime } from "@/services/launcher";
 import { useSettings } from "@/services/settings";
+import { intlLocale } from "@/i18n/languages";
 
 /** Identifiants en base de la fiche et de ses autres versions : leurs parties forment un seul journal. */
 function journalIds(game: Game): number[] {
@@ -78,8 +79,8 @@ export function PlayJournalModal({ game, onClose }: { game: Game; onClose: () =>
 }
 
 function JournalBody({ journal }: { journal: Journal }) {
-  const lang = useSettings((s) => s.language ?? "fr");
-  const locale = lang === "en" ? "en-US" : "fr-FR";
+  const lang = useSettings((s) => s.language ?? "en");
+  const locale = intlLocale(lang);
   const thisYear = new Date().getFullYear();
   const dayLabel = (iso: string, withWeekday: boolean) => {
     const d = new Date(iso);

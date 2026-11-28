@@ -359,7 +359,7 @@ function ManualPanel({ state }: { state: SecondState }) {
   );
 }
 
-function NotesPanel({ gameId, note, lang }: { gameId: string; note: string; lang: "fr" | "en" }) {
+function NotesPanel({ gameId, note, lang }: { gameId: string; note: string; lang: string }) {
   const [text, setText] = useState(note);
   const [shift, setShift] = useState(false);
   const typed = useRef(false);

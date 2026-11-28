@@ -71,6 +71,31 @@ pub fn install(_: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Menu de l'icône : Ouvrir iBox, Jeux, Social, Quitter (libellés dans la langue d'iBox).
+#[cfg(desktop)]
+fn tray_menu(app: &AppHandle, [open, games, social, quit]: [&str; 4]) -> tauri::Result<Menu<tauri::Wry>> {
+    let open = MenuItem::with_id(app, "open", open, true, None::<&str>)?;
+    let games = MenuItem::with_id(app, "games", games, true, None::<&str>)?;
+    let social = MenuItem::with_id(app, "social", social, true, None::<&str>)?;
+    let sep = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "quit", quit, true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &games, &social, &sep, &quit])
+}
+
+/// L'interface traduit le menu de l'icône dans sa langue (au démarrage et à chaque changement).
+/// Asynchrone : la construction du menu passe par le fil principal.
+#[tauri::command]
+pub async fn shell_tray_labels(app: AppHandle, open: String, games: String, social: String, quit: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    if let Some(tray) = app.tray_by_id("ibox") {
+        let menu = tray_menu(&app, [&open, &games, &social, &quit]).map_err(|e| e.to_string())?;
+        tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    }
+    #[cfg(mobile)]
+    let _ = (app, open, games, social, quit);
+    Ok(())
+}
+
 /// Icône de la zone de notification et son menu.
 #[cfg(desktop)]
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
@@ -78,12 +103,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     if crate::platform::game_mode() {
         return Ok(());
     }
-    let open = MenuItem::with_id(app, "open", "Ouvrir iBox", true, None::<&str>)?;
-    let games = MenuItem::with_id(app, "games", "Jeux", true, None::<&str>)?;
-    let social = MenuItem::with_id(app, "social", "Social", true, None::<&str>)?;
-    let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quitter iBox", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &games, &social, &sep, &quit])?;
+    // en anglais (langue par défaut) jusqu'à ce que l'interface envoie les siens (`shell_tray_labels`)
+    let menu = tray_menu(app, ["Open iBox", "Games", "Social", "Quit iBox"])?;
 
     let mut tray = TrayIconBuilder::with_id("ibox")
         .tooltip("iBox")

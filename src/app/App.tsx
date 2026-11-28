@@ -27,6 +27,7 @@ import { rememberedFocus, routeKey, useNav, useRoute, type Route } from "./navig
 import { clearAmbientGame, ScreenActive, useIsDark, useReducedMotion } from "./shellState";
 import { useSettings } from "@/services/settings";
 import { setPluginLook } from "@/services/plugins";
+import { tr } from "@/i18n";
 import { setFullscreen, syncWindowTheme } from "@/services/native";
 import { music } from "@/services/music";
 import { startNowPlaying } from "@/services/nowPlaying";
@@ -374,8 +375,15 @@ export function App() {
     void syncWindowTheme(theme);
   }, [dark, theme]);
   // les pages des plugins (panneau d'iClips…) s'ouvrent dans la langue et le thème d'iBox
-  const language = useSettings((s) => s.language ?? "fr");
+  const language = useSettings((s) => s.language ?? "en");
   useEffect(() => void setPluginLook(language, dark).catch(() => undefined), [language, dark]);
+  // menu de l'icône de la zone de notification (textes hors page)
+  useEffect(() => {
+    if (!isTauri()) return;
+    void shellApi
+      .trayLabels({ open: tr("Ouvrir iBox", language), games: tr("Jeux", language), social: tr("Social", language), quit: tr("Quitter iBox", language) })
+      .catch(() => undefined);
+  }, [language]);
 
   useEffect(() => {
     document.documentElement.dataset.motion = reduced ? "reduced" : "full";

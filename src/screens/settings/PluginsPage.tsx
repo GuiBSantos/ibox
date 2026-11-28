@@ -143,8 +143,8 @@ export function PluginsPage() {
 }
 
 /** Langue d'iBox pour les textes des plugins (l'anglais est leur langue par défaut). */
-function useLang(): "fr" | "en" {
-  return useSettings((s) => (s.language === "fr" ? "fr" : "en"));
+function useLang(): string {
+  return useSettings((s) => s.language ?? "en");
 }
 
 function PluginCard({ plugin: p, busy, children }: { plugin: PluginView; busy: boolean; confirm: string | null; children: ReactNode }) {

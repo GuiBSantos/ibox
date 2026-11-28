@@ -10,6 +10,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.36",
+    date: "2026-11-28",
+    highlights: [
+      { icon: "globe", title: "iBox parle anglais par défaut", text: "Une nouvelle installation s’ouvre dans la langue de Windows si iBox la connaît, sinon en anglais. Votre langue actuelle ne change pas. Chaque langue est désormais un simple fichier : le portugais du Brésil et le japonais arrivent bientôt grâce à un contributeur." },
+      { icon: "sparkle", title: "Une intro plus soignée", text: "Le logo n’apparaît plus en bas de l’écran au démarrage, l’animation est centrée et reste dans le cadre, et elle se regarde jusqu’au bout : clics et manette n’agissent plus sur la bibliothèque pendant ce temps." },
+      { icon: "grid", title: "Les boutons des collections toujours à portée", text: "En descendant dans vos collections, Organiser, Décoration et Nouvelle collection vous suivent en bas de l’écran. Dans les fenêtres des collections et des décorations, Enregistrer, Ajouter et Terminé restent visibles sans faire défiler." },
+      { icon: "download", title: "Les mises à jour dans votre langue", text: "La description d’une nouvelle version, dans Paramètres › Système, s’affiche désormais dans la langue d’iBox." },
+    ],
+  },
+  {
     version: "1.0.35",
     date: "2026-11-28",
     highlights: [

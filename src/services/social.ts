@@ -145,7 +145,7 @@ function onToastClick(p: ToastPayload) {
     void import("./plugins").then(async ({ listPlugins, openPluginScreen }) => {
       const list = await listPlugins(false).catch(() => null);
       const plugin = list?.plugins.find((x) => x.screen && x.installed?.enabled && x.permissions.includes("clips"));
-      if (plugin) await openPluginScreen(plugin.id, useSettings.getState().language === "en" ? "en" : "fr").catch(() => undefined);
+      if (plugin) await openPluginScreen(plugin.id, useSettings.getState().language ?? "en").catch(() => undefined);
     });
     return;
   }

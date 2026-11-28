@@ -1,10 +1,14 @@
 /**
- * Dictionnaire français → anglais de l'interface.
- * Clés : le texte français tel qu'affiché (espaces normalisés).
- * Gabarits : {0}, {1}… reprennent les parties variables ; « {1?s} » écrit « s »
- * seulement si la partie {1} n'est pas vide (pluriels).
+ * English: the default language of iBox, and the fallback of every other language.
+ * Keys: the French text as displayed in the code (whitespace normalised). Never change them.
+ * Placeholders: {0}, {1}… stand for the variable parts; "{1?s}" writes "s" only when
+ * part {1} is not empty (plurals). Guide: docs/TRANSLATING.md.
  */
-export const EN: Record<string, string> = {
+
+/** Name of the language, written in the language itself. */
+export const NAME = "English";
+
+export const STRINGS: Record<string, string> = {
   // ——— Général ———
   "(aucun)": "(none)",
   "(vide)": "(empty)",
@@ -166,6 +170,8 @@ export const EN: Record<string, string> = {
   "Nom": "Name",
   "Notifications": "Notifications",
   "Ouvrir": "Open",
+  "Ouvrir iBox": "Open iBox",
+  "Quitter iBox": "Quit iBox",
   "Paramètres": "Settings",
   "Parties": "Sessions",
   "Pivoter": "Rotate",
@@ -4670,4 +4676,23 @@ export const EN: Record<string, string> = {
     "Any app as a launcher",
   "Dans le choix de l’émulateur d’un jeu ou d’une console, « Ajouter une application… » permet de choisir n’importe quel programme : une recompilation avec son propre lanceur garde sa console et ses belles illustrations.":
     "When choosing the emulator of a game or console, “Add an app…” lets you pick any program: a recompilation with its own launcher keeps its console and its full artwork.",
+  "iBox parle anglais par défaut":
+    "iBox speaks English by default",
+  "Une nouvelle installation s’ouvre dans la langue de Windows si iBox la connaît, sinon en anglais. Votre langue actuelle ne change pas. Chaque langue est désormais un simple fichier : le portugais du Brésil et le japonais arrivent bientôt grâce à un contributeur.":
+    "A new install opens in the Windows language if iBox knows it, otherwise in English. Your current language does not change. Each language is now a simple file: Brazilian Portuguese and Japanese are coming soon thanks to a contributor.",
+  "Une intro plus soignée":
+    "A more polished intro",
+  "Le logo n’apparaît plus en bas de l’écran au démarrage, l’animation est centrée et reste dans le cadre, et elle se regarde jusqu’au bout : clics et manette n’agissent plus sur la bibliothèque pendant ce temps.":
+    "The logo no longer flashes at the bottom of the screen on launch, the animation is centred and stays in frame, and it plays to the end: clicks and controller input no longer reach the library meanwhile.",
+  "Les boutons des collections toujours à portée":
+    "Collection buttons always within reach",
+  "En descendant dans vos collections, Organiser, Décoration et Nouvelle collection vous suivent en bas de l’écran. Dans les fenêtres des collections et des décorations, Enregistrer, Ajouter et Terminé restent visibles sans faire défiler.":
+    "As you scroll down your collections, Organise, Decoration and New collection follow you at the bottom of the screen. In the collection and decoration windows, Save, Add and Done stay visible without scrolling.",
+  "Les mises à jour dans votre langue":
+    "Updates in your language",
+  "La description d’une nouvelle version, dans Paramètres › Système, s’affiche désormais dans la langue d’iBox.":
+    "The description of a new version, in Settings › System, now shows in the iBox language.",
 };
+
+/** Former name of the dictionary (scripts and tests). */
+export const EN = STRINGS;

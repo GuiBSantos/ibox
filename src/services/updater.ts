@@ -20,6 +20,18 @@ interface UpdaterState {
   install: () => Promise<void>;
 }
 
+/** Séparateur des notes anglaises dans `latest.json` (scripts/release.ps1). */
+const ENGLISH_MARK = "\n\nEnglish:\n";
+
+/** Notes d'une mise à jour dans la langue d'iBox (notes sans anglais : telles quelles). */
+// Toute langue autre que le français prend la partie anglaise (repli des langues ajoutées).
+export function notesIn(notes: string | null | undefined, lang: string): string | null {
+  if (!notes) return null;
+  const at = notes.indexOf(ENGLISH_MARK);
+  if (at < 0) return notes;
+  return lang === "fr" ? notes.slice(0, at) : notes.slice(at + ENGLISH_MARK.length);
+}
+
 const FIRST_CHECK_MS = 15_000;
 const EVERY_MS = 30 * 60_000;
 /** Au retour dans iBox, pas plus d'une recherche toutes les 10 minutes. */

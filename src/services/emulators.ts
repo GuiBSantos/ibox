@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { isTauri } from "./native";
 import { useLauncher, type Emulator } from "./launcher";
 import { useSettings } from "./settings";
+import { intlLocale } from "@/i18n/languages";
 
 /**
  * iBox Platforms : installation des émulateurs depuis leurs sources officielles
@@ -236,15 +237,15 @@ export function installedOf(overview: Overview | null, id: string | null | undef
 
 /** « 12,4 Mo », « 830 Ko ». */
 export function formatBytes(n: number): string {
-  const lang = useSettings.getState().language ?? "fr";
-  const units = lang === "en" ? ["B", "KB", "MB", "GB"] : ["o", "Ko", "Mo", "Go"];
+  const lang = useSettings.getState().language ?? "en";
+  const units = lang !== "fr" ? ["B", "KB", "MB", "GB"] : ["o", "Ko", "Mo", "Go"];
   let i = 0;
   let v = n;
   while (v >= 1024 && i < units.length - 1) {
     v /= 1024;
     i++;
   }
-  const s = v.toLocaleString(lang === "en" ? "en-US" : "fr-FR", { maximumFractionDigits: v < 10 && i > 0 ? 1 : 0 });
+  const s = v.toLocaleString(intlLocale(lang), { maximumFractionDigits: v < 10 && i > 0 ? 1 : 0 });
   return `${s} ${units[i]}`;
 }
 

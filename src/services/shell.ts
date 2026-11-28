@@ -42,6 +42,8 @@ const STALL_MS = 90_000;
 
 export const shellApi = {
   autostartGet: () => invoke<boolean>("autostart_get"),
+  /** Menu de l'icône de la zone de notification, dans la langue d'iBox. */
+  trayLabels: (labels: { open: string; games: string; social: string; quit: string }) => invoke<void>("shell_tray_labels", labels),
   autostartSet: (enabled: boolean) => invoke<boolean>("autostart_set", { enabled }),
   /** Enregistre le rapport sur ce PC et le montre dans l'Explorateur ; renvoie son chemin. */
   saveDiagnostic: (text: string) => invoke<string>("diagnostic_save", { text }),

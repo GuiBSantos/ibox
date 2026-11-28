@@ -7,6 +7,7 @@ import { raApi, raBadge, rarity, resolveRaId, type RaAchievement, type RaGameDet
 import { steamApi, steamAppId } from "@/services/steamAchievements";
 import { RA_SYSTEM } from "@/services/achievementProgress";
 import { useSettings } from "@/services/settings";
+import { intlLocale } from "@/i18n/languages";
 import { useNav } from "@/app/navigation";
 import { sound } from "@/services/sound";
 import type { Game } from "@/domain/types";
@@ -109,7 +110,7 @@ export function formatDate(iso?: string) {
   if (!iso) return "";
   const d = new Date(iso.includes("T") ? iso : `${iso.replace(" ", "T")}Z`);
   if (Number.isNaN(d.getTime()) || d.getTime() < 86_400_000) return "";
-  const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en-GB" : "fr-FR";
+  const lang = typeof document !== "undefined" ? intlLocale(document.documentElement.lang || "en", "en-GB") : undefined;
   return d.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
 }
 

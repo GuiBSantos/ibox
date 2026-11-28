@@ -94,7 +94,7 @@ function RemotePlayHostPage() {
   const [host, setHost] = useState<HostReport | null>(null);
   const [guest, setGuest] = useState<GuestReport | null>(null);
   const [net, setNet] = useState<NetworkReport | null>(null);
-  const lang = useSettings((st) => st.language) ?? "fr";
+  const lang = useSettings((st) => st.language) ?? "en";
   const t = (text: string) => tr(text, lang);
 
   useEffect(() => {

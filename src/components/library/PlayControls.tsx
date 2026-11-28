@@ -170,13 +170,16 @@ export function PlayControls({ game, beforeLaunch, row }: { game: Game; beforeLa
         {action !== "install" && <RemotePlayButton game={game} size={row ? "lg" : "md"} onLaunch={why ? undefined : launch} />}
         {/* magasin du jeu : un simple lien, dans le client de la boutique */}
         {install?.source === "steam" && (
-          <button
-            data-focusable
-            onClick={() => { sound.play("select"); void pcApi.openStore(install.id).catch(() => undefined); }}
-            className="ibox-focusable basis-full self-start rounded-full px-2 py-0.5 text-[0.82rem] font-bold text-accent-text underline-offset-2 hover:underline [--ring-radius:999px]"
-          >
-            Voir dans le magasin Steam
-          </button>
+          // sur sa propre ligne, aligné sur le bord gauche du bouton Jouer
+          <div className="basis-full">
+            <button
+              data-focusable
+              onClick={() => { sound.play("select"); void pcApi.openStore(install.id).catch(() => undefined); }}
+              className="ibox-focusable -ml-1 rounded-full px-1 py-0.5 text-left text-[0.82rem] font-bold text-accent-text underline-offset-2 hover:underline [--ring-radius:999px]"
+            >
+              Voir dans le magasin Steam
+            </button>
+          </div>
         )}
       </div>
     );

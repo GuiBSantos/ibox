@@ -43,7 +43,7 @@ export function TopBar() {
   const clock12h = useSettings((s) => s.clock12h === true);
   const showDate = useSettings((s) => s.showDate !== false);
   const time = now.toLocaleTimeString(clock12h ? "en-US" : "fr-FR", { hour: "2-digit", minute: "2-digit", hour12: clock12h });
-  const language = useSettings((s) => s.language ?? "fr");
+  const language = useSettings((s) => s.language ?? "en");
   const date = now.toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" });
 
   return (
@@ -117,7 +117,7 @@ export function TopBar() {
         <NowPlayingPill />
         <div className="mr-2 text-right leading-tight">
           <div className="font-display text-[1.45rem] font-semibold text-ink tabular-nums">{time}</div>
-          {showDate && <div className="text-[0.78rem] font-semibold text-ink-soft capitalize">{date}</div>}
+          {showDate && <div data-no-i18n className="text-[0.78rem] font-semibold text-ink-soft capitalize">{date}</div>}
         </div>
         </motion.div>
         {!isHome && (

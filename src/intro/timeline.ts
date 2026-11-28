@@ -17,8 +17,6 @@ export const LAND = 4.67;
 export const START = 0.6;
 /** L'ouverture sur la bibliothèque. */
 export const REVEAL = [5.02, 5.85] as const;
-/** Passer l'intro : durée de l'ouverture accélérée. */
-export const SKIP_REVEAL = 0.5;
 
 // ---------- courbes ----------
 export const cl = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -103,14 +101,14 @@ export function lidPose(T: number): LidPose {
     const w = 6.2;
     const p = 1 - (1 + w * t) * Math.exp(-w * t);
     const away = smooth(seg(T, 2.75, 3.6));
-    y += -318 * p - 70 * away;
+    y += -300 * p - 50 * away;
     rotate += -9 * p;
     scale = 1.035 * lerp(1, 0.8, p) * lerp(1, 0.82, away);
     opacity = 1 - away;
   } else {
     // revient du même endroit et retombe sur la note de 4,67 s
     const u = seg(T, 4.3, LAND);
-    y = lerp(-390, -12, u * u);
+    y = lerp(-320, -12, u * u);
     rotate = lerp(-7, 0, eo3(u));
     scale = 1.035 * lerp(0.66, 1, eo3(u));
     opacity = eo3(seg(T, 4.3, 4.45));
@@ -153,7 +151,7 @@ export function casePose(T: number, i: number): CasePose {
   if (T < t0) return { x: 256, y: 200, rotate: 0, scale: 0, opacity: 0 };
   const rad = (CASE_ANGLES[i] * Math.PI) / 180;
   const tx = 256 + Math.sin(rad) * 370;
-  const ty = 120 - Math.cos(rad) * 320;
+  const ty = 150 - Math.cos(rad) * 235;
   const k = Math.abs(i - 2);
   const sp = spring(T - t0, 1.5, 0.5);
   let x = lerp(256, tx, sp);
@@ -194,9 +192,5 @@ export function letterPose(T: number, i: number, cx: number, openY: number): { x
   };
 }
 
-/** Ouverture sur la bibliothèque (0 → 1), accélérée si l'intro a été passée à `skippedAt`. */
-export function revealProgress(T: number, skippedAt: number | null): number {
-  const normal = eio(seg(T, REVEAL[0], REVEAL[1]));
-  if (skippedAt === null) return normal;
-  return Math.max(normal, eio(seg(T, skippedAt, skippedAt + SKIP_REVEAL)));
-}
+/** Ouverture sur la bibliothèque (0 → 1). */
+export const revealProgress = (T: number): number => eio(seg(T, REVEAL[0], REVEAL[1]));

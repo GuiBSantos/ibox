@@ -108,7 +108,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
   const results = useRef<HTMLDivElement>(null);
   const { list, load } = useCollections();
   useEffect(() => void load().catch(() => undefined), [load]);
-  const lang = useSettings((s) => s.language ?? "fr");
+  const lang = useSettings((s) => s.language ?? "en");
   const native = useLibrary((s) => s.native);
   const hasFolders = useLibrary((s) => s.folders.length > 0);
   const scanRunning = useLibrary((s) => s.scan.running);
@@ -192,7 +192,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
     }
 
     // les mots anglais trouvent aussi les pages quand l'interface est en anglais
-    const both = (...texts: string[]) => (lang === "en" ? texts.flatMap((t) => [t, tr(t, "en")]) : texts);
+    const both = (...texts: string[]) => (lang !== "fr" ? texts.flatMap((t) => [t, tr(t, lang)]) : texts);
     const now = Date.now();
     const counts = countByPlatform(games);
     const foundGames = rank(games, q, (g) => g.title, 8, (g) => gameBonus(g, now));

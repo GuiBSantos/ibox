@@ -254,7 +254,11 @@ if (-not $Publish) {
     $sums += "$((Get-FileHash -LiteralPath $appimage -Algorithm SHA256).Hash.ToLowerInvariant())  $linuxName"
   }
 
+  # notes de la mise à jour : français, puis « English: » et l'anglais ; iBox affiche la partie
+  # de sa langue (`notesIn`, services/updater.ts), les versions plus anciennes montrent les deux
   $plain = ($highlights | ForEach-Object { "$($_.Title) : $($_.Text)" }) -join "`n"
+  $englishPlain = Get-EnglishHighlights $highlights
+  if ($englishPlain) { $plain += "`n`nEnglish:`n" + (($englishPlain | ForEach-Object { "$($_.Title): $($_.Text)" }) -join "`n") }
   $manifest = [ordered]@{
     version = $version
     notes = $plain

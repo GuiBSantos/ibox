@@ -32,7 +32,7 @@ export function StorageGroup() {
       .catch(() => undefined);
   useEffect(refresh, []);
 
-  const lang = useSettings((s) => s.language) ?? "fr";
+  const lang = useSettings((s) => s.language) ?? "en";
   const choose = async () => {
     setError(null);
     const target = await storageApi.pickFolder(tr("Choisir le dossier des images et des manuels", lang));

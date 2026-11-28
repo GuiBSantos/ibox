@@ -547,7 +547,7 @@ export function consoleInfo(id: string): ConsoleInfo | undefined {
 }
 
 /** Valeur technique dans la langue de l'interface (unités). */
-export function localizeSpec(value: string, lang: "fr" | "en"): string {
+export function localizeSpec(value: string, lang: string): string {
   if (lang === "fr") return value;
   return value
     .replace(/(\d),(\d)/g, "$1.$2")

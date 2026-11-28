@@ -6,8 +6,8 @@
  * - Jouée une fois par lancement : `public/intro-splash.js` pose le fond sombre avant tout
  *   rendu et ne le fait que dans la fenêtre principale, hors rechargement (sessionStorage).
  * - Pas d'intro si iBox démarre dans la zone de notification, ni en mouvement réduit.
- * - Clic, touche ou bouton de manette : on passe (ouverture accélérée, son en fondu) ; ces
- *   gestes ne vont pas à la bibliothèque derrière.
+ * - Obligatoire : pas de passage ; clics, touches et manette ne vont pas à la bibliothèque
+ *   derrière tant qu'elle se joue.
  * - Hors React, en SVG ; chaque image est une fonction du temps du son (`timeline.ts`).
  */
 import introUrl from "../assets/intro/intro.m4a";
@@ -16,7 +16,7 @@ import { isTauri } from "../services/native";
 import { padCapture } from "../input/gamepad";
 import { music } from "../services/music";
 import {
-  START, REVEAL, SKIP_REVEAL,
+  START, REVEAL,
   boxPose, lidPose, innerLight, haloOpacity, casePose, letterPose, revealProgress, bump,
 } from "./timeline";
 
@@ -29,6 +29,8 @@ const BODY = "M57 181 L455 181 L437 331 Q436 347 421 356 L273 436 Q256 445 239 4
 const OPENING = "M246 106 Q256 101 266 106 L408 180 Q416 184 408 188 L266 263 Q256 268 246 263 L104 188 Q96 184 104 180 Z";
 /** Échelle du logo dans la scène (1600 × 900). */
 const S = 0.8;
+/** Hauteur du centre de la scène (sur 900) : la boîte et le mot au milieu de l'écran. */
+const CENTER_Y = 470;
 /** Volume de l'intro par rapport au volume des sons d'interface (0,6 par défaut → 0,3). */
 const LEVEL = 0.5;
 
@@ -88,7 +90,7 @@ function gameCase(i: number): string {
 }
 
 const SCENE = `
-<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="visibility:hidden">
   <defs>
     <path id="ibox-intro-rim" d="${RIM}"/>
     <clipPath id="ibox-intro-body"><path d="${BODY}"/></clipPath>
@@ -101,7 +103,7 @@ const SCENE = `
     <linearGradient id="ibox-intro-lid" x1="0" y1="68" x2="0" y2="299" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9A88"/><stop offset="1" stop-color="#FF7F6D"/></linearGradient>
     <linearGradient id="ibox-intro-panel" x1="0" y1="110" x2="0" y2="260" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFAE9E" stop-opacity=".55"/><stop offset="1" stop-color="#FFAE9E" stop-opacity="0"/></linearGradient>
   </defs>
-  <g transform="translate(800 400)">
+  <g transform="translate(800 ${CENTER_Y})">
     <circle data-k="halo" cx="0" cy="-52" r="360" fill="url(#ibox-intro-halo)"/>
     <ellipse data-k="shadow" cx="0" cy="98" rx="185" ry="22" fill="url(#ibox-intro-shadow)"/>
     <g data-k="logo">
@@ -266,7 +268,16 @@ async function run(cleanups: (() => void)[]): Promise<void> {
   el.cone.setAttribute("href", bakeCone());
   el.seam.setAttribute("href", bakeSeam());
 
-  // gestes pris par l'intro, pas par la bibliothèque derrière
+  // l'intro se regarde jusqu'au bout : clics, touches et manette ne vont nulle part pendant ce temps
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  };
+  const events = ["keydown", "keyup", "pointerdown", "pointerup", "click", "wheel", "contextmenu"] as const;
+  for (const type of events) window.addEventListener(type, swallow, { capture: true, passive: false });
+  cleanups.push(() => {
+    for (const type of events) window.removeEventListener(type, swallow, { capture: true });
+  });
   if (!padCapture.active) {
     padCapture.active = true;
     cleanups.push(() => (padCapture.active = false));
@@ -305,55 +316,13 @@ async function run(cleanups: (() => void)[]): Promise<void> {
       ? START + audio.ctx.currentTime - audio.t0 - (audio.ctx.outputLatency || audio.ctx.baseLatency || 0)
       : START + (performance.now() - perf0) / 1000;
 
-  // ---- passer ----
-  let skippedAt: number | null = null;
-  const skip = () => {
-    if (skippedAt !== null) return;
-    const T = Math.max(START, now());
-    if (T >= REVEAL[0]) return;
-    skippedAt = T;
-    if (audio) {
-      const t = audio.ctx.currentTime;
-      audio.gain.gain.cancelScheduledValues(t);
-      audio.gain.gain.setValueAtTime(audio.gain.gain.value, t);
-      audio.gain.gain.linearRampToValueAtTime(0, t + 0.45);
-    }
-  };
-  const swallow = (e: Event) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    skip();
-  };
-  const events = ["keydown", "pointerdown", "wheel", "contextmenu"] as const;
-  for (const type of events) window.addEventListener(type, swallow, { capture: true, passive: false });
-  cleanups.push(() => {
-    for (const type of events) window.removeEventListener(type, swallow, { capture: true });
-  });
-  // boutons déjà enfoncés au lancement : on attend qu'ils soient relâchés
-  const held = new Set<string>();
-  const padPressed = (snapshot: boolean) => {
-    if (typeof navigator === "undefined" || !navigator.getGamepads) return false;
-    let pressed = false;
-    for (const pad of navigator.getGamepads()) {
-      if (!pad) continue;
-      pad.buttons.forEach((b, i) => {
-        const key = `${pad.index}:${i}`;
-        if (!b.pressed) held.delete(key);
-        else if (snapshot) held.add(key);
-        else if (!held.has(key)) pressed = true;
-      });
-    }
-    return pressed;
-  };
-  padPressed(true);
-
+  const svg = layer.querySelector("svg") as SVGSVGElement;
   await new Promise<void>((done) => {
     const frame = () => {
       const T = Math.max(START, now());
-      if (padPressed(false)) skip();
       render(T);
-      const end = skippedAt !== null ? skippedAt + SKIP_REVEAL : REVEAL[1];
-      if (T >= end + 0.02) return done();
+      svg.style.visibility = "visible";
+      if (T >= REVEAL[1] + 0.02) return done();
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -399,7 +368,7 @@ async function run(cleanups: (() => void)[]): Promise<void> {
     });
 
     // la boîte s'ouvre sur la bibliothèque : trou circulaire qui grandit depuis son ouverture
-    const ex = revealProgress(T, skippedAt);
+    const ex = revealProgress(T);
     if (ex > 0) {
       const r = el.anchor.getBoundingClientRect();
       const R = ex * Math.hypot(innerWidth, innerHeight) * 1.1;

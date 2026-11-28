@@ -64,7 +64,7 @@ const initialize = async () => {
   if (!isToast && !isOverlay && !isIndicator && !isMusic) await restorePortableSettings().catch((error) => console.error("Sauvegarde iBox", error));
   const settings = useSettings.getState();
   if (!settings.language) settings.set("language", defaultLang());
-  startTranslation(useSettings.getState().language ?? "fr");
+  startTranslation(useSettings.getState().language ?? defaultLang());
 };
 if (isSecond) {
   startTranslation(useSettings.getState().language ?? defaultLang());

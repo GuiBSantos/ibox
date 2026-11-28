@@ -11,6 +11,7 @@ import { EmulatorsPanel } from "@/components/library/EmulatorsPanel";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useSettings } from "@/services/settings";
+import { offeredLanguages } from "@/i18n/languages";
 import { useLibrary } from "@/services/library";
 import { useSession } from "@/services/profiles";
 import { pcApi } from "@/services/pc";
@@ -163,8 +164,8 @@ function Step({ icon, title, lead, children }: { icon: IconName; title: string; 
 
 /** Langue de l'interface, choisie dès l'accueil (la fenêtre se recharge dans la langue choisie). */
 function LanguagePicker() {
-  const lang = useSettings((st) => st.language ?? "fr");
-  const choose = (v: "fr" | "en") => {
+  const lang = useSettings((st) => st.language ?? "en");
+  const choose = (v: string) => {
     if (v === lang) return;
     sound.play("select");
     useSettings.getState().set("language", v);
@@ -172,12 +173,7 @@ function LanguagePicker() {
   };
   return (
     <div data-no-i18n role="radiogroup" aria-label="Langue · Language" className="flex gap-2 rounded-full bg-cream-deep/70 p-1" data-nav-group="setup-language">
-      {(
-        [
-          ["fr", "Français"],
-          ["en", "English"],
-        ] as const
-      ).map(([v, label]) => (
+      {offeredLanguages(lang).map(({ code: v, name: label }) => (
         <button
           key={v}
           data-focusable
