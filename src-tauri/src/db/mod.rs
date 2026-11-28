@@ -29,6 +29,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/016_manuals.sql"),
     include_str!("migrations/017_manual_research.sql"),
     include_str!("migrations/018_launchbox_discs.sql"),
+    include_str!("migrations/019_steam_art.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

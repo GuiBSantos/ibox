@@ -2,7 +2,8 @@
 //!
 //! 1. Bases de référence : téléchargées si absentes ou anciennes (sinon cache).
 //! 2. Pour chaque jeu : texte (GameTDB par identifiant, sinon libretro-database),
-//!    puis images (libretro, puis SteamGridDB pour la jaquette si elle manque).
+//!    puis images (libretro ; jeux Steam : images officielles de Steam ; puis
+//!    SteamGridDB pour ce qui manque encore).
 //!    Jaquettes complètes (dos, tranche, face) : GameTDB puis LaunchBox. Une
 //!    synchronisation ordinaire repasse aussi sur les jeux déjà traités à qui il
 //!    en manque une (au plus une recherche tous les 30 jours par jeu).
@@ -12,7 +13,7 @@
 use super::http::Http;
 use super::matching::{best_variant, decide, Decision};
 use super::media::{MediaStore, MAX_IMAGE_BYTES};
-use super::{gametdb, launchbox, libretro_meta, libretro_system, libretro_thumbs, steamgriddb, FetchOptions, MediaKind, MetaError, Result};
+use super::{gametdb, launchbox, libretro_meta, libretro_system, libretro_thumbs, steam_art, steamgriddb, FetchOptions, MediaKind, MetaError, Result};
 use crate::library::{now_iso, repo::sort_title};
 use crate::scanner::Region;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -318,6 +319,16 @@ impl Job<'_> {
         // Jaquette complète : dos, tranche (et face si elle manque)
         downloaded += self.jackets(conn, game, pref)?;
 
+        // Jeu Steam : images officielles (cache local de Steam, sinon magasin), sans clé
+        let appid = steamgriddb::steam_appid(conn, game.id);
+        if let Some(appid) = &appid {
+            let n = self.steam_art(conn, game.id, appid)?;
+            if n > 0 {
+                downloaded += n;
+                ambiguous = false;
+            }
+        }
+
         // SteamGridDB : jaquette, fond (« hero ») et logo du même jeu quand le titre
         // correspond exactement à un seul jeu ; sinon, proposés à l'utilisateur.
         let mut wanted = Vec::new();
@@ -328,7 +339,7 @@ impl Job<'_> {
         }
         if self.options.uses("steamgriddb") && !wanted.is_empty() {
             // jeu Steam : correspondance par son identifiant (fiable), sinon par titre exact
-            let by_steam = match steamgriddb::steam_appid(conn, game.id) {
+            let by_steam = match appid {
                 Some(appid) => match steamgriddb::game_by_steam(self.http, &appid) {
                     Ok(hit) => hit,
                     Err(MetaError::MissingKey(_)) => None,
@@ -436,6 +447,55 @@ impl Job<'_> {
     }
 
     /// N'écrase jamais une image importée ; n'écrase les autres qu'en mode « forcer ».
+    /// Images officielles d'un jeu Steam qui manquent : cache local de Steam d'abord,
+    /// puis le magasin (une requête, seulement s'il reste quelque chose à chercher).
+    /// Renvoie 1 si la jaquette a été trouvée.
+    fn steam_art(&self, conn: &Connection, game_id: i64, appid: &str) -> Result<usize> {
+        let mut missing = Vec::new();
+        for kind in steam_art::KINDS {
+            if self.may_write(conn, game_id, kind)? && (self.force || !has_media(conn, game_id, kind)?) {
+                missing.push(kind);
+            }
+        }
+        let mut front = 0;
+        if let Some(root) = crate::pc::steam::root() {
+            missing.retain(|&kind| {
+                let Some(path) = steam_art::local_file(&root, appid, kind) else { return true };
+                let Ok(bytes) = std::fs::read(&path) else { return true };
+                if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
+                    return true;
+                }
+                match self.store.save(conn, game_id, kind, 0, &bytes, steam_art::PROVIDER, Some(&format!("steam-cache://{appid}/{}", kind.as_str()))) {
+                    Ok(_) => {
+                        front += usize::from(kind == MediaKind::Front);
+                        false
+                    }
+                    Err(_) => true,
+                }
+            });
+        }
+        if missing.is_empty() {
+            return Ok(front);
+        }
+        let assets = match steam_art::assets(self.http, appid) {
+            Ok(Some(a)) => a,
+            Ok(None) | Err(MetaError::Http { .. }) | Err(MetaError::Invalid(_)) => return Ok(front),
+            Err(e) => return Err(e),
+        };
+        for kind in missing {
+            let Some(url) = assets.url(kind) else { continue };
+            match self.download(url) {
+                Ok(bytes) => {
+                    self.store.save(conn, game_id, kind, 0, &bytes, steam_art::PROVIDER, Some(url))?;
+                    front += usize::from(kind == MediaKind::Front);
+                }
+                Err(MetaError::Http { .. }) | Err(MetaError::Invalid(_)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(front)
+    }
+
     fn may_write(&self, conn: &Connection, game_id: i64, kind: MediaKind) -> Result<bool> {
         Ok(match self.store.source_of(conn, game_id, kind, 0)? {
             None => true,

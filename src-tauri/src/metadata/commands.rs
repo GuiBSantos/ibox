@@ -5,7 +5,7 @@ use super::http::Http;
 use super::job::{download_image, Job, JobProgress, JobSummary};
 use super::matching::{decide, name_key, Decision};
 use super::media::{MediaRow, MediaStore};
-use super::{gametdb, keys, launchbox, libretro_system, libretro_thumbs, steamgriddb, Candidate, FetchOptions, MediaKind, MetaError};
+use super::{gametdb, keys, launchbox, libretro_system, libretro_thumbs, steam_art, steamgriddb, Candidate, FetchOptions, MediaKind, MetaError};
 use crate::library::commands::LibraryState;
 use crate::db;
 use rusqlite::params;
@@ -194,6 +194,16 @@ pub async fn media_candidates(
                 });
             }
         }
+        // jeu Steam : image officielle du magasin Steam, en tête
+        if steam_art::KINDS.contains(&kind) {
+            if let Some(appid) = steamgriddb::steam_appid(conn, game_id) {
+                if let Ok(Some(assets)) = steam_art::assets(&st.http, &appid) {
+                    if let Some(url) = assets.url(kind) {
+                        out.insert(0, Candidate { provider: steam_art::PROVIDER, kind, thumb: url.to_string(), url: url.to_string(), label: "Steam".into(), width: None, height: None, score: 1.0, source_game: None });
+                    }
+                }
+            }
+        }
         if options.uses("steamgriddb") && sg_ok && keys::has(steamgriddb::PROVIDER) {
             // jeu Steam : d'abord les images du bon jeu, trouvé par son identifiant Steam
             if let Some(appid) = steamgriddb::steam_appid(conn, game_id) {
@@ -236,6 +246,7 @@ pub async fn media_apply(
         let bytes = download_image(&st.http, &url)?;
         let source = match provider.as_str() {
             steamgriddb::PROVIDER => steamgriddb::PROVIDER,
+            steam_art::PROVIDER => steam_art::PROVIDER,
             "iidb" => "iidb",
             "launchbox" => "launchbox",
             "gametdb" => "gametdb",

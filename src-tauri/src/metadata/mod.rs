@@ -20,6 +20,7 @@ pub mod libretro_meta;
 pub mod libretro_thumbs;
 pub mod matching;
 pub mod media;
+pub mod steam_art;
 pub mod steamgriddb;
 mod text;
 

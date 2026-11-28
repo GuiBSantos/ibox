@@ -21,7 +21,7 @@ export interface MediaRef {
 }
 
 export interface Candidate {
-  provider: "libretro" | "steamgriddb" | "iidb" | "launchbox" | "gametdb";
+  provider: "libretro" | "steamgriddb" | "steam" | "iidb" | "launchbox" | "gametdb";
   kind: MediaKind;
   url: string;
   thumb: string;

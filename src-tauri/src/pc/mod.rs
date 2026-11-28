@@ -435,7 +435,8 @@ pub struct SyncSummary {
     pub not_installed: usize,
     /// Jeux de la Famille Steam, parmi ceux lus.
     pub family: usize,
-    /// Identifiants des jeux ajoutés (pour chercher leurs jaquettes).
+    /// Jeux dont il faut chercher les jaquettes : ajoutés, ou jamais passés par la
+    /// recherche d'images (ex. jeux Steam remis en file par une mise à jour).
     pub new_game_ids: Vec<i64>,
     /// Partie de la lecture qui n'a pas abouti (ex. jeux possédés Steam), en clair.
     pub warning: Option<String>,
@@ -542,6 +543,17 @@ pub fn sync_source(conn: &mut Connection, source: &str, entries: &[SourceEntry])
         tx.execute("UPDATE pc_installs SET installed = 0 WHERE id = ?1", [id])?;
     }
     sum.uninstalled = gone.len();
+    let mut stmt = tx.prepare(
+        "SELECT DISTINCT g.id FROM games g JOIN pc_installs i ON i.game_id = g.id
+         WHERE i.source = ?1 AND g.meta_fetched_at IS NULL ORDER BY g.id",
+    )?;
+    let pending: Vec<i64> = stmt.query_map([source], |r| r.get(0))?.filter_map(|r| r.ok()).collect();
+    drop(stmt);
+    for id in pending {
+        if !sum.new_game_ids.contains(&id) {
+            sum.new_game_ids.push(id);
+        }
+    }
     tx.commit()?;
     Ok(sum)
 }
@@ -1199,6 +1211,11 @@ mod tests {
         // deuxième passage : rien de neuf, un jeu désinstallé (gardé, marqué non installé)
         let second = sync_source(&mut conn, "steam", &[entry("1966720", "Lethal Company", true)]).unwrap();
         assert_eq!((second.added, second.updated, second.uninstalled), (0, 1, 1));
+        // jaquettes jamais cherchées : redonnées à chaque passage, jusqu'à la recherche
+        assert_eq!(second.new_game_ids.len(), 2);
+        conn.execute("UPDATE games SET meta_fetched_at = 'x' WHERE id = ?1", [first.new_game_ids[0]]).unwrap();
+        let again = sync_source(&mut conn, "steam", &[entry("1966720", "Lethal Company", true)]).unwrap();
+        assert_eq!(again.new_game_ids, vec![first.new_game_ids[1]]);
         let games = repo::list_games(&conn).unwrap();
         assert_eq!(games.iter().filter(|g| g.platform_id == "pc").count(), 2, "rien n'est supprimé");
 

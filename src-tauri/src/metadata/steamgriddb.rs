@@ -236,7 +236,8 @@ pub fn avatar_host(url: &str) -> bool {
 pub fn allowed_image_host(url: &str) -> bool {
     let Ok(u) = reqwest::Url::parse(url) else { return false };
     u.scheme() == "https"
-        && matches!(u.host_str(), Some("thumbnails.libretro.com") | Some("cdn2.steamgriddb.com") | Some("cdn.steamgriddb.com") | Some("art.gametdb.com") | Some("images.launchbox-app.com"))
+        && (matches!(u.host_str(), Some("thumbnails.libretro.com") | Some("cdn2.steamgriddb.com") | Some("cdn.steamgriddb.com") | Some("art.gametdb.com") | Some("images.launchbox-app.com"))
+            || u.host_str().is_some_and(crate::metadata::steam_art::allowed_host))
 }
 
 #[cfg(test)]

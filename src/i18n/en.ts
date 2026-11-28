@@ -4619,4 +4619,8 @@ export const EN: Record<string, string> = {
     "Steam Deck: iBox rests during a Steam game",
   "Sous Linux, iBox suit le jeu Steam lancé depuis lui : pendant la partie, ses animations, sa 3D et sa musique s’arrêtent et la manette n’agit plus dans iBox derrière le jeu. La carte « En jeu » disparaît plus vite à la fin d’une partie. En Mode Jeu, c’est Steam qui choisit l’écran affiché à la fermeture d’un jeu : pour revenir à iBox, bouton Steam puis iBox.":
     "On Linux, iBox follows the Steam game launched from it: during the game, its animations, 3D and music stop and the controller no longer acts in iBox behind the game. The “In game” card disappears faster when a game ends. In Game Mode, Steam chooses which screen shows when a game closes: to get back to iBox, press the Steam button, then pick iBox.",
+  "Les jaquettes Steam s’affichent toutes seules":
+    "Steam covers now show up on their own",
+  "Les jeux Steam prennent leur jaquette, leur fond et leur logo officiels, sans clé SteamGridDB ni rien à choisir : d’abord dans le cache de Steam sur votre PC, sinon sur le magasin Steam. Les jeux Steam restés en boîte blanche sont complétés à la prochaine synchronisation. L’image Steam est aussi proposée en premier dans le choix des images, et SteamGridDB reste là pour d’autres styles.":
+    "Steam games get their official cover, background and logo, with no SteamGridDB key and nothing to pick: first from Steam’s cache on your PC, otherwise from the Steam store. Steam games left as blank boxes are filled in at the next sync. The Steam image is also offered first when choosing images, and SteamGridDB is still there for other styles.",
 };

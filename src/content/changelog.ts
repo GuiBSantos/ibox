@@ -10,6 +10,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.32",
+    date: "2026-11-28",
+    highlights: [
+      { icon: "front", title: "Les jaquettes Steam s’affichent toutes seules", text: "Les jeux Steam prennent leur jaquette, leur fond et leur logo officiels, sans clé SteamGridDB ni rien à choisir : d’abord dans le cache de Steam sur votre PC, sinon sur le magasin Steam. Les jeux Steam restés en boîte blanche sont complétés à la prochaine synchronisation. L’image Steam est aussi proposée en premier dans le choix des images, et SteamGridDB reste là pour d’autres styles." },
+    ],
+  },
+  {
     version: "1.0.31",
     date: "2026-11-28",
     highlights: [
