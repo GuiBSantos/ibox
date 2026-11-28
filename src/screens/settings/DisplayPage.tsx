@@ -1,3 +1,4 @@
+import { LANGUAGES, type Lang } from "@/i18n";
 import { useMemo, useState, type ReactNode } from "react";
 import { reloadForLanguage } from "@/services/profiles";
 import { usePlatform } from "@/services/platform";
@@ -32,8 +33,8 @@ export function DisplayPage() {
   return (
     <>
       <Group title="Langue" icon="globe">
-        <Row label="Langue de l'interface" note="Français · English">
-          <Segmented<"fr" | "en">
+        <Row label="Langue de l'interface">
+          <Segmented<Lang>
             label="Langue"
             value={s.language ?? "fr"}
             onChange={(v) => {
@@ -42,10 +43,7 @@ export function DisplayPage() {
               // on repart toujours du texte d'origine : la fenêtre se recharge
               reloadForLanguage();
             }}
-            options={[
-              { value: "fr", label: "Français" },
-              { value: "en", label: "English" },
-            ]}
+            options={[...LANGUAGES]}
           />
         </Row>
       </Group>

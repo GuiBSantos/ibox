@@ -374,7 +374,7 @@ export function App() {
     void syncWindowTheme(theme);
   }, [dark, theme]);
   // les pages des plugins (panneau d'iClips…) s'ouvrent dans la langue et le thème d'iBox
-  const language = useSettings((s) => s.language ?? "fr");
+  const language = useSettings((s) => (s.language === "en" || s.language === "pt-BR" ? "en" : "fr"));
   useEffect(() => void setPluginLook(language, dark).catch(() => undefined), [language, dark]);
 
   useEffect(() => {

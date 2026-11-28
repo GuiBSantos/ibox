@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { translate } from "./index";
+import { defaultLang, tr, translate } from "./index";
 
 describe("traduction", () => {
   it("garde les pluriels", () => {
@@ -38,5 +38,28 @@ describe("traduction", () => {
     expect(translate("avec ")).toBe("with ");
     expect(translate("Clé enregistrée (coffre Windows)")).toBe("Key saved (Windows vault)");
     expect(translate("Les correspondances sûres (identifiant interne, nom identique, même jeu dans une autre région) sont appliquées automatiquement. Les autres vous sont proposées sur la fiche du jeu, jamais appliquées sans vous. Tout est conservé sur cet ordinateur et reste disponible hors connexion.") ?? "").toMatch(/^Reliable matches/);
+  });
+});
+
+describe("portugais du Brésil", () => {
+  it("utilise le portugais pour les systèmes en portugais", () => {
+    expect(defaultLang("pt-BR")).toBe("pt-BR");
+    expect(defaultLang("pt-PT")).toBe("pt-BR");
+    expect(defaultLang("fr-CA")).toBe("fr");
+    expect(defaultLang("en-GB")).toBe("en");
+  });
+
+  it("traduit les libellés, les pluriels et les valeurs imbriquées", () => {
+    expect(tr("Bienvenue dans iBox", "pt-BR")).toBe("Boas-vindas ao iBox");
+    expect(tr("1 jeu", "pt-BR")).toBe("1 jogo");
+    expect(tr("12 jeux", "pt-BR")).toBe("12 jogos");
+    expect(tr("Joué hier", "pt-BR")).toBe("Jogado ontem");
+    expect(tr("Étape 2 sur 5", "pt-BR")).toBe("Etapa 2 de 5");
+  });
+
+  it("utilise les traductions anglaises complémentaires et préserve le français source", () => {
+    expect(tr("Aucun changement", "pt-BR")).toBe("No changes");
+    expect(tr("Bienvenue dans iBox", "fr")).toBe("Bienvenue dans iBox");
+    expect(tr("Bienvenue dans iBox", "en")).toBe("Welcome to iBox");
   });
 });

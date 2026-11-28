@@ -192,7 +192,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
     }
 
     // les mots anglais trouvent aussi les pages quand l'interface est en anglais
-    const both = (...texts: string[]) => (lang === "en" ? texts.flatMap((t) => [t, tr(t, "en")]) : texts);
+    const both = (...texts: string[]) => (lang === "fr" ? texts : texts.flatMap((t) => [t, tr(t, lang)]));
     const now = Date.now();
     const counts = countByPlatform(games);
     const foundGames = rank(games, q, (g) => g.title, 8, (g) => gameBonus(g, now));

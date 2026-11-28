@@ -1,3 +1,4 @@
+import { LANGUAGES, tr, type Lang } from "@/i18n";
 import { saved } from "@/services/saved";
 import { SPRING, TWEEN } from "@/motion/tokens";
 import { useEffect, useState, type ReactNode } from "react";
@@ -164,20 +165,15 @@ function Step({ icon, title, lead, children }: { icon: IconName; title: string; 
 /** Langue de l'interface, choisie dès l'accueil (la fenêtre se recharge dans la langue choisie). */
 function LanguagePicker() {
   const lang = useSettings((st) => st.language ?? "fr");
-  const choose = (v: "fr" | "en") => {
+  const choose = (v: Lang) => {
     if (v === lang) return;
     sound.play("select");
     useSettings.getState().set("language", v);
     window.setTimeout(() => window.location.reload(), 150);
   };
   return (
-    <div data-no-i18n role="radiogroup" aria-label="Langue · Language" className="flex gap-2 rounded-full bg-cream-deep/70 p-1" data-nav-group="setup-language">
-      {(
-        [
-          ["fr", "Français"],
-          ["en", "English"],
-        ] as const
-      ).map(([v, label]) => (
+    <div data-no-i18n role="radiogroup" aria-label={tr("Langue", lang)} className="flex flex-wrap justify-center gap-2 rounded-full bg-cream-deep/70 p-1" data-nav-group="setup-language">
+      {LANGUAGES.map(({ value: v, label }) => (
         <button
           key={v}
           data-focusable

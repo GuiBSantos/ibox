@@ -1,3 +1,4 @@
+import type { Lang } from "@/i18n";
 import { DEFAULT_BLOCKS, type HomeBlock } from "./homeLayout";
 import type { RiotAvatar, RiotChampionAvatar } from "./avatarProviders";
 import type { SmartConfigPrefs } from "./smartconfig";
@@ -73,7 +74,7 @@ export interface SettingsState {
   /** Démarrage avec Windows déjà activé une première fois (l'utilisateur garde ensuite son choix). */
   autostartOffered?: boolean;
   /** Langue de l'interface. */
-  language?: "fr" | "en";
+  language?: Lang;
   /** Dernière version dont l'écran « Quoi de neuf » a été vu. */
   lastSeenVersion?: string;
   /** Notifications d'activité des amis (connexion, jeu lancé). */

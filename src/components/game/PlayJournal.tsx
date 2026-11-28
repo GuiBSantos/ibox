@@ -79,7 +79,7 @@ export function PlayJournalModal({ game, onClose }: { game: Game; onClose: () =>
 
 function JournalBody({ journal }: { journal: Journal }) {
   const lang = useSettings((s) => s.language ?? "fr");
-  const locale = lang === "en" ? "en-US" : "fr-FR";
+  const locale = lang === "en" ? "en-US" : lang === "fr" ? "fr-FR" : lang;
   const thisYear = new Date().getFullYear();
   const dayLabel = (iso: string, withWeekday: boolean) => {
     const d = new Date(iso);

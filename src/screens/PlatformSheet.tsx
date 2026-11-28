@@ -59,7 +59,7 @@ type AndroidState = ReturnType<typeof useAndroidPlatform> & { status: ConsoleSta
 
 function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState }) {
   const reduced = useReducedMotion();
-  const lang = useSettings((s) => s.language ?? "fr");
+  const lang = useSettings((s) => (s.language === "en" || s.language === "pt-BR" ? "en" : "fr"));
   const go = useNav((s) => s.go);
   const { platformMap, emulators } = useLauncher();
   const overview = useEmulators((s) => s.overview);

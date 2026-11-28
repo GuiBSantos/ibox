@@ -142,7 +142,7 @@ function KeyboardPanel({ field, onClose }: { field: Field; onClose: () => void }
           </span>
         </div>
         <div className="grid gap-1.5" data-nav-group="pad-keyboard">
-          {(document.documentElement.lang === "en" ? ROWS_EN : ROWS).map((row, r) => (
+          {(document.documentElement.lang === "fr" ? ROWS : ROWS_EN).map((row, r) => (
             <div key={row} className="grid grid-cols-10 gap-1.5">
               {[...row].map((ch, i) => (
                 <button key={ch} data-focusable data-no-i18n data-autofocus={(r === 1 && i === 0) || undefined} className={keyClass} onClick={() => type(ch)}>
