@@ -17,6 +17,21 @@ export const POKEMON: [string, string, number][] = [
   ["Celebi", "celebi", 251], ["Jirachi", "jirachi", 385], ["Mélofée", "clefairy", 35], ["Smogogo", "weezing", 110], ["Métamorph", "ditto", 132],
 ];
 export const SHOWDOWN = "https://play.pokemonshowdown.com/sprites";
+
+/**
+ * Formes Méga (identifiant Showdown → suffixes : "" pour « -mega », "x" / "y" pour « -megax » /
+ * « -megay »). Animées en 3D seulement (pas de version pixel chez Showdown). Vérifiées le 28/11/2026.
+ */
+export const MEGA: Record<string, string[]> = {
+  venusaur: [""], charizard: ["x", "y"], blastoise: [""], alakazam: [""], gengar: [""], kangaskhan: [""],
+  pinsir: [""], gyarados: [""], aerodactyl: [""], mewtwo: ["x", "y"], ampharos: [""], scizor: [""],
+  heracross: [""], houndoom: [""], tyranitar: [""], blaziken: [""], gardevoir: [""], mawile: [""],
+  aggron: [""], medicham: [""], manectric: [""], banette: [""], absol: [""], garchomp: [""], lucario: [""],
+  abomasnow: [""], beedrill: [""], pidgeot: [""], slowbro: [""], steelix: [""], sceptile: [""],
+  swampert: [""], sableye: [""], sharpedo: [""], camerupt: [""], altaria: [""], glalie: [""],
+  salamence: [""], metagross: [""], latias: [""], latios: [""], rayquaza: [""], lopunny: [""], gallade: [""],
+  audino: [""], diancie: [""],
+};
 const POKEAPI = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other";
 
 /** Toutes les versions d'un Pokémon : animées (Showdown) puis rendus 3D et illustration (si le numéro est connu). */
@@ -27,6 +42,13 @@ export function pokemonImages(id: string, num?: number): { url: string; label: s
     { url: `${SHOWDOWN}/gen5ani/${id}.gif`, label: "Animé pixel", pixel: true },
     { url: `${SHOWDOWN}/gen5ani-shiny/${id}.gif`, label: "Animé pixel chromatique", pixel: true },
   ];
+  for (const form of MEGA[id] ?? []) {
+    const name = form ? `Méga ${form.toUpperCase()}` : "Méga";
+    list.push(
+      { url: `${SHOWDOWN}/ani/${id}-mega${form}.gif`, label: `${name} animé 3D`, pixel: true },
+      { url: `${SHOWDOWN}/ani-shiny/${id}-mega${form}.gif`, label: `${name} animé 3D chromatique`, pixel: true },
+    );
+  }
   if (num) {
     list.push(
       { url: `${POKEAPI}/home/${num}.png`, label: "Rendu Pokémon HOME", pixel: false },

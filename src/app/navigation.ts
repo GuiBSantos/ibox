@@ -27,6 +27,8 @@ interface NavState {
   stack: Route[];
   /** +1 quand on avance, -1 quand on recule : oriente les transitions. */
   direction: 1 | -1;
+  /** Écran quitté par le dernier « Retour » (aucun après go, replace ou home). */
+  popped?: Route;
   go: (route: Route, shelfGameId?: string) => void;
   replace: (route: Route) => void;
   back: () => boolean;
@@ -56,16 +58,16 @@ export const useNav = create<NavState>((set, get) => ({
     const history = current?.name === "library"
       ? [...stack.slice(0, -1), { ...current, shelfGameId }]
       : stack;
-    set({ stack: [...history, route], direction: 1 });
+    set({ stack: [...history, route], direction: 1, popped: undefined });
   },
-  replace: (route) => set((s) => ({ stack: [...s.stack.slice(0, -1), route], direction: 1 })),
+  replace: (route) => set((s) => ({ stack: [...s.stack.slice(0, -1), route], direction: 1, popped: undefined })),
   back: () => {
     const { stack } = get();
     if (stack.length <= 1) return false;
-    set({ stack: stack.slice(0, -1), direction: -1 });
+    set({ stack: stack.slice(0, -1), direction: -1, popped: stack[stack.length - 1] });
     return true;
   },
-  home: () => set({ stack: [{ name: "home" }], direction: -1 }),
+  home: () => set({ stack: [{ name: "home" }], direction: -1, popped: undefined }),
 }));
 
 export const useRoute = () => useNav((s) => s.stack[s.stack.length - 1]);

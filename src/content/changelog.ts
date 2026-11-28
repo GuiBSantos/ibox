@@ -10,6 +10,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.35",
+    date: "2026-11-28",
+    highlights: [
+      { icon: "shelf", title: "Retour à la collection", text: "Sur la fiche d’un jeu ouvert depuis une collection, Retour rouvre la collection et son étagère ramène le boîtier du jeu, au lieu de revenir à l’accueil sans animation." },
+      { icon: "sparkle", title: "Les Pokémon en forme Méga", text: "Pour décorer l’accueil, les Pokémon qui en ont une proposent leur forme Méga, Méga X et Méga Y comprises, en 3D animée normale et chromatique." },
+    ],
+  },
+  {
     version: "1.0.34",
     date: "2026-11-28",
     highlights: [

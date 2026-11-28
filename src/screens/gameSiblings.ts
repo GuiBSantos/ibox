@@ -5,6 +5,7 @@ import { input } from "@/input/InputController";
 import { compareGames, useLibrary } from "@/services/library";
 import { useSettings, type LibrarySort } from "@/services/settings";
 import { sound } from "@/services/sound";
+import { collectionGameChanged } from "@/components/extras/collectionReturn";
 
 /** Jeux de la même console, dans l'ordre de la bibliothèque (tri choisi). */
 export function siblingsOf(game: Game, games: Game[], sort: LibrarySort): Game[] {
@@ -36,6 +37,7 @@ export function useGameSiblings(game: Game | undefined, siblings?: string[]): vo
       const next = list[(i + d + list.length) % list.length];
       sound.play("move");
       useNav.getState().replace({ name: "game", gameId: next.id, siblings });
+      if (siblings) collectionGameChanged(next.id);
       return "quiet";
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps

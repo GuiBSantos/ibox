@@ -3626,6 +3626,12 @@ export const EN: Record<string, string> = {
   "Animé 3D chromatique": "Animated 3D, shiny",
   "Animé pixel": "Animated pixel art",
   "Animé pixel chromatique": "Animated pixel art, shiny",
+  "Méga animé 3D": "Mega, animated 3D",
+  "Méga animé 3D chromatique": "Mega, animated 3D, shiny",
+  "Méga X animé 3D": "Mega X, animated 3D",
+  "Méga X animé 3D chromatique": "Mega X, animated 3D, shiny",
+  "Méga Y animé 3D": "Mega Y, animated 3D",
+  "Méga Y animé 3D chromatique": "Mega Y, animated 3D, shiny",
   "Rendu Pokémon HOME": "Pokémon HOME render",
   "Rendu Pokémon HOME chromatique": "Pokémon HOME render, shiny",
   "Illustration officielle": "Official artwork",
@@ -4643,4 +4649,10 @@ export const EN: Record<string, string> = {
     "No more game “still running”",
   "Après quelques parties lancées depuis Steam, Epic ou GOG, iBox pouvait encore se croire en jeu, bouton Jouer bloqué sur « Un jeu est déjà en cours ». La fin de partie n’est plus perdue, et iBox revérifie toutes les cinq secondes qu’une partie tourne vraiment.":
     "After a few games launched from Steam, Epic or GOG, iBox could still think a game was running, with the Play button stuck on “A game is already running”. The end of a game is no longer lost, and iBox checks every five seconds that a game is really running.",
+  "Sur la fiche d’un jeu ouvert depuis une collection, Retour rouvre la collection et son étagère ramène le boîtier du jeu, au lieu de revenir à l’accueil sans animation.":
+    "On the page of a game opened from a collection, Back reopens the collection and its shelf brings the game’s case back, instead of jumping to the home screen with no animation.",
+  "Les Pokémon en forme Méga":
+    "Mega Pokémon",
+  "Pour décorer l’accueil, les Pokémon qui en ont une proposent leur forme Méga, Méga X et Méga Y comprises, en 3D animée normale et chromatique.":
+    "To decorate the home screen, Pokémon that have one now offer their Mega form, Mega X and Mega Y included, in animated 3D, normal and shiny.",
 };

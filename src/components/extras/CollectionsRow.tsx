@@ -17,7 +17,8 @@ import { useLibrary } from "@/services/library";
 import { COLLECTION_COLORS, useCollections, useCollectionStyles, matchesSmartRule, type SmartRule, type Collection, type CollectionStyle } from "@/services/extras";
 import { hasMedia, useMediaUrl } from "@/art/useMediaUrl";
 import { invoke } from "@tauri-apps/api/core";
-import { useReducedMotion, useIsDark } from "@/app/shellState";
+import { useReducedMotion, useIsDark, useScreenActive } from "@/app/shellState";
+import { openedFromCollection, takeCollectionReturn } from "./collectionReturn";
 import { useNav } from "@/app/navigation";
 import { input } from "@/input/InputController";
 import { PLATFORMS } from "@/domain/platforms";
@@ -56,6 +57,19 @@ export function CollectionsRow() {
     window.addEventListener("ibox:open-collection", listener);
     return () => window.removeEventListener("ibox:open-collection", listener);
   }, []);
+  // retour (B, Échap) d'une fiche ouverte depuis une collection : la collection se rouvre et
+  // son étagère ramène le boîtier du jeu
+  const active = useScreenActive();
+  const [returnGameId, setReturnGameId] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!active) return;
+    const back = takeCollectionReturn();
+    if (!back || useNav.getState().popped?.name !== "game") return;
+    const collection = useCollections.getState().list.find((c) => c.id === back.collectionId);
+    if (!collection) return;
+    setReturnGameId(back.gameId);
+    setOpen(collection);
+  }, [active]);
 
   // Grille libre : cases carrées sur toute la largeur ; une carte carrée (icône, décoration)
   // prend 1 case, une carte large 2. Des cases peuvent rester vides.
@@ -266,7 +280,7 @@ export function CollectionsRow() {
       )}
       {editing && <CollectionEditor collection={editing === "new" ? null : editing} games={editing === "new" ? [] : gamesOf(editing)} onClose={() => setEditing(null)} />}
       {decorating && <DecorEditor decor={decorating === "new" ? null : decorating} onClose={() => setDecorating(null)} />}
-      <AnimatePresence>{open && <CollectionShelf key={open.id} collection={list.find((x) => x.id === open.id) ?? open} games={gamesOf(list.find((x) => x.id === open.id) ?? open)} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <AnimatePresence>{open && <CollectionShelf key={open.id} collection={list.find((x) => x.id === open.id) ?? open} games={gamesOf(list.find((x) => x.id === open.id) ?? open)} returnGameId={returnGameId} onClose={() => { setOpen(null); setReturnGameId(undefined); }} />}</AnimatePresence>
     </ShelfRow>
   );
 }
@@ -775,7 +789,7 @@ function Chip({ active, onClick, title, children }: { active: boolean; onClick: 
 }
 
 /** La collection sur l'étagère 3D, par-dessus l'accueil. */
-function CollectionShelf({ collection, games, onClose }: { collection: Collection; games: Game[]; onClose: () => void }) {
+function CollectionShelf({ collection, games, returnGameId, onClose }: { collection: Collection; games: Game[]; returnGameId?: string; onClose: () => void }) {
   const smart = useCollectionStyles((state) => !!state.styles[collection.id]?.rule);
   const reduced = useReducedMotion();
   const dark = useIsDark();
@@ -836,9 +850,11 @@ function CollectionShelf({ collection, games, onClose }: { collection: Collectio
         ) : <ShelfView
           games={games}
           mixed
+          returnGameId={returnGameId}
           reduced={reduced}
           dark={dark}
           onOpen={(g) => {
+            openedFromCollection(collection.id, g.id);
             onClose();
             // LB / RB sur la fiche : les jeux de la collection, dans son ordre
             go({ name: "game", gameId: g.id, siblings: games.map((x) => x.id) });
