@@ -4623,4 +4623,16 @@ export const EN: Record<string, string> = {
     "Steam covers now show up on their own",
   "Les jeux Steam prennent leur jaquette, leur fond et leur logo officiels, sans clé SteamGridDB ni rien à choisir : d’abord dans le cache de Steam sur votre PC, sinon sur le magasin Steam. Les jeux Steam restés en boîte blanche sont complétés à la prochaine synchronisation. L’image Steam est aussi proposée en premier dans le choix des images, et SteamGridDB reste là pour d’autres styles.":
     "Steam games get their official cover, background and logo, with no SteamGridDB key and nothing to pick: first from Steam’s cache on your PC, otherwise from the Steam store. Steam games left as blank boxes are filled in at the next sync. The Steam image is also offered first when choosing images, and SteamGridDB is still there for other styles.",
+  "Un jeu Steam ne bloque plus iBox":
+    "Steam games no longer lock iBox",
+  "Lancer un jeu Steam depuis iBox alors que Steam était fermé laissait iBox « en jeu » pour toujours : bouton Jouer bloqué sur « Un jeu est déjà en cours » pour tous les autres jeux. iBox rend maintenant la main dès que Steam a pris le relais.":
+    "Launching a Steam game from iBox while Steam was closed left iBox “in game” forever: the Play button stayed stuck on “A game is already running” for every other game. iBox now lets go as soon as Steam takes over.",
+  "LB / RB restent dans la collection":
+    "LB / RB stay inside the collection",
+  "Sur la fiche d’un jeu ouvert depuis une collection, LB et RB passent au jeu précédent ou suivant de cette collection, dans son ordre, et non plus à toute la bibliothèque de la console.":
+    "On the page of a game opened from a collection, LB and RB go to the previous or next game of that collection, in its order, instead of the console’s whole library.",
+  "Music in the Box se rouvre là où vous l’avez laissé":
+    "Music in the Box reopens where you left it",
+  "Le lecteur se rouvre sur l’écran où il a été fermé, même après avoir relancé iBox. Si cet écran est débranché, il s’ouvre sur celui d’iBox ou du jeu.":
+    "The player reopens on the screen where it was closed, even after restarting iBox. If that screen is unplugged, it opens on the screen of iBox or of the game.",
 };

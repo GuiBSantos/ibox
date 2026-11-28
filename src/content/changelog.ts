@@ -10,6 +10,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.33",
+    date: "2026-11-28",
+    highlights: [
+      { icon: "gamepad", title: "Un jeu Steam ne bloque plus iBox", text: "Lancer un jeu Steam depuis iBox alors que Steam était fermé laissait iBox « en jeu » pour toujours : bouton Jouer bloqué sur « Un jeu est déjà en cours » pour tous les autres jeux. iBox rend maintenant la main dès que Steam a pris le relais." },
+      { icon: "shelf", title: "LB / RB restent dans la collection", text: "Sur la fiche d’un jeu ouvert depuis une collection, LB et RB passent au jeu précédent ou suivant de cette collection, dans son ordre, et non plus à toute la bibliothèque de la console." },
+      { icon: "disc", title: "Music in the Box se rouvre là où vous l’avez laissé", text: "Le lecteur se rouvre sur l’écran où il a été fermé, même après avoir relancé iBox. Si cet écran est débranché, il s’ouvre sur celui d’iBox ou du jeu." },
+    ],
+  },
+  {
     version: "1.0.32",
     date: "2026-11-28",
     highlights: [

@@ -100,7 +100,7 @@ function Screen({ route }: { route: Route }) {
     case "library":
       return <LibraryScreen platformId={route.platformId} shelfGameId={route.shelfGameId} />;
     case "game":
-      return <GameScreen gameId={route.gameId} />;
+      return <GameScreen gameId={route.gameId} siblings={route.siblings} />;
     case "settings":
       return <SettingsScreen category={route.category} />;
     case "achievements":

@@ -62,7 +62,10 @@ pub fn diagnose(seconds: u64, exit_code: Option<i32>, stderr_tail: &str, emulato
 pub fn start(db_path: &Path, plan: &LaunchPlan) -> Result<(std::process::Child, i64)> {
     let exe = PathBuf::from(&plan.exe);
     let mut cmd = Command::new(&exe);
-    cmd.args(&plan.args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    // boutique (Steam…) : sa sortie ne dit rien du jeu, et Steam démarré par iBox la garderait
+    // ouverte pendant toute sa vie
+    let stderr = if plan.detached { Stdio::null() } else { Stdio::piped() };
+    cmd.args(&plan.args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(stderr);
     if let Some(dir) = exe.parent() {
         // les émulateurs portables cherchent leur configuration à côté de l'exécutable
         cmd.current_dir(dir);
@@ -92,9 +95,12 @@ pub fn watch(db_path: &Path, plan: &LaunchPlan, mut child: std::process::Child, 
             tail
         })
     });
-    let status = child.wait();
+    let exit_code = if plan.detached {
+        handed_off(&mut child, HANDOFF)
+    } else {
+        child.wait().ok().and_then(|s| s.code())
+    };
     let seconds = started.elapsed().as_secs();
-    let exit_code = status.ok().and_then(|s| s.code());
     let tail = stderr.and_then(|h| h.join().ok()).unwrap_or_default();
     // lancé par une boutique : son processus rend la main tout de suite, ce n'est pas un échec
     // (l'Explorateur Windows, qui transmet les liens Epic/GOG, rend même le code 1)
@@ -104,6 +110,24 @@ pub fn watch(db_path: &Path, plan: &LaunchPlan, mut child: std::process::Child, 
         let _ = finish_session(&conn, plan.game_id, session_id, seconds, exit_code, error.as_deref());
     }
     Ended { game_id: plan.game_id, title: plan.title.clone(), seconds, exit_code, error, detached: plan.detached }
+}
+
+/// Lancement confié à une boutique : sa commande rend d'ordinaire la main en une ou deux
+/// secondes. Mais `steam.exe -applaunch` quand Steam est fermé démarre le client Steam
+/// lui-même, qui ne se ferme jamais : l'attendre laissait iBox « en jeu » pour toujours (bouton
+/// Jouer bloqué sur « Un jeu est déjà en cours »). Passé `HANDOFF`, la boutique a le jeu en
+/// main ; son processus continue, iBox cesse de l'attendre.
+const HANDOFF: std::time::Duration = std::time::Duration::from_secs(20);
+
+fn handed_off(child: &mut std::process::Child, limit: std::time::Duration) -> Option<i32> {
+    let until = Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.code(),
+            Ok(None) if Instant::now() < until => std::thread::sleep(std::time::Duration::from_millis(250)),
+            _ => return None,
+        }
+    }
 }
 
 /// Clôt une session. Un échec de lancement ne compte pas comme une partie :
@@ -162,6 +186,24 @@ mod tests {
         finish_session(&conn, 1, 3, 1800, Some(0), None).unwrap();
         let (count, secs): (i64, i64) = conn.query_row("SELECT play_count, play_seconds FROM games WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
         assert_eq!((count, secs), (1, 1800));
+    }
+
+    #[test]
+    fn une_boutique_qui_reste_ouverte_ne_bloque_pas_ibox() {
+        // Steam démarré par `-applaunch` : son processus ne se ferme pas, iBox cesse d'attendre
+        let mut cmd = if cfg!(windows) { Command::new("ping") } else { Command::new("sleep") };
+        if cfg!(windows) { cmd.args(["-n", "30", "127.0.0.1"]); } else { cmd.arg("30"); }
+        let mut child = cmd.stdout(Stdio::null()).spawn().unwrap();
+        let t = Instant::now();
+        assert_eq!(handed_off(&mut child, std::time::Duration::from_millis(600)), None);
+        assert!(t.elapsed() < std::time::Duration::from_secs(5));
+        let _ = child.kill();
+        let _ = child.wait();
+        // commande qui rend la main aussitôt : son code est gardé
+        let mut quick = if cfg!(windows) { Command::new("cmd") } else { Command::new("sh") };
+        if cfg!(windows) { quick.args(["/C", "exit 3"]); } else { quick.args(["-c", "exit 3"]); }
+        let mut quick = quick.spawn().unwrap();
+        assert_eq!(handed_off(&mut quick, std::time::Duration::from_secs(10)), Some(3));
     }
 
     #[test]

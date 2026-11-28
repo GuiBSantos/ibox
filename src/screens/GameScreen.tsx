@@ -47,9 +47,9 @@ import { usePlatform } from "@/services/platform";
 import { useCapability } from "@/services/capabilities";
 import type { Game } from "@/domain/types";
 
-export function GameScreen({ gameId }: { gameId: string }) {
+export function GameScreen({ gameId, siblings }: { gameId: string; siblings?: string[] }) {
   const game = useGame(gameId);
-  useGameSiblings(game);
+  useGameSiblings(game, siblings);
   if (!game) {
     return (
       <EmptyState icon={<Icon name="disc" size="3rem" />} title="Jeu introuvable" body="Ce jeu ne fait plus partie de la collection." />

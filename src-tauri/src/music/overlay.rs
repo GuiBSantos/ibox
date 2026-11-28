@@ -101,11 +101,33 @@ pub async fn music_layout(stay_open: bool, card: Option<[f64; 4]>, scale: Option
     }
 }
 
-/// Écran où la carte a été glissée depuis le lancement d'iBox (nom Windows, ex.
-/// « \\.\DISPLAY2 »). Absent : le lecteur s'ouvre là où l'on regarde (`screen::pick`). Il
-/// n'est plus relu des réglages : l'écran gardé d'un lancement à l'autre se perdait entre
-/// les fenêtres, et le lecteur s'ouvrait ailleurs que sur l'écran d'iBox (28/11/2026).
+/// Écran où le lecteur a été fermé la dernière fois, ou où la carte vient d'être glissée
+/// (nom Windows, ex. « \\.\DISPLAY2 »). Gardé d'un lancement à l'autre dans
+/// `music-screen.txt` : le lecteur se rouvre là où on l'a laissé (demande du 28/11/2026).
+/// Absent, ou écran débranché : il s'ouvre là où l'on regarde (`screen::pick`).
 static MONITOR: Mutex<Option<String>> = Mutex::new(None);
+/// `MONITOR` relu du disque (une fois par lancement).
+static MONITOR_LOADED: AtomicBool = AtomicBool::new(false);
+
+/// Écran où le lecteur a été fermé, gardé d'un lancement à l'autre (dossier de données local).
+fn monitor_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    Some(app.path().app_local_data_dir().ok()?.join("music-screen.txt"))
+}
+
+/// À la fermeture : le lecteur se rouvrira sur cet écran (s'il est encore branché).
+fn remember_monitor(app: &AppHandle, w: &tauri::WebviewWindow) {
+    let Some(name) = w.current_monitor().ok().flatten().and_then(|m| m.name().cloned()) else { return };
+    if let Ok(mut m) = MONITOR.lock() {
+        *m = Some(name.clone());
+    }
+    MONITOR_LOADED.store(true, Ordering::Relaxed);
+    if let Some(path) = monitor_file(app) {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, name);
+    }
+}
 
 pub mod screen {
     //! Choix de l'écran du lecteur (sans dépendance Windows : testable).
@@ -123,7 +145,7 @@ pub mod screen {
         screens.iter().position(|s| px >= s.x && py >= s.y && (px as i64) < s.x as i64 + s.w as i64 && (py as i64) < s.y as i64 + s.h as i64)
     }
 
-    /// Dans l'ordre : l'écran où la carte a été glissée depuis le lancement (`pinned`), celui
+    /// Dans l'ordre : l'écran où le lecteur a été laissé (`pinned`), celui
     /// de la fenêtre qui avait la main à l'ouverture (le jeu, ou iBox : centre `foreground`),
     /// celui de la fenêtre d'iBox (centre `ibox`), puis l'écran principal.
     pub fn pick(screens: &[Rect], pinned: Option<usize>, foreground: Option<(i32, i32)>, ibox: Option<(i32, i32)>, primary: Option<usize>) -> Option<usize> {
@@ -139,7 +161,13 @@ pub mod screen {
 fn chosen_monitor(app: &AppHandle, w: &tauri::WebviewWindow) -> Option<tauri::Monitor> {
     let monitors = w.available_monitors().ok()?;
     let screens: Vec<screen::Rect> = monitors.iter().map(|m| screen::Rect { x: m.position().x, y: m.position().y, w: m.size().width, h: m.size().height }).collect();
-    let wanted = MONITOR.lock().ok().and_then(|m| m.clone());
+    let wanted = MONITOR.lock().ok().and_then(|mut m| {
+        // premier affichage depuis le lancement : l'écran où le lecteur a été fermé la dernière fois
+        if !MONITOR_LOADED.swap(true, Ordering::Relaxed) && m.is_none() {
+            *m = monitor_file(app).and_then(|p| std::fs::read_to_string(p).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        }
+        m.clone()
+    });
     let pinned = wanted.and_then(|name| monitors.iter().position(|m| m.name() == Some(&name)));
     let primary = w.primary_monitor().ok().flatten().and_then(|p| monitors.iter().position(|m| m.position() == p.position()));
     // fenêtre d'iBox réduite : sa position ne dit plus rien (-32000), on passe à la suite
@@ -369,6 +397,7 @@ pub fn hide(app: &AppHandle) {
         let main = app.clone();
         let _ = main.run_on_main_thread(move || {
             if let Some(w) = app.get_webview_window(LABEL) {
+                remember_monitor(&app, &w);
                 let _ = w.hide();
             }
             restore_foreground();
@@ -647,7 +676,7 @@ mod tests {
     }
 
     #[test]
-    fn a_card_dragged_to_another_screen_stays_there_until_ibox_restarts() {
+    fn the_player_reopens_on_the_screen_where_it_was_left() {
         assert_eq!(pick(&SCREENS, Some(1), Some((-960, 540)), Some((-960, 540)), Some(0)), Some(1));
         // écran débranché depuis : on revient à celui d'iBox
         assert_eq!(pick(&SCREENS[..1], Some(1), None, Some((-960, 540)), Some(0)), Some(0));

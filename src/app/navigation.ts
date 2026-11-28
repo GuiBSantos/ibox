@@ -13,7 +13,8 @@ export type Route =
   /** Fiche iBox Platforms d'une console. */
   | { name: "platform"; platformId: string }
   | { name: "library"; platformId: string | "all"; shelfGameId?: string }
-  | { name: "game"; gameId: string }
+  /** `siblings` : jeux feuilletés avec LB / RB, dans l'ordre (ex. ceux d'une collection) ; sinon ceux de la console. */
+  | { name: "game"; gameId: string; siblings?: string[] }
   | { name: "settings"; category?: SettingsCategoryId }
   /** Univers RetroAchievements : tableau de bord, ou la page d'un jeu. */
   | { name: "achievements"; gameId?: string }

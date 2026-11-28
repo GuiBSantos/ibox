@@ -840,7 +840,8 @@ function CollectionShelf({ collection, games, onClose }: { collection: Collectio
           dark={dark}
           onOpen={(g) => {
             onClose();
-            go({ name: "game", gameId: g.id });
+            // LB / RB sur la fiche : les jeux de la collection, dans son ordre
+            go({ name: "game", gameId: g.id, siblings: games.map((x) => x.id) });
           }}
         />}
       </div>
