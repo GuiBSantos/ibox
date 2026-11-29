@@ -130,12 +130,12 @@ function drawCover(ctx: Ctx, src: Source, x: number, y: number, w: number, h: nu
  * presque carré) : l'image entière est posée au centre, sur un fond fait
  * d'elle-même, agrandie et floutée. Formats proches : simple remplissage.
  */
-function drawFit(ctx: Ctx, src: Source, x: number, y: number, w: number, h: number, region?: [number, number]) {
+function drawFit(ctx: Ctx, src: Source, x: number, y: number, w: number, h: number, region?: [number, number], tolerance = 0.12) {
   const [fx0, fx1] = region ?? [0, 1];
   const sw0 = src.width * (fx1 - fx0);
   const sh0 = src.height;
   const mismatch = Math.abs(Math.log(sw0 / sh0 / (w / h)));
-  if (mismatch <= 0.12) {
+  if (mismatch <= tolerance) {
     drawCover(ctx, src, x, y, w, h, region);
     return;
   }
@@ -168,8 +168,8 @@ function placeholderLook(game: Game, a: ArtAssets) {
 const sceneCache = new Map<string, PaintCanvas>();
 /** Illustrations de base gardées (~3,6 Mo chacune) : elles ne servent qu'à peindre les faces. */
 const SCENES_KEPT = 24;
-function scene(game: Game, a: ArtAssets, w: number = ART_SIZE.front.w, h: number = ART_SIZE.front.h): PaintCanvas {
-  const key = `${marks.key}|${w}x${h}`;
+function scene(game: Game, a: ArtAssets, w: number = ART_SIZE.front.w, h: number = ART_SIZE.front.h, fill = false): PaintCanvas {
+  const key = `${marks.key}|${w}x${h}${fill ? "|fill" : ""}`;
   const cached = sceneCache.get(key);
   if (cached) {
     sceneCache.delete(key);
@@ -178,7 +178,9 @@ function scene(game: Game, a: ArtAssets, w: number = ART_SIZE.front.w, h: number
   }
   while (sceneCache.size >= SCENES_KEPT) sceneCache.delete(sceneCache.keys().next().value!);
   const [canvas, ctx] = makeCanvas(w, h);
-  if (a.front) drawFit(ctx, a.front, 0, 0, w, h);
+  // `fill` : la jaquette remplit toute la face, quitte à rogner un peu (boîtier PC : une jaquette
+  // Steam 2:3 sous le bandeau DVD-ROM laissait sinon deux bandes floutées sur les côtés)
+  if (a.front) drawFit(ctx, a.front, 0, 0, w, h, undefined, fill ? 0.45 : 0.12);
   else if (a.full) drawCover(ctx, a.full, 0, 0, w, h, [fullScanSplit(game.platformId, a.full).frontStart, 1]);
   else MOTIFS[game.art.motif](ctx, w, h, a.palette, mulberry32(hashString(game.id)));
   sceneCache.set(key, canvas);
@@ -386,8 +388,8 @@ function paintFront(game: Game, a: ArtAssets, dims: { w: number; h: number }, on
 }
 
 /** Illustration d'une boîte PC ou Android : la jaquette, sinon (application Android) l'icône. */
-function boxArt(game: Game, a: ArtAssets, w: number, h: number): PaintCanvas {
-  return game.platformId === "android" && !a.hasCover ? androidAppArt(game, a, w, h) : scene(game, a, w, h);
+function boxArt(game: Game, a: ArtAssets, w: number, h: number, fill = false): PaintCanvas {
+  return game.platformId === "android" && !a.hasCover ? androidAppArt(game, a, w, h) : scene(game, a, w, h, fill);
 }
 
 /** Application Android sans jaquette : fond aux couleurs de l'icône, icône en grand, titre. */
@@ -443,7 +445,7 @@ function paintPcFront(game: Game, a: ArtAssets, _platform: Platform, c: PaintCan
     const band = drawPcBand(ctx, game, w, h);
     // taille d'arrivée explicite : à l'échelle d'une vignette (`paintScale`), le canevas source est
     // déjà réduit et le contexte aussi ; sans elle, l'illustration finit dans un coin
-    ctx.drawImage(boxArt(game, a, w, h - band), 0, band, w, h - band);
+    ctx.drawImage(boxArt(game, a, w, h - band, true), 0, band, w, h - band);
   } else {
     // vignette de la bibliothèque : l'illustration occupe toute la face
     ctx.drawImage(boxArt(game, a, w, h), 0, 0, w, h);

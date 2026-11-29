@@ -8,7 +8,8 @@
  * - **WebGL absent** (pilote manquant, WebView sans accélération) : 2D, quel que soit le réglage ;
  * - **rendu logiciel** (SwiftShader, llvmpipe : vieux PC sans pilote) : 2D d'office ;
  * - **contexte perdu** (`webglcontextlost` : pilote réinitialisé, mémoire graphique reprise par le
- *   système) : la scène est remontée ; une deuxième perte à l'écran dans la session passe en 2D. Une
+ *   système) : la scène est remontée ; une deuxième perte à l'écran moins de 3 minutes après la
+ *   première passe en 2D pour la session (des pertes espacées sont réparées chacune). Une
  *   perte pendant que personne ne regarde (jeu lancé, iBox en arrière-plan, fréquent sur Android)
  *   est réparée au retour, sans compter ;
  * - **palier `minimal`** (puces d'entrée de gamme) : 2D d'office ;
@@ -38,6 +39,10 @@ export const useRender3D = create<Render3DState>(() => ({ losses: 0, lost: false
 /** Perte au-delà de laquelle la session reste en 2D. */
 export const MAX_LOSSES = 2;
 
+/** Deux pertes séparées de plus que cela ne s'additionnent pas (la scène remontée a tenu). */
+export const LOSS_WINDOW_MS = 3 * 60 * 1000;
+let lastLossAt = -Infinity;
+
 let repair: (() => void) | null = null;
 
 /**
@@ -57,7 +62,13 @@ export function reportContextLost(visible = typeof document === "undefined" || (
     repair = off;
     return;
   }
-  const losses = useRender3D.getState().losses + 1;
+  // seules des pertes rapprochées comptent : sur une longue session, une carte graphique qui perd
+  // un contexte de temps en temps (mémoire reprise, pilote) faisait passer iBox en 2D pour de bon
+  // au deuxième incident, même une heure après le premier (« la 3D meurt après plusieurs boîtiers »)
+  const now = Date.now();
+  const recent = now - lastLossAt < LOSS_WINDOW_MS;
+  lastLossAt = now;
+  const losses = (recent ? useRender3D.getState().losses : 0) + 1;
   if (losses >= MAX_LOSSES) {
     useRender3D.setState({ losses, lost: true });
     return;
@@ -69,6 +80,7 @@ export function reportContextLost(visible = typeof document === "undefined" || (
 
 /** Paramètres › « Réessayer la 3D » : oublie les pertes de la session. */
 export function retry3D(): void {
+  lastLossAt = -Infinity;
   useRender3D.setState((st) => ({ losses: 0, lost: false, generation: st.generation + 1 }));
 }
 

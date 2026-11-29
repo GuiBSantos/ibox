@@ -143,10 +143,14 @@ d'origine `ibox` a `vars: {}` : il garde les valeurs de `tokens.css`. Les autres
 `--ibox-cream-deep`, `--ibox-night`), teinte des surfaces (`--ibox-tint`), teintes douces
 (`--ibox-sky`, `-lavender`, `-mint`, `-peach` et leurs `-soft`), accent (`--accent*`), dosage
 des tons d'action (`--theme-blend`, `--theme-blend-soft`, `--theme-veil`, `--theme-deep`) et
-décor de fond (`--ibox-backdrop`). Réglage `appTheme` par profil (`services/profiles.ts`).
+décor de fond (`--ibox-backdrop`), et toutes les touches : trait et tranche dans l'encre du thème
+(`--key-line`, `--key-line-soft`, `--brand-outline`), surface et encre des touches secondaires
+(`--key-surface`, `--key-ink`, absentes = cartes et encre d'iBox), facette des icônes
+(`--icon-facet`) et anneau de focus (`--focus-ring`). Réglage `appTheme` par profil
+(`services/profiles.ts`).
 
-Ce qu'une palette **ne** change **pas** aujourd'hui : la fraise (`--brand`), l'encre, le trait des
-touches, les polices, les rayons, les ombres, les sons, la forme des icônes, les scènes 3D.
+Ce qu'une palette **ne** change **pas** aujourd'hui : la fraise (`--brand`), l'encre des textes,
+les polices, les rayons, les ombres, les sons, la forme des icônes, les scènes 3D.
 
 ### Thèmes complets (`full: true`)
 

@@ -946,8 +946,9 @@ type DecorSize = keyof typeof DECOR_SCALE;
 function DecorCard({ collection: c, onEdit, preview, fill, size }: { collection: Collection; onEdit?: () => void; preview?: string | null; fill?: boolean; size?: DecorSize }) {
   const stamp = useCollectionStyles((st) => st.styles[c.id]?.iconStamp);
   const savedSize = useCollectionStyles((st) => st.styles[c.id]?.decorSize);
-  // dans une case de l'accueil, la taille de la case fait déjà la taille : l'image la remplit
-  const scale = fill ? "94%" : `${DECOR_SCALE[size ?? savedSize ?? "m"] * 100}%`;
+  // dans une case de l'accueil : l'image garde l'échelle de sa taille (grande 80 %, moyenne 63 %,
+  // petite 47 % de la case), sans remplir toute la case comme une loupe
+  const scale = fill ? `${Math.round((DECOR_SCALE[size ?? savedSize ?? "m"] / DECOR_SCALE.l) * 80)}%` : `${DECOR_SCALE[size ?? savedSize ?? "m"] * 100}%`;
   const saved = useCollectionArt(c.id, "icon", preview === undefined ? stamp : undefined);
   const url = preview === undefined ? saved : preview;
   const [pixel, setPixel] = useState(false);

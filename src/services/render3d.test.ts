@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { resolveThreeD } from "./render3d";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LOSS_WINDOW_MS, MAX_LOSSES, reportContextLost, resolveThreeD, retry3D, useRender3D } from "./render3d";
 import { wantedRefresh } from "./androidDevice";
 import { flatGrid, flatMove } from "@/domain/flatGrid";
 
@@ -18,6 +18,30 @@ describe("mode sans 3D", () => {
     expect(resolveThreeD("on", ok, false, "minimal").enabled).toBe(true);
     expect(resolveThreeD("off", ok, false, "full")).toEqual({ enabled: false, reason: "choice" });
     expect(resolveThreeD("on", ok, true, "full")).toEqual({ enabled: false, reason: "lost" });
+  });
+});
+
+describe("pertes de contexte", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", { setTimeout: () => 0 });
+    retry3D();
+    useRender3D.setState({ losses: 0, lost: false, generation: 0 });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  it("deux pertes rapprochées : 2D pour la session", () => {
+    for (let i = 0; i < MAX_LOSSES; i++) reportContextLost(true);
+    expect(useRender3D.getState().lost).toBe(true);
+  });
+  it("pertes espacées (longue session, fiches enchaînées) : la 3D reste", () => {
+    for (let i = 0; i < 5; i++) {
+      reportContextLost(true);
+      vi.advanceTimersByTime(LOSS_WINDOW_MS + 1000);
+    }
+    expect(useRender3D.getState()).toMatchObject({ lost: false, losses: 1 });
   });
 });
 

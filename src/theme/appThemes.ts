@@ -139,6 +139,15 @@ const v = (cream: string, creamDeep: string, sky: string, lavender: string, mint
   "--accent-glow": `color-mix(in srgb, ${accent} 55%, transparent)`,
   "--accent-key": `color-mix(in srgb, ${accent} 70%, black)`,
   "--accent-key-on": "#ffffff",
+  // toutes les touches dans la palette : trait et tranche dans l'encre du thème (au lieu du prune
+  // d'iBox), surface et facette des icônes teintées, anneau de focus de la couleur du thème
+  "--key-line": `light-dark(color-mix(in oklch, ${dark} 78%, ${accent}), color-mix(in oklch, ${dark} 55%, black))`,
+  "--key-line-soft": `light-dark(color-mix(in oklch, ${dark} 78%, ${accent}), color-mix(in srgb, color-mix(in srgb, ${accent} 45%, white) 75%, transparent))`,
+  "--brand-outline": `color-mix(in oklch, ${dark} 78%, ${accent})`,
+  "--key-surface": `light-dark(color-mix(in srgb, ${accent} 11%, white), color-mix(in srgb, ${accent} 18%, ${darkDeep}))`,
+  "--key-ink": `light-dark(color-mix(in oklch, ${dark} 82%, ${accent}), color-mix(in srgb, ${accent} 18%, #f6f2f2))`,
+  "--icon-facet": `light-dark(color-mix(in srgb, ${accent} 42%, white), ${accent})`,
+  "--focus-ring": accent,
   "--ibox-backdrop": [
     `radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, ${sky} 55%, transparent), transparent 70%)`,
     `radial-gradient(55% 60% at 100% 10%, color-mix(in srgb, ${lavender} 50%, transparent), transparent 70%)`,

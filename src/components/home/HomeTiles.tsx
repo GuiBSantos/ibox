@@ -680,7 +680,9 @@ export function HomeGrid({ renderTile, editing, onEditingChange }: {
           ? rows.flatMap((row) => {
               const total = row.tiles.reduce((sum, t) => sum + t.cols, 0);
               const n = row.tiles.length;
-              const height = `calc(${row.rows} * 5rem + ${row.rows - 1} * 1.5rem)`;
+              // une rangée tient toujours dans l'écran de la console (on en voit au moins une et demie) :
+              // une grande case ne devient plus une loupe sur un écran de 7-8 pouces
+              const height = `min(calc(${row.rows} * 5rem + ${row.rows - 1} * 1.5rem), max(12rem, 46dvh))`;
               // Console : les deux cases d'une rangée se partagent toute la largeur
               return row.tiles.map(({ tile, cols }) => ({ tile, place: { width: `calc((100% - ${(n - 1) * 1.5}rem) * ${cols / total} - 0.5px)`, height } as React.CSSProperties }));
             })
@@ -879,7 +881,7 @@ function GameTileEditor({ tile, onClose, onSave }: { tile: Tile | null; onClose:
               {shown.map((g) => (
                 <button key={g.id} data-focusable aria-pressed={c.gameId === g.id} title={g.title} aria-label={g.title} onClick={() => set({ gameId: g.id })}
                   className={`ibox-focusable rounded-[0.8rem] [--ring-radius:0.8rem] ${c.gameId === g.id ? "shadow-[0_0_0_3px_var(--ibox-white),0_0_0_6px_var(--brand)]" : ""}`}>
-                  <CoverImage game={g} className="aspect-[3/4.2] w-full" rounded="rounded-[0.7rem]" thumb={1} />
+                  <CoverImage game={g} className="aspect-[3/4.2] w-full" rounded="rounded-[0.7rem]" thumb={240} />
                 </button>
               ))}
               {!shown.length && <p className="col-span-full py-6 text-center font-semibold text-ink-soft">Aucun jeu ne correspond.</p>}

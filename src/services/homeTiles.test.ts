@@ -112,8 +112,8 @@ describe("migration complète de l'ancien accueil", () => {
   it("profil sans disposition : l'ancien accueil devient des cases, collections et décorations comprises", () => {
     const l = normalizeLayout(undefined, all, DEFAULT_BLOCKS);
     expect(l.tiles.map((t) => t.type)).toEqual(["showcase", "lastPlayed", "collection", "image", "image", "image", "collection", "recent", "favorites"]);
-    // décorations : la taille de l'ancienne grille est gardée
-    expect(l.tiles.filter((t) => t.type === "image").map((t) => [t.config?.collectionId, t.size])).toEqual([[2, "L"], [3, "M"], [4, "S"]]);
+    // décorations : petites cases (leur ancienne taille reste l'échelle de l'image, pas celle de la case)
+    expect(l.tiles.filter((t) => t.type === "image").map((t) => [t.config?.collectionId, t.size])).toEqual([[2, "S"], [3, "S"], [4, "S"]]);
     // ancienne carte d'une case : petite ; carte large : moyenne
     expect(l.tiles.filter((t) => t.type === "collection").map((t) => t.size)).toEqual(["M", "S"]);
     // les consoles passent dans leur onglet

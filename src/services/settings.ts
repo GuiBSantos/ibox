@@ -149,6 +149,8 @@ export interface SettingsState {
   backgroundStyle: "ambient" | "image" | "calm";
   /** Fond de l'accueil seulement : motif iBox, illustration d'un jeu ou d'une console, image téléchargée ou du PC. */
   homeBackground?: HomeBackground | null;
+  /** Case « Ma collection » : vitrine 3D (boîtiers qui tournent) ou étagères de jaquettes qui défilent. Absent = vitrine. */
+  collectionStyle?: "vitrine" | "shelves";
   customBackground: { type: "platform"; platformId: string } | { type: "game"; gameId: string } | { type: "file"; stamp: number } | null;
   librarySort: LibrarySort;
   /** Favoris des jeux de démonstration (ceux des vrais jeux sont en base). */

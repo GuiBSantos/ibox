@@ -64,6 +64,8 @@ const CASE_SHARE = 0.46;
  */
 const AMBIENT_TRACK_Y = 0.46;
 const AMBIENT_SHARE = 0.66;
+/** Vitrine : fondu des boîtiers vers les bords gauche et droit. */
+const SIDE_FADE = "linear-gradient(90deg, transparent 0%, #000 17%, #000 83%, transparent 100%)";
 /** Durée du tour que fait le boîtier tiré au hasard. */
 const CHEER_MS = 820;
 /** Figures de la vitrine de l'accueil, jouées par le boîtier du milieu. */
@@ -117,10 +119,12 @@ function buildShelves(games: Game[], mixed = false): Shelf[] {
 }
 
 /** Place d'un boîtier selon son écart à la sélection (bw, bd : largeur et épaisseur de référence). */
-function slotPose(d: number, bw: number, bd: number): Pose {
+function slotPose(d: number, bw: number, bd: number, tight = false): Pose {
   if (d === 0) return { x: 0, y: 0, z: bw * 1.05, ry: 22 * DEG };
   const ad = Math.abs(d);
   const sg = Math.sign(d);
+  // vitrine de l'accueil (`tight`) : voisins collés au boîtier du milieu, rangée plus serrée
+  if (tight) return { x: sg * (bw * 0.94 + (ad - 1) * (bw * 0.16 + bd * 0.75)), y: 0, z: -bw * 0.55 - ad * bw * 0.025, ry: -sg * 62 * DEG };
   return { x: sg * (bw * 1.22 + (ad - 1) * (bw * 0.22 + bd * 0.9)), y: 0, z: -bw * 0.7 - ad * bw * 0.025, ry: -sg * 60 * DEG };
 }
 
@@ -229,6 +233,7 @@ function FlowCase({
   flown,
   returning,
   entering,
+  tight = false,
   onClick,
   register,
 }: {
@@ -252,6 +257,8 @@ function FlowCase({
   returning: boolean;
   /** Arrivée de la rangée : les boîtiers se posent en vague. */
   entering: boolean;
+  /** Vitrine de l'accueil : rangée resserrée. */
+  tight?: boolean;
   onClick: () => void;
   register: (id: string, g: Group | null) => void;
 }) {
@@ -261,7 +268,7 @@ function FlowCase({
   const [hover, setHover] = useState(false);
   const selected = offset === 0;
 
-  const rest = slotPose(offset, bw, bd);
+  const rest = slotPose(offset, bw, bd, tight);
   const pulledPose: Pose = { x: 0, y: 0.32, z: rest.z + 2.1, ry: 0 };
   const tween = useRef<PoseTween | null>(null);
   if (!tween.current) {
@@ -1153,6 +1160,8 @@ export function ShelfView({
           opacity: swap === "out" ? 0 : 1,
           transform: swap === "out" ? "translateY(18px)" : "none",
           transition: swap === "out" ? "opacity .25s, transform .25s" : "opacity .3s, transform .6s cubic-bezier(.22,.9,.25,1)",
+          // vitrine : les boîtiers s'effacent en douceur vers les bords de la case
+          ...(ambient ? { maskImage: SIDE_FADE, WebkitMaskImage: SIDE_FADE } : {}),
         }}
       >
         <Canvas
@@ -1191,6 +1200,7 @@ export function ShelfView({
                   flown={flown}
                   returning={!!returnAt && shelfIndex === returnAt.row && i === returnAt.index && !reduced}
                   entering={entering}
+                  tight={ambient}
                   register={register}
                   onClick={() => (swiped.current ? undefined : i === index ? open(g) : select(i))}
                 />

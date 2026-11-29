@@ -36,8 +36,9 @@ export function PackSwitch() {
               {preview ? (
                 <img src={preview} alt="" draggable={false} className="size-full object-cover" />
               ) : (
-                <div className="grid size-full place-items-center bg-[#fff4f1]">
-                  <img src="/logo.svg" alt="" draggable={false} className="h-[62%] w-auto" />
+                <div className="relative size-full bg-[#fff4f1]">
+                  {/* en absolu : une hauteur en % ne se résout pas dans une case de grille (le logo débordait vers le bas) */}
+                  <img src="/logo.svg" alt="" draggable={false} className="absolute top-1/2 left-1/2 h-[62%] w-auto -translate-x-1/2 -translate-y-1/2" />
                 </div>
               )}
               {!reduced && !revealing && <span aria-hidden className="ibox-pack-switch-ring absolute inset-0 rounded-[2rem]" />}

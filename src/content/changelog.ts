@@ -10,6 +10,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.39",
+    date: "2026-11-29",
+    highlights: [
+      { icon: "shelf", title: "Ma collection, à votre goût", text: "La vitrine 3D de l’accueil est plus serrée, ses boîtiers s’effacent en douceur vers les bords. Vous préférez les étagères de jaquettes qui défilent ? Paramètres › Accueil › Case Ma collection : choisissez Vitrine 3D ou Étagères." },
+      { icon: "sparkle", title: "Des palettes jusqu’aux boutons", text: "Avec une palette (Lagon, Forêt, Sakura…), toutes les touches prennent ses couleurs : contour, tranche, surface, icônes et halo de sélection, de jour comme de nuit. Les outils de la fiche d’un jeu retrouvent chacun leur teinte douce." },
+      { icon: "grid", title: "Un accueil plus net", text: "Le fond de l’accueil n’est presque plus flou : on en profite derrière les cases. En mode Console, une rangée de l’accueil ne dépasse plus la moitié de l’écran, sans effet loupe sur Steam Deck ou Legion Go." },
+      { icon: "front", title: "Le boîtier PC sans bandes floues", text: "Sur un boîtier PC, la jaquette remplit toute la face sous le bandeau, sans bandes floutées sur les côtés. Les jaquettes s’affichent aussi de nouveau quand on choisit un jeu pour une case." },
+      { icon: "disc", title: "Packs de thème et 3D plus fiables", text: "La musique d’un pack joue enfin dans l’application installée. Et la 3D ne passe plus en jaquettes plates pour toute la session après deux petits incidents de carte graphique espacés." },
+    ],
+  },
+  {
     version: "1.0.38",
     date: "2026-11-29",
     highlights: [

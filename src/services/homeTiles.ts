@@ -122,7 +122,9 @@ export interface CollectionRef {
 
 const collectionTile = (c: CollectionRef): Tile =>
   c.decor
-    ? { id: `c${c.id}`, type: "image", size: c.decorSize === "l" ? "L" : c.decorSize === "m" ? "M" : "S", config: { collectionId: c.id } }
+    // décoration : petite case ; sa taille d'origine (petite, moyenne, grande) reste l'échelle de
+    // l'image dans la case (`DecorCard`), comme dans l'ancienne rangée, au lieu d'agrandir la case
+    ? { id: `c${c.id}`, type: "image", size: "S", config: { collectionId: c.id } }
     : { id: `c${c.id}`, type: "collection", size: c.wide === false ? "S" : "M", config: { collectionId: c.id } };
 
 /**

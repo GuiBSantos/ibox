@@ -1,4 +1,5 @@
 import { saved } from "@/services/saved";
+import "./gameTools.css";
 import { SPRING } from "@/motion/tokens";
 import { Achievements } from "@/components/game/Achievements";
 import { JinglePicker } from "@/components/game/JinglePicker";
@@ -285,25 +286,25 @@ function GameSheet({ game }: { game: Game }) {
             </div>
             <FavoriteKey favorite={favorite} onToggle={() => void toggleFavorite(game)} />
           </div>
-          {/* outils du jeu : touches à l'encre, en grille régulière */}
+          {/* outils du jeu : une teinte douce chacun (gameTools.css), en grille régulière */}
           {game.dbId !== undefined && (
-            <div className="mt-4 grid grid-cols-3 gap-2 [&>button]:w-full [&>button]:px-3 [&>button]:text-[0.9rem]">
-              <Button icon="grid" onClick={() => setCollecting(true)}>
+            <div className="ibox-game-tools mt-4 grid grid-cols-3 gap-2 [&>button]:w-full [&>button]:px-3 [&>button]:text-[0.9rem]">
+              <Button data-hue="blue" icon="grid" onClick={() => setCollecting(true)}>
                 Collections
               </Button>
-              <Button icon="disc" onClick={() => setSaving(true)}>
+              <Button data-hue="teal" icon="disc" onClick={() => setSaving(true)}>
                 Sauvegardes
               </Button>
-              <Button icon="front" onClick={() => setEditingMedia(true)}>
+              <Button data-hue="purple" icon="front" onClick={() => setEditingMedia(true)}>
                 Images
               </Button>
-              <Button icon="copy" onClick={() => setVersioning(true)}>
+              <Button data-hue="orange" icon="copy" onClick={() => setVersioning(true)}>
                 {game.variants?.length ? `Versions (${game.variants.length + 1})` : "Versions"}
               </Button>
-              <Button icon="gear" onClick={() => setCorrecting(true)}>
+              <Button data-hue="pink" icon="gear" onClick={() => setCorrecting(true)}>
                 Corriger
               </Button>
-              <Button icon="database" cue="toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+              <Button data-hue="green" icon="database" cue="toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
                 Détails
               </Button>
             </div>

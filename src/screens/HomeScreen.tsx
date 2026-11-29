@@ -6,6 +6,7 @@ import { ShelfView } from "@/three/lazy";
 import { HomeGrid, RowTile } from "@/components/home/HomeTiles";
 import { ConsolesView } from "@/components/home/ConsolesView";
 import { ChannelHome } from "@/components/home/ChannelHome";
+import { CollectionShowcase } from "@/components/home/CollectionShowcase";
 import { useAppTheme } from "@/theme/useAppTheme";
 import { playHomeTabSound } from "@/services/themePack";
 import { CUSTOMIZE_HOME, useHomeTab } from "@/app/homeTab";
@@ -45,6 +46,7 @@ export function HomeScreen() {
   const folders = useLibrary((s) => s.folders);
   const status = useLibrary((s) => s.status);
   const favorites = useSettings((s) => s.favorites);
+  const collectionStyle = useSettings((s) => s.collectionStyle ?? "vitrine");
   const go = useNav((s) => s.go);
   const [editing, setEditing] = useState(false);
   const tab = useHomeTab((s) => s.tab);
@@ -143,7 +145,11 @@ export function HomeScreen() {
       case "showcase":
         return (
           <div ref={heroRef} className="h-full">
-            <CollectionShelfTile games={realGames.length ? realGames : games} paused={heroOff || editing} onOpen={() => go({ name: "library", platformId: "all" })} />
+            {collectionStyle === "shelves" ? (
+              <CollectionShowcase games={realGames.length ? realGames : games} paused={heroOff || editing} onOpen={() => go({ name: "library", platformId: "all" })} />
+            ) : (
+              <CollectionShelfTile games={realGames.length ? realGames : games} paused={heroOff || editing} onOpen={() => go({ name: "library", platformId: "all" })} />
+            )}
           </div>
         );
       case "lastPlayed":

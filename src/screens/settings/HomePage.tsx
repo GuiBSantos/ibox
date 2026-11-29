@@ -22,6 +22,17 @@ export function HomePage() {
             Personnaliser
           </Button>
         </Row>
+        <Row label="Case Ma collection">
+          <Segmented<"vitrine" | "shelves">
+            label="Case Ma collection"
+            value={s.collectionStyle ?? "vitrine"}
+            onChange={(v) => s.set("collectionStyle", v)}
+            options={[
+              { value: "vitrine", label: "Vitrine 3D" },
+              { value: "shelves", label: "Étagères" },
+            ]}
+          />
+        </Row>
       </Group>
       <AnimatedStickers />
       <Group title="Horloge" icon="clock">

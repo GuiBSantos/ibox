@@ -1,0 +1,24 @@
+/*
+ * Outils de la fiche de jeu (`GameScreen.tsx`) : une teinte douce par outil, pour les repérer d'un
+ * coup d'œil. Fond à peine teinté, liseré et texte de la même famille, jamais saturés ; en sombre,
+ * le fond est un peu plus teinté et le texte passe à la version claire de la teinte (--tone-*-ink).
+ */
+.ibox-game-tools > .ibox-btn-soft {
+  --line: color-mix(in oklch, var(--hue) 50%, var(--key-line-soft));
+  background: light-dark(color-mix(in oklch, var(--hue) 11%, var(--ibox-white)), color-mix(in oklch, var(--hue) 22%, var(--ibox-white)));
+  color: var(--hue-ink);
+}
+.ibox-game-tools > .ibox-btn-soft > svg {
+  color: var(--hue-ink);
+}
+@media (hover: hover) {
+  .ibox-game-tools > .ibox-btn-soft:hover:not(:disabled, :active) {
+    background: light-dark(color-mix(in oklch, var(--hue) 18%, var(--ibox-white)), color-mix(in oklch, var(--hue) 30%, var(--ibox-white)));
+  }
+}
+.ibox-game-tools > [data-hue="blue"] { --hue: var(--tone-blue); --hue-ink: var(--tone-blue-ink); }
+.ibox-game-tools > [data-hue="teal"] { --hue: var(--tone-teal); --hue-ink: var(--tone-teal-ink); }
+.ibox-game-tools > [data-hue="purple"] { --hue: var(--tone-purple); --hue-ink: var(--tone-purple-ink); }
+.ibox-game-tools > [data-hue="orange"] { --hue: var(--tone-orange); --hue-ink: var(--tone-orange-ink); }
+.ibox-game-tools > [data-hue="pink"] { --hue: var(--tone-pink); --hue-ink: var(--tone-pink-ink); }
+.ibox-game-tools > [data-hue="green"] { --hue: var(--tone-green); --hue-ink: var(--tone-green-ink); }

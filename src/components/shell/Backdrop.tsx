@@ -232,8 +232,8 @@ function PresetBackdrop({ preset, reduced, dark }: { preset: HomePreset; reduced
 function GameBackdrop({ src, hero, stage, dark, reduced, vivid = false, soft = false }: { src: string; hero: boolean; stage: boolean; dark: boolean; reduced: boolean; vivid?: boolean; soft?: boolean }) {
   // Fond large : net sur la fiche, adouci ailleurs. Jaquette : simple halo coloré.
   // Fond choisi pour l'accueil : bien visible, presque sans voile.
-  // accueil : le grand fond reste légèrement flouté pour laisser respirer les cases
-  const blur = Math.max(hero ? (stage ? 0 : 10) : 60, soft ? 7 : 0);
+  // accueil : le grand fond n'est qu'à peine adouci, pour qu'on en profite derrière les cases
+  const blur = hero ? (soft ? 2 : stage ? 0 : 10) : 60;
   const opacity = (vivid ? 0.82 : hero ? (stage ? 0.5 : 0.36) : 0.5) * (dark ? 0.8 : 1);
   // mode performance : l'image est adoucie une fois (bitmap réduit, saturation comprise) au lieu
   // d'un filtre de flou recalculé à chaque image du mouvement de caméra ; à défaut, le filtre reste
