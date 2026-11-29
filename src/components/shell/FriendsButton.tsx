@@ -1,4 +1,3 @@
-import { compat } from "@/theme/cssCompat";
 import { interfaceAsleep } from "@/services/performance";
 import { SPRING, TWEEN } from "@/motion/tokens";
 import { invoke } from "@tauri-apps/api/core";
@@ -10,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useSettings } from "@/services/settings";
+import { playPackJingle, stopPackJingle } from "@/services/themePack";
 import { Avatar } from "@/components/profile/Avatar";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
@@ -76,7 +76,7 @@ export function FriendsButton() {
           if (!open) setTarget(null);
           setOpen((v) => !v);
         }}
-        className={`ibox-focusable ibox-lift relative flex h-12 items-center gap-2 rounded-full ibox-chip tone-green [--ring-radius:999px] ${shown.length ? (extra > 0 ? "pr-1.5 pl-3.5" : "px-1.5") : "px-4"}`}
+        className={`ibox-focusable ibox-key relative flex h-11 items-center justify-center gap-2 ${shown.length ? (extra > 0 ? "pr-1.5 pl-3.5" : "px-1.5") : "w-11"}`}
       >
         {shown.length > 0 ? (
           <>
@@ -86,7 +86,7 @@ export function FriendsButton() {
               {shown.map((f, i) => (
                 <span
                   key={f.id}
-                  className="relative isolate shrink-0 rounded-full bg-[var(--ibox-white)] ring-[2.5px] ring-[color-mix(in_srgb,var(--tone-green)_70%,var(--ibox-white))]"
+                  className="relative isolate shrink-0 rounded-full bg-[var(--ibox-white)] ring-[2.5px] ring-[var(--ibox-white)]"
                   style={{ marginLeft: i ? -7 : 0, zIndex: shown.length - i }}
                 >
                   <Avatar size={36} name={f.displayName} choice={f.avatar ?? null} className={f.status === "offline" ? "grayscale-[0.7] brightness-90" : ""} />
@@ -99,12 +99,11 @@ export function FriendsButton() {
           </>
         ) : (
           <>
-            <FriendsGlyph />
-            <span className="text-[0.95rem] font-bold text-ink">Amis</span>
+            <FriendsGlyph size={22} />
           </>
         )}
         {incoming > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#EE8F80] px-1 text-[0.68rem] font-extrabold text-white shadow-xs">
+          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[0.68rem] font-black text-[var(--brand-on)] ring-2 ring-[var(--ibox-cream)]">
             {incoming}
           </span>
         )}
@@ -118,6 +117,11 @@ export function FriendsButton() {
 }
 
 function FriendsDrawer({ onClose, onAccount, target }: { onClose: () => void; onAccount: () => void; target: FriendsTarget | null }) {
+  // jingle « amis » d'un pack de thème : joué à l'ouverture, coupé en fondu à la fermeture
+  useEffect(() => {
+    playPackJingle("friends");
+    return () => stopPackJingle();
+  }, []);
   const [view, setView] = useState<View>(target?.view ?? "list");
   const [friendId, setFriendId] = useState<string | null>(target && "friendId" in target ? target.friendId : null);
   const [profileFrom, setProfileFrom] = useState<"list" | "add" | "requests">("list");
@@ -178,7 +182,7 @@ function FriendsDrawer({ onClose, onAccount, target }: { onClose: () => void; on
     <div className="fixed inset-0 z-[70]">
       <motion.div
         aria-hidden
-        className="absolute inset-0 bg-[#1b2030]/25 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-[color-mix(in_oklab,var(--ibox-ink)_25%,transparent)]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -195,7 +199,7 @@ function FriendsDrawer({ onClose, onAccount, target }: { onClose: () => void; on
         animate={{ x: 0, opacity: 1 }}
         exit={{ x: reduced ? 0 : "105%", opacity: reduced ? 0 : 1 }}
         transition={SPRING.snappy}
-        className="ibox-friends-panel absolute top-3 right-3 bottom-3 flex w-[min(27rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[1.8rem] bg-white/94 shadow-[0_24px_60px_-20px_rgba(30,40,70,0.5)] ring-1 ring-white/70 backdrop-blur-xl"
+        className="ibox-friends-panel absolute top-3 right-3 bottom-3 flex w-[min(27rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[1.8rem] bg-white shadow-[var(--shadow-slab)]"
       >
         <header data-nav-chrome className="flex items-center gap-2 px-5 pt-5 pb-3">
           {view !== "list" ? (
@@ -292,24 +296,24 @@ function ListView({ connected, incoming, onAdd, onRequests, onActivity, onProfil
   return (
     <>
       {/* moi : statut en un geste */}
-      <div className="ibox-light-surface relative isolate mx-4 overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#EEF1FF] via-[#F6E9FF] to-[#FFEFE6] p-4 shadow-[0_12px_30px_-18px_rgba(30,40,70,0.6)]">
+      <div className="relative isolate mx-4 overflow-hidden rounded-[1.6rem] bg-cream-deep p-4">
         <MyScenery />
         <div className="flex items-center gap-3.5">
-          <span className="relative shrink-0 rounded-full p-[3px] shadow-md" style={{ background: "linear-gradient(140deg, #ffffff, var(--accent))" }}>
+          <span className="relative shrink-0 rounded-full bg-white p-[3px]">
             <Avatar size={58} name={me.displayName} choice={avatar} />
             <StatusDot size={16} color={!visible ? STATUS_COLOR.offline : dnd ? STATUS_COLOR.away : STATUS_COLOR.online} />
           </span>
           <div className="min-w-0 flex-1">
-            <div data-no-i18n className="truncate font-display text-[1.3rem] leading-tight text-ink drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">{me.displayName}</div>
+            <div data-no-i18n className="truncate font-display text-[1.3rem] leading-tight text-ink">{me.displayName}</div>
             <div data-no-i18n className="truncate text-[0.74rem] font-bold text-ink-faint">@{me.username}</div>
-            <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-white/75 px-2 py-0.5 text-[0.72rem] font-extrabold text-ink-soft shadow-xs">
+            <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-[0.72rem] font-extrabold text-ink-soft">
               <span className="size-2 rounded-full" style={{ background: !visible ? STATUS_COLOR.offline : dnd ? STATUS_COLOR.away : STATUS_COLOR.online }} />
               {!visible ? "Invisible pour vos amis" : dnd ? "En ligne · ne pas déranger" : "En ligne · visible par vos amis"}
             </div>
           </div>
         </div>
         <MyGame />
-        <div className="mt-3 rounded-[1.3rem] bg-white/72 p-2 shadow-xs ring-1 ring-white/80 backdrop-blur-md">
+        <div className="mt-3 rounded-[1.3rem] bg-white p-2">
           <PresencePicker wide />
           <div className={`mt-2 grid gap-2 ${social.socialSupported ? "grid-cols-3" : "grid-cols-2"}`}>
             <GameShareToggle tile />
@@ -321,10 +325,10 @@ function ListView({ connected, incoming, onAdd, onRequests, onActivity, onProfil
 
       {/* raccourcis, façon menu de console : grands boutons ronds */}
       <div data-nav-group="friends-actions" className={`mx-4 mt-3 grid gap-1 rounded-[1.4rem] bg-cream-deep/60 px-2 py-2.5 ${["grid-cols-2", "grid-cols-3", "grid-cols-4"][(social.socialSupported ? 1 : 0) + (groupsSupported ? 1 : 0)]}`}>
-        <BigAction icon="plus" label="Ajouter" tint="var(--tone-green)" onClick={onAdd} autoFocus />
-        <BigAction icon="sparkle" label="Invitations" tint="var(--tone-orange)" badge={incoming} onClick={onRequests} />
-        {social.socialSupported && <BigAction icon="clock" label="Activité" tint="var(--tone-purple)" onClick={onActivity} />}
-        {groupsSupported && <BigAction icon="chat" label="Groupe" tint="var(--tone-blue)" onClick={onNewGroup} />}
+        <BigAction icon="plus" label="Ajouter" onClick={onAdd} autoFocus />
+        <BigAction icon="sparkle" label="Invitations" badge={incoming} onClick={onRequests} />
+        {social.socialSupported && <BigAction icon="clock" label="Activité" onClick={onActivity} />}
+        {groupsSupported && <BigAction icon="chat" label="Groupe" onClick={onNewGroup} />}
       </div>
 
       {social.gameInvites.length > 0 && <GameInvites invites={social.gameInvites} />}
@@ -391,15 +395,15 @@ function FriendRow({ friend, connected, open, onToggle, onProfile, onChat }: {
         <span className="min-w-0 flex-1">
           <span className={`flex items-center gap-1 truncate text-[0.98rem] font-bold ${faded ? "text-ink-soft" : "text-ink"}`}>
             <span data-no-i18n className="truncate">{friend.displayName}</span>
-            {friend.favorite && <Icon name="star" size="0.85em" filled className="shrink-0 text-[#E9B44C]" />}
+            {friend.favorite && <Icon name="star" size="0.85em" filled className="shrink-0 text-[var(--tone-yellow)]" />}
           </span>
-          <span className="flex items-center gap-1.5 truncate text-[0.8rem] font-semibold" style={{ color: st.key === "playing" ? "#3C8E69" : undefined }}>
+          <span className="flex items-center gap-1.5 truncate text-[0.8rem] font-semibold" style={{ color: st.key === "playing" ? "var(--tone-green-ink)" : undefined }}>
             {st.key === "playing" && <Icon name="play" size="0.9em" filled />}
             <span className={st.key === "playing" ? "" : "text-ink-soft"}>{st.label}</span>
           </span>
         </span>
         {unread > 0 && (
-          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#88CBF5] px-1 text-[0.7rem] font-extrabold text-white" aria-label={`${unread} message${unread > 1 ? "s" : ""} non lu${unread > 1 ? "s" : ""}`}>{unread}</span>
+          <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[0.7rem] font-extrabold text-[var(--brand-on)]" aria-label={`${unread} message${unread > 1 ? "s" : ""} non lu${unread > 1 ? "s" : ""}`}>{unread}</span>
         )}
         <Icon name="chevronRight" size="1em" className={`text-ink-faint transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
@@ -545,8 +549,8 @@ function AddView({ onProfile }: { onProfile: (id: string) => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
       {/* mon code */}
-      <section className="ibox-light-surface rounded-[1.4rem] bg-gradient-to-br from-[#E6F3FD] to-[#EEF1FF] p-4">
-        <div className="text-[0.72rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Mon code</div>
+      <section className="rounded-[1.4rem] bg-cream-deep p-4">
+        <div className="text-[0.72rem] font-extrabold text-ink-soft">Mon code</div>
         <div className="mt-2 flex items-center gap-3">
           <code className="flex-1 font-mono text-[1.25rem] font-bold tracking-[0.06em] text-ink">{code}</code>
           <Button
@@ -570,7 +574,7 @@ function AddView({ onProfile }: { onProfile: (id: string) => void }) {
 
       {/* code d'un ami */}
       <section className="mt-3 rounded-[1.4rem] bg-cream-deep/60 p-4">
-        <div className="text-[0.72rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Code de votre ami</div>
+        <div className="text-[0.72rem] font-extrabold text-ink-soft">Code de votre ami</div>
         <form
           className="mt-2"
           onSubmit={(e) => {
@@ -597,7 +601,7 @@ function AddView({ onProfile }: { onProfile: (id: string) => void }) {
                   onKeyDown={(e) => {
                     if (e.key === "Backspace" && !p && i > 0) boxes.current[i - 1]?.focus();
                   }}
-                  className={`ibox-focusable h-12 w-full min-w-0 rounded-xl bg-white text-center font-mono text-[1.05rem] font-bold tracking-[0.08em] text-ink uppercase shadow-xs [--ring-radius:0.75rem] placeholder:text-ink-faint ${p.length === 4 ? "ring-2 ring-[#5DBB8E]/50" : ""}`}
+                  className={`ibox-focusable h-12 w-full min-w-0 rounded-xl bg-white text-center font-mono text-[1.05rem] font-bold text-ink shadow-xs [--ring-radius:0.75rem] placeholder:text-ink-faint ${p.length === 4 ? "ring-2 ring-[color-mix(in_srgb,var(--tone-green)_50%,transparent)]" : ""}`}
                 />
               </span>
             ))}
@@ -606,7 +610,7 @@ function AddView({ onProfile }: { onProfile: (id: string) => void }) {
             {social.busy ? "Envoi…" : "Envoyer l'invitation"}
           </Button>
         </form>
-        {social.message && <p className="mt-2 text-center text-[0.85rem] font-bold text-[#3C8E69]">{social.message}</p>}
+        {social.message && <p className="mt-2 text-center text-[0.85rem] font-bold text-[var(--tone-green-ink)]">{social.message}</p>}
         {social.error && <p className="mt-2 text-center text-[0.85rem] font-bold text-peach-deep">{social.error}</p>}
       </section>
 
@@ -663,7 +667,7 @@ function RequestsView({ onProfile }: { onProfile: (id: string) => void }) {
               sound.play("select");
               void social.act("accept", undefined, i.id);
             }}
-            className="ibox-focusable grid size-11 place-items-center rounded-full bg-[#5DBB8E] text-white shadow-sm [--ring-radius:999px] disabled:opacity-50"
+            className="ibox-focusable grid size-11 place-items-center rounded-full bg-[var(--tone-green)] text-white shadow-[0_4px_0_var(--key-line)] [--ring-radius:999px] disabled:opacity-50"
           >
             <Icon name="check" size="1.2em" />
           </button>
@@ -686,8 +690,8 @@ function SignedOut({ onJoin }: { onJoin: () => void }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-8 pb-12 text-center">
       <div className="flex -space-x-3">
-        {["#BFE3FA", "#E9E1FB", "#FFD9C7"].map((c) => (
-          <span key={c} className="grid size-12 place-items-center rounded-full border-[3px] border-white text-ink" style={{ background: c }}>
+        {[0, 1, 2].map((c) => (
+          <span key={c} className="grid size-12 place-items-center rounded-full border-[3px] border-white bg-cream-deep text-ink">
             <Icon name="user" size="1.15em" />
           </span>
         ))}
@@ -704,14 +708,14 @@ function SignedOut({ onJoin }: { onJoin: () => void }) {
 
 function Group({ label, count }: { label: string; count: number }) {
   return (
-    <div className="flex items-center gap-2 px-2 pt-3 pb-1 text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">
+    <div className="flex items-center gap-2 px-2 pt-3 pb-1 text-[0.7rem] font-extrabold text-ink-soft">
       {label}
       <span className="tabular-nums text-ink-faint">{count}</span>
     </div>
   );
 }
 
-function BigAction({ icon, label, onClick, badge = 0, autoFocus, tint = "var(--accent)" }: { icon: IconName; label: string; onClick: () => void; badge?: number; autoFocus?: boolean; tint?: string }) {
+function BigAction({ icon, label, onClick, badge = 0, autoFocus }: { icon: IconName; label: string; onClick: () => void; badge?: number; autoFocus?: boolean }) {
   return (
     <button
       data-focusable
@@ -719,11 +723,10 @@ function BigAction({ icon, label, onClick, badge = 0, autoFocus, tint = "var(--a
       onClick={onClick}
       className="group ibox-focusable relative flex flex-col items-center gap-1.5 rounded-2xl py-1 text-[0.8rem] font-bold text-ink [--ring-radius:1rem]"
     >
-      <span className="relative grid size-[3.1rem] place-items-center rounded-full text-white shadow-[0_6px_14px_-6px_rgba(30,40,70,0.55)] ring-[3px] ring-white transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105"
-        style={{ background: compat(`radial-gradient(circle at 30% 25%, color-mix(in oklab, ${tint} 55%, white), color-mix(in oklab, ${tint} 82%, white) 70%)`) }}>
+      <span className="relative grid size-[3.1rem] place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5">
         <Icon name={icon} size="1.35rem" />
         {badge > 0 && (
-          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#E5735F] px-1 text-[0.7rem] font-extrabold text-white ring-2 ring-white">{badge}</span>
+          <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[0.7rem] font-extrabold text-[var(--brand-on)] ring-2 ring-white">{badge}</span>
         )}
       </span>
       {label}
@@ -737,7 +740,7 @@ function SmallAction({ icon, label, onClick, disabled, danger }: { icon: IconNam
       data-focusable
       disabled={disabled}
       onClick={onClick}
-      className={`ibox-focusable flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.82rem] font-bold shadow-xs [--ring-radius:999px] disabled:opacity-50 ${danger ? "bg-[#EE8F80] text-white" : "bg-white text-ink"}`}
+      className={`ibox-focusable flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.82rem] font-bold shadow-[var(--shadow-slab-sm)] [--ring-radius:999px] disabled:opacity-50 ${danger ? "bg-[var(--tone-red)] text-white" : "bg-white text-ink"}`}
     >
       <Icon name={icon} size="1em" />
       {label}
@@ -763,10 +766,10 @@ function RoundIcon({ icon, label, onClick }: { icon: IconName; label: string; on
 function FriendsGlyph({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <circle cx="9" cy="8.5" r="3.2" />
-      <path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
-      <circle cx="16.5" cy="9.5" r="2.6" />
-      <path d="M15.5 14.2c2.6-.3 4.6 1.3 5 4.3" />
+      <circle className="ibox-facet" cx="9" cy="8.6" r="3.3" />
+      <circle cx="9" cy="8.6" r="3.3" />
+      <path d="M3.4 19.4a5.6 5.6 0 0 1 11.2 0z" />
+      <path d="M16.2 6.2a2.8 2.8 0 1 1 0 5.4M17.4 14.2a4.6 4.6 0 0 1 3.4 5.2" />
     </svg>
   );
 }
@@ -790,12 +793,12 @@ function MyGame() {
   if (!running) return null;
   const platform = game ? getPlatform(game.platformId)?.shortName : undefined;
   return (
-    <div className="mt-3 flex items-center gap-3 overflow-hidden rounded-2xl bg-[linear-gradient(120deg,#2F7A57,#3C8E69)] p-2.5 pr-4 text-white shadow-sm">
+    <div className="mt-3 flex items-center gap-3 overflow-hidden rounded-2xl bg-[var(--tone-green)] p-2.5 pr-4 text-white">
       <span className="grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-black/20">
         {game ? <MyGameArt game={game} /> : <Icon name="gamepad" size="1.4em" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[0.68rem] font-extrabold tracking-[0.14em] uppercase opacity-90">
+        <span className="flex items-center gap-1.5 text-[0.68rem] font-extrabold opacity-90">
           <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-white/70" /><span className="relative inline-flex size-2 rounded-full bg-white" /></span>
           En jeu{platform ? ` · ${platform}` : ""}
         </span>
@@ -819,13 +822,13 @@ function MyScenery() {
   const playing = useLibrary((st) => (playingId !== undefined ? st.realGames.find((g) => g.dbId === playingId) : undefined));
   const last = useLastPlayed();
   const game = playing ?? featured ?? last;
-  return game ? <SceneryImage key={game.id} game={game} veil="linear-gradient(100deg, rgba(255,250,244,0.94) 0%, rgba(255,250,244,0.78) 45%, rgba(255,250,244,0.25) 100%)" /> : null;
+  return game ? <SceneryImage key={game.id} game={game} veil="linear-gradient(100deg, color-mix(in srgb, var(--ibox-cream-deep) 94%, transparent) 0%, color-mix(in srgb, var(--ibox-cream-deep) 78%, transparent) 45%, color-mix(in srgb, var(--ibox-cream-deep) 25%, transparent) 100%)" /> : null;
 }
 
 /** Fond d'une ligne d'ami en jeu, si le jeu est aussi dans votre bibliothèque. */
 function FriendScenery({ title, platformId }: { title: string; platformId: string | null }) {
   const game = useLibrary((st) => st.realGames.find((g) => g.title.toLowerCase() === title.toLowerCase() && (!platformId || g.platformId === platformId)));
-  return game ? <SceneryImage key={game.id} game={game} veil="linear-gradient(90deg, rgba(255,250,244,0.96) 30%, rgba(255,250,244,0.55) 100%)" /> : null;
+  return game ? <SceneryImage key={game.id} game={game} veil="linear-gradient(90deg, color-mix(in srgb, var(--ibox-cream-deep) 96%, transparent) 30%, color-mix(in srgb, var(--ibox-cream-deep) 55%, transparent) 100%)" /> : null;
 }
 
 function SceneryImage({ game, veil }: { game: Game; veil: string }) {

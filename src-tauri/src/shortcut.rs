@@ -152,6 +152,20 @@ fn thread(app: AppHandle, on_press: fn(&AppHandle, Slot)) {
         const BASE: i32 = 0x1B10;
         let mut registered: [Option<Shortcut>; SLOTS] = [None; SLOTS];
         let mut msg: MSG = std::mem::zeroed();
+        // Deux voies pour un même appui : `WM_HOTKEY`, et la lecture de l'état des touches.
+        // Un jeu qui lit le clavier en Raw Input avec `RIDEV_NOHOTKEYS` (League of Legends)
+        // coupe `WM_HOTKEY` tant qu'il a le focus ; l'état des touches, lui, reste juste.
+        let mut held = [true; SLOTS];
+        let mut fired: [Option<std::time::Instant>; SLOTS] = [None; SLOTS];
+        let press = |app: &AppHandle, slot: Slot, how: &str, fired: &mut [Option<std::time::Instant>; SLOTS], s: Option<Shortcut>| {
+            let i = slot as usize;
+            if fired[i].is_some_and(|t| t.elapsed() < Duration::from_millis(400)) {
+                return;
+            }
+            fired[i] = Some(std::time::Instant::now());
+            crate::music::diag::log(app, &format!("raccourci {} reçu ({how})", s.map(|s| s.to_string()).unwrap_or_default()));
+            on_press(app, slot);
+        };
         loop {
             let suspended = SUSPENDED.load(Ordering::Relaxed);
             let mut wanted = if suspended { [None; SLOTS] } else { WANTED.lock().map(|w| *w).unwrap_or([None; SLOTS]) };
@@ -198,10 +212,16 @@ fn thread(app: AppHandle, on_press: fn(&AppHandle, Slot)) {
                         _ => None,
                     };
                     if let Some(slot) = slot {
-                        crate::music::diag::log(&app, &format!("raccourci {} reçu", registered[slot as usize].map(|s| s.to_string()).unwrap_or_default()));
-                        on_press(&app, slot);
+                        press(&app, slot, "message", &mut fired, registered[slot as usize]);
                     }
                 }
+            }
+            for (i, slot) in [Slot::Capture, Slot::Music, Slot::Plugin].into_iter().enumerate() {
+                let down = registered[i].is_some_and(|s| pressed(s));
+                if down && !held[i] {
+                    press(&app, slot, "touches", &mut fired, registered[i]);
+                }
+                held[i] = down;
             }
             std::thread::sleep(Duration::from_millis(30));
         }
@@ -209,6 +229,15 @@ fn thread(app: AppHandle, on_press: fn(&AppHandle, Slot)) {
 }
 #[cfg(not(windows))]
 fn thread(_app: AppHandle, _on_press: fn(&AppHandle, Slot)) {}
+
+/// La combinaison est-elle enfoncée en ce moment, sans modificateur en trop ?
+#[cfg(windows)]
+fn pressed(s: Shortcut) -> bool {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    let down = |vk: u32| unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000 != 0;
+    let mods = [(MOD_CONTROL, &[0x11u32][..]), (MOD_ALT, &[0x12][..]), (MOD_SHIFT, &[0x10][..]), (MOD_WIN, &[0x5B, 0x5C][..])];
+    down(s.vk) && mods.iter().all(|(m, keys)| keys.iter().any(|&k| down(k)) == (s.modifiers & m != 0))
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

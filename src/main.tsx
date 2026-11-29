@@ -13,6 +13,7 @@ import { sound } from "./services/sound";
 import { attachSaved } from "./services/saved";
 import { ErrorBoundary, RootFallback } from "./components/shell/ErrorBoundary";
 import { INTRO_CLASS, playIntro } from "./intro/intro";
+import "./components/game/CoverFlight"; // note la place de la jaquette cliquée (ouverture d'une fiche)
 
 // erreurs non rattrapées de cette fenêtre : notées dans logs/crash.log
 attachCrashLog();
@@ -24,10 +25,11 @@ attachSaved();
 // Outils de vérification en développement, et dans le build de mesure (`VITE_IBOX_BENCH=1`,
 // docs/HANDHELD.md) ; absents du build publié
 if (import.meta.env.DEV || import.meta.env.VITE_IBOX_BENCH === "1") {
-  void Promise.all([import("./services/library"), import("./app/navigation"), import("./domain/demoLibrary"), import("./services/sound"), import("./art/covers")]).then(
-    ([lib, nav, demo, snd, art]) => {
-      // art : comparer les faces peintes par le worker et sur le fil principal (docs/HANDHELD.md §4)
-      (window as unknown as Record<string, unknown>).__ibox = { useLibrary: lib.useLibrary, useNav: nav.useNav, DEMO_GAMES: demo.DEMO_GAMES, sound: snd.sound, art };
+  void Promise.all([import("./services/library"), import("./app/navigation"), import("./domain/demoLibrary"), import("./services/sound"), import("./art/covers"), import("./app/homeTab"), import("./services/settings")]).then(
+    ([lib, nav, demo, snd, art, home, settings]) => {
+      // art : comparer les faces peintes par le worker et sur le fil principal (docs/HANDHELD.md §4) ;
+      // onglets de l'accueil et réglages : scénarios du nouveau design (scripts/bench-design.mjs)
+      (window as unknown as Record<string, unknown>).__ibox = { useLibrary: lib.useLibrary, useNav: nav.useNav, DEMO_GAMES: demo.DEMO_GAMES, sound: snd.sound, art, useHomeTab: home.useHomeTab, useSettings: settings.useSettings };
     },
   );
 }

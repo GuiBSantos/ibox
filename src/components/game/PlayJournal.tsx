@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { SPRING, stagger } from "@/motion/tokens";
 import { Modal } from "@/components/ui/Modal";
+import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { familyOf } from "@/components/game/Versions";
 import type { Game } from "@/domain/types";
@@ -24,16 +25,10 @@ export function PlayJournalChip({ game, className = "" }: { game: Game; classNam
   if (game.dbId === undefined || !((game.playSeconds ?? 0) > 0 || game.lastPlayedAt)) return null;
   return (
     <>
-      <button
-        data-focusable
-        onClick={() => setOpen(true)}
-        title="Voir le détail de vos parties"
-        className={`ibox-focusable inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-[0.85rem] font-bold text-ink shadow-xs transition-colors [--ring-radius:999px] hover:bg-white ${className}`}
-      >
-        <Icon name="history" size="1em" className="text-accent-text" />
+      <Button variant="ghost" icon="history" onClick={() => setOpen(true)} title="Voir le détail de vos parties" className={`!h-9 !px-3 !text-[0.85rem] ${className}`}>
         Journal
-        <Icon name="chevronRight" size="0.85em" className="text-ink-faint" />
-      </button>
+        <Icon name="chevronRight" size="0.85em" />
+      </Button>
       {open && <PlayJournalModal game={game} onClose={() => setOpen(false)} />}
     </>
   );
@@ -106,13 +101,11 @@ function JournalBody({ journal }: { journal: Journal }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...SPRING.smooth, delay: stagger(i) }}
-            className="flex items-center gap-3 rounded-2xl bg-cream-deep/70 px-3.5 py-3"
+            className="flex items-center gap-3 py-1"
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-accent-text">
-              <Icon name={t.icon} size={20} />
-            </span>
+            <Icon name={t.icon} size={22} className="shrink-0 text-ink" />
             <div className="min-w-0">
-              <p className="text-[0.66rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{t.label}</p>
+              <p className="text-[0.66rem] font-extrabold text-ink-soft">{t.label}</p>
               <p data-no-i18n={t.raw || undefined} className="truncate text-[1.05rem] font-bold text-ink">{t.value}</p>
             </div>
           </motion.div>
@@ -120,9 +113,9 @@ function JournalBody({ journal }: { journal: Journal }) {
       </div>
 
       {/* rythme : une barre par semaine, la semaine en cours à droite */}
-      <div className="rounded-2xl bg-cream-deep/50 p-4">
+      <div className="border-t border-[var(--ibox-line)] pt-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">12 dernières semaines</p>
+          <p className="font-display text-[1rem] font-semibold text-ink">12 dernières semaines</p>
           <p className="text-[0.8rem] font-semibold text-ink-soft">
             {journal.daysPlayed > 1 ? `Joué ${journal.daysPlayed} jours différents` : "Joué un seul jour"}
             {" · "}
@@ -149,7 +142,7 @@ function JournalBody({ journal }: { journal: Journal }) {
       </div>
 
       <div>
-        <p className="mb-2 text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Dernières parties</p>
+        <p className="mb-2 font-display text-[1rem] font-semibold text-ink">Dernières parties</p>
         <ol data-nav-group="journal-sessions" className="flex flex-col gap-1.5">
           {journal.recent.map(([start, seconds], i) => (
             <li

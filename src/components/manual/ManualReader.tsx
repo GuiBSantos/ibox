@@ -203,7 +203,7 @@ export function ManualReader({ game, manual, onClose, onManage }: { game: Game; 
       {/* en-tête */}
       <div className="flex w-full max-w-[1400px] items-center gap-4 px-8 pt-6 pb-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[0.78rem] font-bold tracking-[0.12em] uppercase" style={{ color: "rgba(236,238,244,0.55)" }}>
+          <p className="text-[0.78rem] font-bold" style={{ color: "rgba(236,238,244,0.55)" }}>
             Manuel
           </p>
           <h2 data-no-i18n className="truncate text-[1.35rem] font-semibold">

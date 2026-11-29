@@ -241,7 +241,7 @@ function FolderRow({
           }
         }}
         className={`ibox-focusable inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[0.85rem] font-bold disabled:opacity-50 [--ring-radius:999px] ${
-          confirming ? "bg-[#B8573A] text-on-accent" : "bg-white text-ink-soft"
+          confirming ? "bg-[var(--tone-red)] text-white" : "bg-white text-ink-soft"
         }`}
         title="Retire le dossier de la collection. Aucun fichier n'est supprimé."
       >

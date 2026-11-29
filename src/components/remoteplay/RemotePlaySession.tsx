@@ -293,13 +293,13 @@ export function RemotePlaySession() {
       {error && <p className="text-[0.85rem] font-semibold text-peach-deep">{error}</p>}
       {hostStats && (
         <>
-          <p className="pt-1 text-[0.8rem] font-extrabold uppercase tracking-wide text-ink-soft">Hôte (ce PC)</p>
+          <p className="pt-1 text-[0.8rem] font-extrabold text-ink-soft">Hôte (ce PC)</p>
           <HostStatsView s={hostStats} />
         </>
       )}
       {guestStats && (
         <>
-          <p className="pt-1 text-[0.8rem] font-extrabold uppercase tracking-wide text-ink-soft">Invité (ce PC)</p>
+          <p className="pt-1 text-[0.8rem] font-extrabold text-ink-soft">Invité (ce PC)</p>
           <GuestStatsView s={guestStats} />
           {!guestStats.minimalBuffer && <p className="text-[0.78rem] font-semibold text-ink-soft">Ce WebView refuse le tampon minimal (jitterBufferTarget) : tampon par défaut.</p>}
         </>

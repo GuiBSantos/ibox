@@ -12,13 +12,35 @@
    */
   color-scheme: light;
 
-  /* — Palette de base — */
-  --ibox-cream: light-dark(#f8f7f3, #161a25);
-  --ibox-cream-deep: light-dark(#f1efe8, #1f2433);
+  /*
+   * — Marque — tirée du logo (boîte ouverte corail cernée de prune).
+   * Le corail est la seule couleur de marque : action principale, sélection, focus.
+   * Texte posé sur le corail : prune foncé (5,2:1 ; le blanc n'y fait que 3:1).
+   */
+  --brand: #ff6a5c;
+  --brand-rim: #ff9484;
+  --brand-lip: #e5524e;
+  --brand-on: #3a1f28;
+  --brand-text: light-dark(#b8343a, #ff9c8e);
+  --brand-outline: #4a2e37;
+  /* trait et tranche des touches : le contour prune du logo (presque noir la nuit) */
+  --key-line: light-dark(#4a2e37, #120c0f);
+  --key-line-soft: light-dark(#4a2e37, rgba(246, 236, 234, 0.8));
+  /* touches en couleur de bonbon pour les petites joies (favori, en ligne) */
+  --candy-sun: #ffc94a;
+  --candy-mint: #6fd3ae;
+  --candy-sky: #79c2f7;
+  --candy-lilac: #b79cf2;
+  /* facette des icônes : la face éclairée du logo */
+  --icon-facet: light-dark(#ffb3a6, #f2695d);
+
+  /* — Palette de base — fond « guimauve » (rose lait) le jour, « cacao » la nuit */
+  --ibox-cream: light-dark(#fff4f1, #231a1e);
+  --ibox-cream-deep: light-dark(#fbe6e1, #2e2328);
   /* teinte du thème (palette d'iBox) : colore légèrement surfaces et filets */
-  --ibox-tint: var(--ibox-sky);
+  --ibox-tint: var(--brand);
   /* surface de nuit propre au thème (redéfinie par chaque palette) */
-  --ibox-night: #252b3b;
+  --ibox-night: #3a2b31;
   /* « blanc » = surface des cartes (Tailwind bg-white y est relié), teintée par le thème */
   --ibox-white: light-dark(color-mix(in srgb, var(--ibox-tint) 6%, #ffffff), color-mix(in srgb, var(--ibox-tint) 9%, var(--ibox-night)));
   --ibox-sky: #8ccdf1;
@@ -35,22 +57,28 @@
   --ibox-peach-deep: light-dark(#b25d3a, #f6c7b1);
 
   /* Texte : contraste AA dans les deux thèmes */
-  --ibox-ink: light-dark(#344459, #e8ecf5); /* 9.4:1 / 13:1 */
-  --ibox-ink-soft: light-dark(#637184, #a7b0c3); /* 4.6:1 / 7.5:1 */
-  --ibox-ink-faint: light-dark(#8794a3, #7c869a); /* décoratif uniquement */
-  --ibox-line: light-dark(color-mix(in srgb, var(--ibox-tint) 22%, rgba(52, 68, 89, 0.08)), color-mix(in srgb, var(--ibox-tint) 18%, rgba(232, 236, 245, 0.08)));
-  --ibox-dots: light-dark(rgba(52, 68, 89, 0.07), rgba(232, 236, 245, 0.05));
+  /* encre prune, réchauffée comme le trait du logo */
+  --ibox-ink: light-dark(#4a2e37, #f6ecea); /* 11:1 / 14:1 */
+  --ibox-ink-soft: light-dark(#7a5c66, #c9b3ba); /* 5,4:1 / 8:1 */
+  --ibox-ink-faint: light-dark(#b39aa2, #8e7880); /* décoratif uniquement */
+  --ibox-line: light-dark(color-mix(in srgb, var(--ibox-tint) 22%, rgba(74, 46, 55, 0.08)), color-mix(in srgb, var(--ibox-tint) 18%, rgba(246, 236, 234, 0.08)));
+  --ibox-dots: light-dark(rgba(74, 46, 55, 0.07), rgba(246, 236, 234, 0.05));
   /* Texte toujours clair, posé sur un fond d'accent saturé */
   --ibox-on-accent: #ffffff;
 
   /* — Accent dynamique (surchargé par le thème de console actif, voir platformTheme.ts) — */
-  --accent: var(--ibox-sky);
-  --accent-soft: var(--ibox-sky-soft);
-  /* fond saturé (boutons principaux) */
-  --accent-deep: #2f7fb0;
+  --accent: var(--brand);
+  --accent-soft: light-dark(#ffe1dc, #42282b);
+  /* fond saturé (décors teintés) */
+  --accent-deep: var(--brand-lip);
   /* texte d'accent lisible sur le fond courant */
-  --accent-text: var(--ibox-sky-deep);
-  --accent-glow: rgba(140, 205, 241, 0.55);
+  --accent-text: var(--brand-text);
+  --accent-glow: rgba(255, 106, 92, 0.45);
+  /* touche principale (Jouer, Enregistrer) : surface et texte ; une console ou une palette les remplace */
+  --accent-key: var(--brand);
+  --accent-key-on: var(--brand-on);
+  /* anneau de focus : la marque, lisible sur clair comme sur sombre */
+  --focus-ring: var(--brand);
 
   /*
    * — Couleurs d'action (code couleur commun à toute l'app) —
@@ -106,26 +134,67 @@
   --space-8: 4rem;
   --space-9: 6rem;
 
+  /*
+   * — Mode d'interaction — (services/interactionMode.ts) : en mode Console, toute l'interface
+   * (texte, touches, zones d'appui, espacements en rem) grandit de ce facteur.
+   */
+  --mode-scale: 1;
+
   /* — Rayons généreux — */
   --radius-sm: 0.75rem;
   --radius-md: 1.25rem;
   --radius-lg: 1.75rem;
   --radius-xl: 2.25rem;
   --radius-pill: 999px;
+  /* touches (boutons) : coins adoucis, silhouette anguleuse comme le logo ; la pilule reste aux étiquettes */
+  --radius-key: 1rem;
+  --radius-key-lg: 1.25rem;
+  /* cases de l'accueil (Tailwind `rounded-tile`) */
+  --radius-tile: 1.75rem;
+  /*
+   * Touches : épaisseur du trait, hauteur de la tranche (repos, survol), enfoncement d'une touche
+   * active et reflet du haut. Un thème sans tranche met `--key-lip` et `--key-lip-hover` à 0.
+   */
+  --key-stroke: 2.5px;
+  --key-lip: 4px;
+  --key-lip-hover: 6px;
+  --key-press: 3px;
+  --key-shine: inset 0 3px 0 rgba(255, 255, 255, 0.4);
 
   /* — Ombres douces teintées d'encre — */
-  --shadow-xs: 0 1px 2px light-dark(rgba(52, 68, 89, 0.06), rgba(0, 0, 0, 0.3));
-  --shadow-sm: 0 2px 6px light-dark(rgba(52, 68, 89, 0.06), rgba(0, 0, 0, 0.25)),
-    0 8px 18px -6px light-dark(rgba(52, 68, 89, 0.1), rgba(0, 0, 0, 0.35));
-  --shadow-md: 0 4px 10px light-dark(rgba(52, 68, 89, 0.05), rgba(0, 0, 0, 0.25)),
-    0 18px 40px -12px light-dark(rgba(52, 68, 89, 0.18), rgba(0, 0, 0, 0.5));
-  --shadow-lg: 0 8px 20px light-dark(rgba(52, 68, 89, 0.06), rgba(0, 0, 0, 0.3)),
-    0 34px 70px -20px light-dark(rgba(52, 68, 89, 0.26), rgba(0, 0, 0, 0.6));
+  --shadow-xs: 0 1px 2px light-dark(rgba(74, 46, 55, 0.06), rgba(0, 0, 0, 0.3));
+  --shadow-sm: 0 2px 6px light-dark(rgba(74, 46, 55, 0.06), rgba(0, 0, 0, 0.25)),
+    0 8px 18px -6px light-dark(rgba(74, 46, 55, 0.1), rgba(0, 0, 0, 0.35));
+  --shadow-md: 0 4px 10px light-dark(rgba(74, 46, 55, 0.05), rgba(0, 0, 0, 0.25)),
+    0 18px 40px -12px light-dark(rgba(74, 46, 55, 0.18), rgba(0, 0, 0, 0.5));
+  --shadow-lg: 0 8px 20px light-dark(rgba(74, 46, 55, 0.06), rgba(0, 0, 0, 0.3)),
+    0 34px 70px -20px light-dark(rgba(74, 46, 55, 0.26), rgba(0, 0, 0, 0.6));
+  /* surfaces posées : une ombre pleine sous la carte, comme la tranche des touches */
+  --shadow-slab: 0 6px 0 light-dark(rgba(74, 46, 55, 0.08), rgba(0, 0, 0, 0.3));
+  --shadow-slab-sm: 0 4px 0 light-dark(rgba(74, 46, 55, 0.12), rgba(0, 0, 0, 0.35));
   --shadow-inset: inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.06));
 
   /* — Typographie — */
-  --font-display: "Cal Sans", "Nunito Variable", system-ui, sans-serif;
-  --font-body: "Cal Sans", "Nunito Variable", system-ui, sans-serif;
+  --font-display: "Fredoka Variable", "Nunito Variable", system-ui, sans-serif;
+  /* Fredoka (ronde) pour les titres, les touches et l'heure ; Nunito pour lire */
+  --font-body: "Nunito Variable", system-ui, sans-serif;
+  /* l'heure de la barre système et les compteurs (Tailwind `font-clock`) */
+  --font-clock: "Cal Sans", var(--font-display);
+  /*
+   * — Vitrine « Ma collection » — (étagère 3D d'ambiance et `AmbientShelf`) : nuit cacao éclairée
+   * derrière le boîtier du milieu. `--vitrine-base` (fond sous les illustrations) et `--vitrine-fog`
+   * (brume des boîtiers lointains) sont des couleurs simples : lues par la scène 3D.
+   */
+  --vitrine-glow: #4a3540;
+  --vitrine-mid: #2b1f24;
+  --vitrine-deep: #171114;
+  --vitrine-base: #07070c;
+  --vitrine-fog: #090a12;
+  --vitrine-floor: rgba(0, 0, 0, 0.45);
+  /* voile posé sur l'illustration du jeu (composantes « r g b ») et vignette des bords */
+  --vitrine-veil: 5 6 12;
+  --vitrine-vignette: rgba(0, 0, 0, 0.55);
+  --vitrine-ledge: rgba(255, 220, 200, 0.28);
 
   /* — Mouvement — */
   /*
@@ -159,4 +228,13 @@ html[data-theme="dark"] {
 }
 html[data-theme="system"] {
   color-scheme: light dark;
+}
+
+/* mode Console (Steam Deck, consoles portables PC, télévision) : tout est 1,25 fois plus grand */
+html[data-mode="console"] {
+  --mode-scale: 1.25;
+}
+/* le mode TV agrandit déjà l'interface (`tvMode.ts`, ×1,3) : pas de second agrandissement */
+html.ibox-tv[data-mode="console"] {
+  --mode-scale: 1;
 }

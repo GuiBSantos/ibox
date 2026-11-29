@@ -14,7 +14,6 @@ import type { Game } from "@/domain/types";
 
 /** Couleurs de l'univers des succès : or, rouge console, ciel. */
 export const GOLD = "#F5B700";
-export const GOLD_SOFT = "#FFE58A";
 export const RED = "#E8433A";
 export const SKY = "#4FA8F0";
 
@@ -79,8 +78,8 @@ export function AwardRibbon({ award, small = false }: { award?: string | null; s
   if (!look) return null;
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full font-extrabold tracking-wide uppercase shadow-xs ${small ? "px-2 py-0.5 text-[0.62rem]" : "px-2.5 py-1 text-[0.7rem]"}`}
-      style={{ background: `linear-gradient(140deg, ${look.from}, ${look.to})`, color: look.ink }}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full font-extrabold shadow-xs ${small ? "px-2 py-0.5 text-[0.62rem]" : "px-2.5 py-1 text-[0.7rem]"}`}
+      style={{ background: look.to, color: look.ink }}
     >
       <Icon name="trophy" size="1.1em" />
       {look.label}
@@ -133,31 +132,31 @@ export function AchievementTile({ a, players, index }: { a: RaAchievement; playe
         whileHover={{ y: -4 }}
         transition={{ delay: Math.min(index, 30) * 0.02, ...SPRING.smooth }}
         onClick={() => { sound.play("open"); setOpen(true); }}
-        className={`ibox-focusable group relative flex flex-col items-center rounded-[1.6rem] px-3 pt-4 pb-3 text-center shadow-sm [--ring-radius:26px] ${earned ? "bg-white" : "bg-white/55"}`}
+        className={`ibox-focusable group relative flex flex-col items-center rounded-[1.6rem] px-3 pt-4 pb-3 text-center shadow-[var(--shadow-slab)] [--ring-radius:26px] ${earned ? "bg-white" : "bg-white/55"}`}
       >
         {earned && (tier === "ultra" || tier === "rare") && (
-          <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full text-white shadow-md" style={{ background: tier === "ultra" ? GOLD : "#A58BEB" }}>
+          <span aria-hidden className="absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full text-white" style={{ background: tier === "ultra" ? GOLD : TIER_LOOK.rare.ring }}>
             <Icon name="star" filled size="0.85em" />
           </span>
         )}
         <span
           className={`relative grid size-[5.4rem] place-items-center rounded-full p-1.5 ${earned && tier !== "common" ? "ibox-shine-loop" : ""}`}
-          style={{ background: earned ? `conic-gradient(from 210deg, ${GOLD_SOFT}, ${GOLD}, #FFF6CF, ${GOLD})` : "linear-gradient(140deg,#E7EAF0,#CDD3DD)" }}
+          style={{ background: earned ? GOLD : "var(--ibox-cream-deep)" }}
         >
           {secret ? (
-            <span className="grid size-full place-items-center rounded-full bg-[#3A4256] font-display text-[2rem] font-semibold text-white/80">?</span>
+            <span className="grid size-full place-items-center rounded-full bg-[var(--ibox-night)] font-display text-[2rem] font-semibold text-white/80">?</span>
           ) : (
             <img src={achievementImage(a)} alt="" loading="lazy" draggable={false}
               className={`size-full rounded-full object-cover ${earned ? "" : "opacity-60 grayscale"}`} />
           )}
-          {!earned && !secret && <span className="absolute -right-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full bg-white text-ink-soft shadow-sm"><Icon name="lock" size="0.8em" /></span>}
-          {earned && <span className="absolute -right-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full text-white shadow-sm" style={{ background: "#3DB878" }}><Icon name="check" size="0.85em" /></span>}
+          {!earned && !secret && <span className="absolute -right-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full bg-white text-ink-soft shadow-[var(--shadow-slab-sm)]"><Icon name="lock" size="0.8em" /></span>}
+          {earned && <span className="absolute -right-0.5 -bottom-0.5 grid size-7 place-items-center rounded-full bg-[var(--tone-green)] text-white"><Icon name="check" size="0.85em" /></span>}
         </span>
         <span data-no-i18n className={`mt-2.5 line-clamp-2 min-h-[2.4em] text-[0.86rem] leading-tight font-bold ${earned ? "text-ink" : "text-ink-soft"}`}>
           {secret ? "Succès secret" : a.title}
         </span>
         <span className="mt-1.5 flex flex-wrap items-center justify-center gap-1">
-          {a.points > 0 && <span className="rounded-full bg-[#FFF3C4] px-2 py-0.5 text-[0.64rem] font-extrabold text-[#7A5000]">{a.points} pts</span>}
+          {a.points > 0 && <span className="rounded-full bg-cream-deep px-2 py-0.5 text-[0.64rem] font-extrabold text-[var(--tone-yellow-ink)]">{a.points} pts</span>}
           <RarityChip a={a} players={players} />
         </span>
       </motion.button>
@@ -177,11 +176,11 @@ function AchievementDetail({ a, players, onClose }: { a: RaAchievement; players:
         <motion.span
           initial={{ scale: 0.3, rotate: -20, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }}
           transition={SPRING.pop}
-          className={`grid size-40 place-items-center rounded-full p-2.5 shadow-lg ${earned ? "ibox-shine-loop" : ""}`}
-          style={{ background: earned ? `conic-gradient(from 210deg, ${GOLD_SOFT}, ${GOLD}, #FFF6CF, ${GOLD})` : "linear-gradient(140deg,#E7EAF0,#CDD3DD)" }}
+          className={`grid size-40 place-items-center rounded-full p-2.5 ${earned ? "ibox-shine-loop" : ""}`}
+          style={{ background: earned ? GOLD : "var(--ibox-cream-deep)" }}
         >
           {secret ? (
-            <span className="grid size-full place-items-center rounded-full bg-[#3A4256] font-display text-[3.5rem] text-white/80">?</span>
+            <span className="grid size-full place-items-center rounded-full bg-[var(--ibox-night)] font-display text-[3.5rem] text-white/80">?</span>
           ) : (
             <img src={achievementImage(a)} alt="" className={`size-full rounded-full object-cover ${earned ? "" : "grayscale"}`} />
           )}
@@ -197,7 +196,7 @@ function AchievementDetail({ a, players, onClose }: { a: RaAchievement; players:
             <span>Joueurs qui l’ont obtenu</span>
             <span>{r.percent < 1 ? r.percent.toFixed(1) : Math.round(r.percent)} %{players ? ` · ${a.numAwarded} sur ${players}` : ""}</span>
           </div>
-          <StripeBar value={r.percent / 100} color="#4CC48A" height={10} label="Part des joueurs" />
+          <StripeBar value={r.percent / 100} color="var(--tone-green)" height={10} label="Part des joueurs" />
           {players > 0 && (
             <>
               <div className="mt-3 mb-1 flex justify-between text-[0.78rem] font-bold text-ink-soft"><span>En mode hardcore</span><span>{a.numAwardedHardcore}</span></div>
@@ -214,7 +213,7 @@ function AchievementDetail({ a, players, onClose }: { a: RaAchievement; players:
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-cream-deep px-2 py-2.5">
-      <div className="text-[0.66rem] font-extrabold tracking-wider text-ink-soft uppercase">{label}</div>
+      <div className="text-[0.66rem] font-extrabold text-ink-soft">{label}</div>
       <div className="font-display text-[1.15rem] font-semibold text-ink">{value}</div>
     </div>
   );
@@ -268,16 +267,16 @@ export function AchievementsCard({ game, inline = false, compact = false, ringOn
         whileHover={{ scale: 1.03 }}
         title={steam ? "Succès Steam" : "Succès RetroAchievements"}
         aria-label={ringOnly ? status : undefined}
-        className={`group ibox-focusable z-20 flex items-center gap-2 rounded-full bg-white/70 py-1 pl-1 text-left shadow-[0_8px_20px_-14px_rgba(30,40,70,0.6)] ring-1 ring-black/5 backdrop-blur [--ring-radius:999px] ${ringOnly ? "pr-1 focus:pr-3.5" : "pr-3.5"}`}
+        className={`group ibox-focusable z-20 flex items-center gap-2 rounded-full bg-white py-1 pl-1 text-left shadow-[var(--shadow-slab-sm)] [--ring-radius:999px] ${ringOnly ? "pr-1 focus:pr-3.5" : "pr-3.5"}`}
       >
         <ProgressRing value={ratio} size={30} stroke={3.5} color={left === 0 && total ? GOLD : SKY}>
-          <span className="grid size-[1.3rem] place-items-center rounded-full" style={{ background: `linear-gradient(140deg, ${GOLD_SOFT}, ${GOLD})` }}>
-            <Icon name="trophy" size="0.75rem" className="text-[#6B4700]" />
+          <span className="grid size-[1.3rem] place-items-center rounded-full" style={{ background: GOLD }}>
+            <Icon name="trophy" size="0.75rem" className="text-[var(--brand-outline)]" />
           </span>
         </ProgressRing>
         {/* jaquette à plat sur écran étroit : anneau seul, le libellé revient au focus */}
         <span className={`text-[0.78rem] font-extrabold text-ink ${ringOnly ? "hidden group-focus:inline" : ""}`}>{status}</span>
-        {detail?.award && !ringOnly && <Icon name="star" size="0.85rem" filled className="text-[#C9821A]" />}
+        {detail?.award && !ringOnly && <Icon name="star" size="0.85rem" filled className="text-[var(--tone-yellow-ink)]" />}
       </motion.button>
     );
   }
@@ -291,15 +290,15 @@ export function AchievementsCard({ game, inline = false, compact = false, ringOn
       transition={{ ...SPRING.smooth, delay: 0.25 }}
       whileHover={{ y: -3 }}
       title={steam ? "Succès Steam" : "Succès RetroAchievements"}
-      className={`ibox-focusable z-20 flex w-[19rem] items-center gap-3 rounded-[1.6rem] bg-white/95 p-3 pr-4 text-left shadow-[0_16px_34px_-18px_rgba(30,40,70,0.55)] ring-1 ring-black/5 backdrop-blur [--ring-radius:26px] ${inline ? "" : "absolute right-[3.6rem] bottom-8"}`}
+      className={`ibox-focusable z-20 flex w-[19rem] items-center gap-3 rounded-[1.6rem] bg-white p-3 pr-4 text-left shadow-[var(--shadow-slab)] [--ring-radius:26px] ${inline ? "" : "absolute right-[3.6rem] bottom-8"}`}
     >
       <ProgressRing value={ratio} size={62} stroke={7} color={left === 0 && total ? GOLD : SKY}>
-        <span className="grid size-10 place-items-center rounded-full text-white shadow-sm" style={{ background: `linear-gradient(140deg, ${GOLD_SOFT}, ${GOLD})` }}>
-          <Icon name="trophy" size="1.3rem" className="text-[#6B4700]" />
+        <span className="grid size-10 place-items-center rounded-full" style={{ background: GOLD }}>
+          <Icon name="trophy" size="1.3rem" className="text-[var(--brand-outline)]" />
         </span>
       </ProgressRing>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[0.66rem] font-extrabold tracking-[0.14em] uppercase" style={{ color: "#B07A00" }}>
+        <span className="flex items-center gap-1.5 text-[0.66rem] font-extrabold" style={{ color: "var(--tone-yellow-ink)" }}>
           Succès · {steam ? "Steam" : "RetroAchievements"}
         </span>
         <span className="block font-display text-[1.1rem] leading-tight font-semibold text-ink">{status}</span>
@@ -307,7 +306,7 @@ export function AchievementsCard({ game, inline = false, compact = false, ringOn
           <>
             <span className="mt-1.5 flex gap-1">
               {medals.map((a) => (
-                <img key={a.id} src={achievementImage(a)} alt="" loading="lazy" className={`size-7 rounded-full ring-2 ${a.earnedAt ? "ring-[#F5B700]" : "opacity-55 ring-black/5 grayscale"}`} />
+                <img key={a.id} src={achievementImage(a)} alt="" loading="lazy" className={`size-7 rounded-full ring-2 ${a.earnedAt ? "ring-[var(--tone-yellow)]" : "opacity-55 ring-black/5 grayscale"}`} />
               ))}
             </span>
             {left > 0 && <span className="mt-1 block text-[0.72rem] font-bold text-ink-soft">{`Plus que ${left} pour le 100 %`}</span>}

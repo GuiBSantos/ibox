@@ -122,7 +122,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
         transition={{ duration: 0.45, ease: EASE.out, delay: 0.05 }}
         className="min-h-0 overflow-y-auto pt-2 pr-[3rem] pb-12"
       >
-        <div className="text-[0.8rem] font-bold tracking-[0.14em] text-ink-soft uppercase">
+        <div className="text-[0.8rem] font-bold text-ink-soft">
           {info.manufacturer} · <span data-no-i18n>{info.year}</span> · {KIND_LABEL[info.kind]}
         </div>
         <h1 data-no-i18n className="mt-1 font-display text-[clamp(2.2rem,3.6vw,3.3rem)] leading-[1.02] font-semibold text-ink">
@@ -131,7 +131,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <StatusPill status={status} />
           {info.generation && (
-            <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[0.78rem] font-bold text-ink-soft ring-1 ring-ink/8">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[0.78rem] font-bold text-ink-soft">
               {lang !== "fr" ? <span data-no-i18n>Generation {info.generation}</span> : <span data-no-i18n>{info.generation}e génération</span>}
             </span>
           )}
@@ -150,7 +150,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
             {info.specs.map((s, i) => (
               <div key={i} className="contents">
-                <dt className="pt-0.5 text-[0.78rem] font-bold tracking-[0.1em] text-ink-faint uppercase">{s.label}</dt>
+                <dt className="pt-0.5 text-[0.78rem] font-bold text-ink-faint">{s.label}</dt>
                 <dd data-no-i18n className="text-[0.98rem] font-semibold text-ink">
                   {localizeSpec(s.value, lang)}
                 </dd>

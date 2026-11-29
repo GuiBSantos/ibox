@@ -111,7 +111,7 @@ export function AddPcGameModal({ onClose }: { onClose: () => void }) {
         </div>
         {path && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Titre du jeu</span>
+            <span className="text-[0.75rem] font-extrabold text-ink-soft">Titre du jeu</span>
             <input
               data-focusable
               value={title}

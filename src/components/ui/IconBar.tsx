@@ -10,7 +10,7 @@ import { sound } from "@/services/sound";
  */
 export function IconBar({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`flex items-center gap-0.5 rounded-full bg-white/55 p-1 shadow-[0_6px_18px_-12px_rgba(30,40,70,0.5)] ring-1 ring-black/5 backdrop-blur ${className}`}>
+    <div className={`flex items-center gap-0.5 rounded-full bg-white p-1 shadow-[var(--shadow-slab-sm)] ${className}`}>
       {children}
     </div>
   );
@@ -86,7 +86,7 @@ export function IconBarButton({ icon, glyph, label, title, onClick, tint, active
         hide();
         onClick();
       }}
-      className={`ibox-focusable relative grid size-10 shrink-0 place-items-center rounded-full transition-[background-color,transform] hover:scale-110 hover:bg-white active:scale-95 disabled:pointer-events-none disabled:opacity-50 [--ring-radius:999px] ${active ? "bg-white shadow-sm" : ""}`}
+      className={`ibox-focusable relative grid size-10 shrink-0 place-items-center rounded-full transition-[background-color,transform] hover:bg-cream-deep active:scale-95 disabled:pointer-events-none disabled:opacity-50 [--ring-radius:999px] ${active ? "bg-[var(--accent-soft)]" : ""}`}
     >
       {glyph ?? (icon && <Icon name={icon} size="1.15rem" style={tint ? { color: tint } : undefined} />)}
       {!!badge && (

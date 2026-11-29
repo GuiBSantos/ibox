@@ -245,7 +245,7 @@ function SlotThumb({ platform, slot, onClick }: { platform: Platform; slot: Plat
       {url ? (
         <img src={url} alt="" className={`h-full w-full ${wide ? "object-cover" : "object-contain p-1"}`} />
       ) : (
-        <span className="text-[0.62rem] font-extrabold tracking-wide text-ink-faint uppercase">{SLOT_LABEL[slot]}</span>
+        <span className="text-[0.62rem] font-extrabold text-ink-faint">{SLOT_LABEL[slot]}</span>
       )}
     </button>
   );

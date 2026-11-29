@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { isTauri } from "@/services/native";
 import { previewJingle } from "@/services/jingles";
@@ -37,24 +38,23 @@ export function JinglePicker({ dbId, title }: { dbId?: number; title: string }) 
     try { await invoke("game_sound_remove_custom", { gameId: dbId }); refresh(); } finally { setBusy(false); }
   };
 
-  const pill = "ibox-focusable flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-[0.82rem] font-bold text-ink shadow-xs [--ring-radius:999px] disabled:opacity-50";
+  // touches discrètes à l'encre : le jingle est un réglage, pas une action principale
+  const pill = "!h-9 !px-3 !text-[0.85rem]";
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
-      <button data-focusable disabled={busy} onClick={() => void pick()} className={pill} title="Choisir un fichier audio pour ce jeu">
-        <Icon name="sound" size="1em" />
+    <div className="mt-2 -ml-3 flex flex-wrap items-center gap-1">
+      <Button variant="ghost" icon="sound" cue={null} disabled={busy} onClick={() => void pick()} className={pill} title="Choisir un fichier audio pour ce jeu">
         {custom ? "Changer le jingle" : "Mon jingle"}
-      </button>
+      </Button>
       {available && (
-        <button data-focusable onClick={() => previewJingle(dbId)} className={pill} aria-label="Écouter le jingle">
+        <Button variant="ghost" cue={null} onClick={() => previewJingle(dbId)} className={pill} aria-label="Écouter le jingle">
           <Icon name="play" size="0.9em" filled />
           Écouter
-        </button>
+        </Button>
       )}
       {custom && (
-        <button data-focusable disabled={busy} onClick={() => void remove()} className={pill} aria-label="Retirer mon jingle">
-          <Icon name="x" size="0.9em" />
+        <Button variant="ghost" icon="x" cue={null} disabled={busy} onClick={() => void remove()} className={pill} aria-label="Retirer mon jingle">
           Retirer
-        </button>
+        </Button>
       )}
     </div>
   );

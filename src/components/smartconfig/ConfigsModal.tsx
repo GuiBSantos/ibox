@@ -527,7 +527,7 @@ function ConfigDetail({ game, rec, emulator, onBack, onDone, playAfter }: { game
 function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={wide ? "col-span-2" : ""}>
-      <div className="text-[0.7rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{label}</div>
+      <div className="text-[0.7rem] font-extrabold text-ink-soft">{label}</div>
       <div className="mt-0.5 text-[0.92rem] font-bold text-ink">{children}</div>
     </div>
   );

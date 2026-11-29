@@ -3,6 +3,7 @@ import { useCommands } from "./commands";
 import { scrollerOf } from "./gamepad";
 import { useNav } from "@/app/navigation";
 import { sound } from "@/services/sound";
+import { isConsoleMode } from "@/services/interactionMode";
 
 /**
  * Actions abstraites. Le clavier et la manette produisent exactement les mêmes,
@@ -154,8 +155,13 @@ class InputControllerImpl {
   dispatch(action: InputAction): boolean {
     switch (action) {
       case "menu": {
-        const { menu, setMenu } = useCommands.getState();
-        if (menu) setMenu(false);
+        const { menu, setMenu, control, setControl } = useCommands.getState();
+        // mode Console : la touche Menu (≡) ouvre le centre de contrôle ; le menu rapide s'y trouve
+        if (control) setControl(false);
+        else if (isConsoleMode() && !menu) {
+          if (!this.isMainRoot()) return false;
+          setControl(true);
+        } else if (menu) setMenu(false);
         else if (this.isMainRoot()) setMenu(true);
         else return false;
         return true;
@@ -169,8 +175,9 @@ class InputControllerImpl {
       }
       case "home": {
         const commands = useCommands.getState();
-        if (!commands.menu && !this.isMainRoot()) return false;
+        if (!commands.menu && !commands.control && !this.isMainRoot()) return false;
         commands.setMenu(false);
+        commands.setControl(false);
         if (useNav.getState().stack.length > 1) {
           sound.play("home");
           useNav.getState().home();

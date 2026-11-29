@@ -1,6 +1,14 @@
 /**
- * Palettes d'iBox : elles remplacent les teintes de base (fond crème, ciel,
- * lavande, menthe, pêche) en mode clair ; le mode sombre garde ses teintes.
+ * Palettes et thèmes d'iBox (règles : docs/DESIGN.md, « Thèmes »).
+ *
+ * - Une **palette** remplace les teintes de base (fond crème, ciel, lavande, menthe, pêche) en
+ *   mode clair ; le mode sombre garde ses teintes.
+ * - Un **thème complet** (`full`) remplace aussi la couleur d'action, l'encre, les formes (coins,
+ *   trait et tranche des touches, ombres), les polices et la vitrine, jour et nuit. Ses règles CSS
+ *   propres vivent dans `styles/themes/<id>.css`, sous `html[data-palette="<id>"]`.
+ *
+ * Un thème ne déclare que ce qu'il change : toute variable absente garde la valeur d'iBox
+ * (`styles/tokens.css`), et changer de thème retire d'abord les variables du précédent.
  * Les couleurs propres à chaque console ne changent pas.
  */
 import { compat } from "./cssCompat";
@@ -12,7 +20,93 @@ export interface AppTheme {
   /** fond, puis teintes principales (aperçu) */
   colors: string[];
   vars: Record<string, string>;
+  /** Thème complet (formes, polices, vitrine) plutôt que simple palette. */
+  full?: boolean;
+  /**
+   * Disposition de l'accueil hors personnalisation : `tiles` (cases de tailles libres, par défaut)
+   * ou `channels` (grille régulière de 4 × 3 par page et socle avec l'heure, `ChannelHome`). Les
+   * deux lisent la même disposition (`homeTiles`) : la personnalisation reste commune.
+   */
+  home?: "tiles" | "channels";
 }
+
+/** `light-dark()` pour les variables d'un thème complet. */
+const ld = (day: string, night: string) => `light-dark(${day}, ${night})`;
+
+/**
+ * Thème Wii : blanc et gris clair, fines rayures, une seule couleur d'action cyan, touches en pilule
+ * sans tranche et au trait fin, police ronde et légère, vitrine claire. La nuit est un gris
+ * anthracite. Ni logo, ni son, ni image de la console : seulement une ambiance.
+ */
+const WII: Record<string, string> = {
+  "--brand": "#34BEED",
+  "--brand-rim": "#7ED6F5",
+  "--brand-lip": "#0E7FB1",
+  "--brand-on": "#ffffff",
+  "--brand-text": ld("#0E7FB1", "#7FD6F7"),
+  "--brand-outline": ld("#8A949E", "#0E1113"),
+  "--key-line": ld("#C6CDD4", "#0E1113"),
+  "--key-line-soft": ld("#CDD4DA", "rgba(230, 236, 240, 0.28)"),
+  "--icon-facet": ld("#A6E1F6", "#2B9FCB"),
+  "--ibox-cream": ld("#F2F4F6", "#1B1F23"),
+  "--ibox-cream-deep": ld("#E4E8EC", "#23282D"),
+  "--ibox-tint": "#34BEED",
+  "--ibox-night": "#262C32",
+  "--ibox-white": ld("#FFFFFF", "#2B3238"),
+  "--ibox-ink": ld("#3A434C", "#EEF2F5"),
+  "--ibox-ink-soft": ld("#66717C", "#A9B4BE"),
+  "--ibox-ink-faint": ld("#A9B2BB", "#6E7881"),
+  "--ibox-line": ld("rgba(58, 67, 76, 0.12)", "rgba(238, 242, 245, 0.1)"),
+  "--ibox-dots": ld("rgba(58, 67, 76, 0.06)", "rgba(238, 242, 245, 0.04)"),
+  "--ibox-sky": "#8FD3F2",
+  "--ibox-lavender": "#B8C4E8",
+  "--ibox-mint": "#A8DCD0",
+  "--ibox-peach": "#E6D6C8",
+  "--ibox-sky-soft": ld("#E4F5FC", "#1E3440"),
+  "--ibox-lavender-soft": ld("#EEF1FA", "#262C3E"),
+  "--ibox-mint-soft": ld("#E8F6F2", "#1F3330"),
+  "--ibox-peach-soft": ld("#F6F1EC", "#33302C"),
+  "--accent": "#34BEED",
+  "--accent-soft": ld("#DDF3FC", "#1E3A47"),
+  "--accent-deep": "#0E7FB1",
+  "--accent-text": ld("#0E7FB1", "#7FD6F7"),
+  "--accent-glow": "rgba(52, 190, 237, 0.4)",
+  // touche principale : un cyan assez soutenu pour un texte blanc lisible
+  "--accent-key": "#0E7FB1",
+  "--accent-key-on": "#ffffff",
+  "--focus-ring": "#34BEED",
+  "--theme-blend": "40%",
+  "--theme-blend-soft": "20%",
+  "--theme-veil": "30%",
+  "--theme-deep": "#0E7FB1",
+  "--theme-light": "#9EDDF4",
+  // fond : fines rayures horizontales, sans décor de couleurs
+  "--ibox-backdrop": `repeating-linear-gradient(0deg, ${ld("rgba(58, 67, 76, 0.045)", "rgba(255, 255, 255, 0.025)")} 0 2px, transparent 2px 6px)`,
+  // formes : pilules au trait fin, sans tranche ; cases plus rondes, ombre diffuse et liseré
+  "--radius-key": "999px",
+  "--radius-key-lg": "999px",
+  "--radius-tile": "2.25rem",
+  "--key-stroke": "1.5px",
+  "--key-lip": "0px",
+  "--key-lip-hover": "0px",
+  "--key-press": "1px",
+  "--key-shine": ld("inset 0 -3px 6px rgba(58, 67, 76, 0.06)", "inset 0 -3px 6px rgba(0, 0, 0, 0.18)"),
+  "--shadow-slab": `0 0 0 1px ${ld("rgba(58, 67, 76, 0.1)", "rgba(0, 0, 0, 0.45)")}, 0 4px 14px ${ld("rgba(58, 67, 76, 0.08)", "rgba(0, 0, 0, 0.35)")}`,
+  "--shadow-slab-sm": `0 0 0 1px ${ld("rgba(58, 67, 76, 0.1)", "rgba(0, 0, 0, 0.45)")}, 0 2px 6px ${ld("rgba(58, 67, 76, 0.08)", "rgba(0, 0, 0, 0.3)")}`,
+  // polices : la ronde de lecture partout, l'heure fine
+  "--font-display": `"Nunito Variable", system-ui, sans-serif`,
+  "--font-clock": `"Nunito Variable", system-ui, sans-serif`,
+  // vitrine claire (la nuit : anthracite) ; base et brume sont lues par la scène 3D
+  "--vitrine-glow": ld("#FFFFFF", "#3A4651"),
+  "--vitrine-mid": ld("#EEF2F5", "#232A31"),
+  "--vitrine-deep": ld("#D3DBE2", "#121518"),
+  "--vitrine-base": ld("#E9EEF2", "#0E1114"),
+  "--vitrine-fog": ld("#E9EEF2", "#0E1114"),
+  "--vitrine-floor": ld("rgba(58, 67, 76, 0.16)", "rgba(0, 0, 0, 0.45)"),
+  "--vitrine-veil": ld("238 242 245", "14 17 20"),
+  "--vitrine-vignette": ld("rgba(58, 67, 76, 0.16)", "rgba(0, 0, 0, 0.5)"),
+  "--vitrine-ledge": ld("rgba(58, 67, 76, 0.18)", "rgba(220, 235, 245, 0.2)"),
+};
 
 const v = (cream: string, creamDeep: string, sky: string, lavender: string, mint: string, peach: string, dark: string, darkDeep: string, accent: string, vivid = false) => ({
   // boutons et icônes prennent la couleur du thème : doucement, sauf thème volontairement vif
@@ -38,6 +132,8 @@ const v = (cream: string, creamDeep: string, sky: string, lavender: string, mint
   "--accent-deep": `color-mix(in srgb, ${accent} 70%, black)`,
   "--accent-text": `light-dark(color-mix(in srgb, ${accent} 62%, black), color-mix(in srgb, ${accent} 70%, white))`,
   "--accent-glow": `color-mix(in srgb, ${accent} 55%, transparent)`,
+  "--accent-key": `color-mix(in srgb, ${accent} 70%, black)`,
+  "--accent-key-on": "#ffffff",
   "--ibox-backdrop": [
     `radial-gradient(60% 55% at 0% 0%, color-mix(in srgb, ${sky} 55%, transparent), transparent 70%)`,
     `radial-gradient(55% 60% at 100% 10%, color-mix(in srgb, ${lavender} 50%, transparent), transparent 70%)`,
@@ -47,7 +143,7 @@ const v = (cream: string, creamDeep: string, sky: string, lavender: string, mint
 });
 
 export const APP_THEMES: AppTheme[] = [
-  { id: "ibox", name: "iBox", note: "Crème et pastels, la palette d'origine", colors: ["#F8F7F3", "#8CCDF1", "#B9A6E8", "#A9DFC8", "#F5C4AC"], vars: {} },
+  { id: "ibox", name: "iBox", note: "Rose lait et fraise, la palette d'origine", colors: ["#FFF4F1", "#FF6A5C", "#FFC94A", "#6FD3AE", "#79C2F7"], vars: {} },
   { id: "lagon", name: "Lagon", note: "Turquoise éclatant et menthe", colors: ["#DDF4F2", "#1FC7CF", "#4FA8F0", "#3FD99A", "#FF9F7A"], vars: v("#DDF4F2", "#C6EAE6", "#1FC7CF", "#4FA8F0", "#3FD99A", "#FF9F7A", "#0E2226", "#15313A", "#13AEB6") },
   { id: "peche", name: "Pêche", note: "Corail vif et miel", colors: ["#FFE9DE", "#FF8A66", "#FF7FA8", "#FFC94D", "#FF6F61"], vars: v("#FFE9DE", "#FFD8C6", "#FF8A66", "#FF7FA8", "#FFC94D", "#FF6F61", "#2A1714", "#3A211C", "#F2683F") },
   { id: "lavande", name: "Lavande", note: "Violets profonds, ambiance rêveuse", colors: ["#ECE6FF", "#8A6CF0", "#B07CFF", "#6FA8FF", "#FF8FC8"], vars: v("#ECE6FF", "#DCD2FB", "#6FA8FF", "#8A6CF0", "#B07CFF", "#FF8FC8", "#1A1530", "#251E43", "#7A5AE8") },
@@ -58,6 +154,7 @@ export const APP_THEMES: AppTheme[] = [
   { id: "brume", name: "Brume", note: "Gris bleutés, sobre mais présent", colors: ["#E6EAF0", "#7F98B8", "#9A92C8", "#88B8AA", "#D6A48C"], vars: v("#E6EAF0", "#D6DCE6", "#7F98B8", "#9A92C8", "#88B8AA", "#D6A48C", "#161B23", "#202733", "#5E7BA0") },
   { id: "bonbon", name: "Bonbon", note: "Couleurs acidulées, très joueuses", colors: ["#FFE8F7", "#29C2FF", "#C35CFF", "#33E39A", "#FF5FA2"], vars: v("#FFE8F7", "#FCD3EE", "#29C2FF", "#C35CFF", "#33E39A", "#FF5FA2", "#25132A", "#341B3B", "#E040A0", true) },
   { id: "sable", name: "Sable", note: "Désert doré et terre cuite", colors: ["#F6E9D2", "#E0A852", "#C98A6B", "#A8B866", "#D9694A"], vars: v("#F6E9D2", "#EDDAB8", "#E0A852", "#C98A6B", "#A8B866", "#D9694A", "#241B10", "#33271A", "#C8862E") },
+  { id: "wii", name: "Wii", note: "Thème complet : blanc, gris clair et cyan, touches en pilule", colors: ["#F2F4F6", "#34BEED", "#FFFFFF", "#C6CDD4", "#3A434C"], vars: WII, full: true, home: "channels" },
   { id: "aurore", name: "Aurore", note: "Rose, orange et ciel du matin", colors: ["#FFE7E4", "#FF7E9D", "#6FB6FF", "#FFB55C", "#FF8066"], vars: v("#FFE7E4", "#FFD5CF", "#6FB6FF", "#FF7E9D", "#FFB55C", "#FF8066", "#2A1618", "#3A2023", "#F2607F") },
 ];
 

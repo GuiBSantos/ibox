@@ -4,19 +4,15 @@ import { sound } from "@/services/sound";
 
 export function Group({ title, icon, children, note }: { title?: string; icon?: IconName; note?: string; children: ReactNode }) {
   return (
-    <section className="mb-5 rounded-[1.6rem] bg-white/80 p-6 shadow-[0_10px_30px_-22px_rgba(30,40,70,0.45)] ring-1 ring-white/70 backdrop-blur-sm">
+    <section className="mb-5 rounded-[1.75rem] bg-white px-6 py-5 shadow-[0_6px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]">
       {title && (
-        <div className="mb-3 flex items-center gap-2.5">
-          {icon && (
-            <span className="grid size-8 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--tone,var(--accent))_16%,var(--ibox-white))] text-[var(--tone-ink,var(--accent-text))]">
-              <Icon name={icon} size="1em" />
-            </span>
-          )}
-          <h2 className="text-[1.08rem] font-bold text-ink">{title}</h2>
+        <div className="mb-2 flex items-center gap-2.5">
+          {icon && <Icon name={icon} size="1.25em" className="shrink-0 text-ink" />}
+          <h2 className="font-display text-[1.25rem] font-semibold text-ink">{title}</h2>
         </div>
       )}
       {note && <p className="-mt-1 mb-3 text-[0.85rem] font-semibold text-ink-soft">{note}</p>}
-      <div className="flex flex-col divide-y divide-ink/6">{children}</div>
+      <div className="flex flex-col divide-y-2 divide-[var(--ibox-cream)]">{children}</div>
     </section>
   );
 }
@@ -44,13 +40,12 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         sound.play(checked ? "off" : "on");
         onChange(!checked);
       }}
-      className={`ibox-focusable relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 [--ring-radius:999px] ${checked ? "bg-[var(--accent-deep)]" : "bg-ink/15"}`}
+      className={`ibox-focusable relative h-8 w-14 shrink-0 rounded-full shadow-[inset_0_0_0_2.5px_var(--key-line-soft)] transition-colors duration-300 [--ring-radius:999px] ${checked ? "bg-[var(--accent-key)]" : "bg-cream-deep"}`}
     >
+      {/* interrupteur bonbon : piste cerclée de prune, bille blanche qui roule */}
       <span
-        className={`absolute top-1 left-1 grid h-6 w-6 place-items-center rounded-full bg-white shadow-sm transition-transform duration-300 ease-[var(--ease-bounce)] ${checked ? "translate-x-6" : ""}`}
-      >
-        <span className={`size-1.5 rounded-full transition-colors ${checked ? "bg-[var(--accent-deep)]" : "bg-ink/20"}`} />
-      </span>
+        className={`absolute top-[3px] left-[3px] h-[1.625rem] w-[1.625rem] rounded-full bg-white shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_2px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] ${checked ? "translate-x-6" : ""}`}
+      />
     </button>
   );
 }
@@ -74,7 +69,7 @@ export function VolumeControl({ value, onChange, disabled, label, test }: { valu
         {Array.from({ length: 10 }, (_, i) => (
           <span
             key={i}
-            className={`flex-1 rounded-full transition-colors duration-200 ${i < Math.round(value * 10) ? "bg-[var(--accent-deep)]" : "bg-cream-deep"}`}
+            className={`flex-1 rounded-full transition-colors duration-200 ${i < Math.round(value * 10) ? "bg-[var(--accent-key)]" : "bg-cream-deep"}`}
             style={{ height: `${30 + i * 7}%` }}
           />
         ))}
@@ -96,7 +91,7 @@ export function RoundButton({ icon, label, onClick, disabled, rotate = 0 }: { ic
         onClick();
         sound.play("move");
       }}
-      className="ibox-focusable grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-ink shadow-xs [--ring-radius:999px] disabled:opacity-35"
+      className="ibox-focusable ibox-key grid h-9 w-9 shrink-0 place-items-center rounded-full! [--ring-radius:999px] disabled:opacity-35"
     >
       <Icon name={icon} size="1.1em" style={{ transform: `rotate(${rotate}deg)` }} />
     </button>

@@ -51,7 +51,7 @@ export function StatsPanel() {
               <Icon name={t.icon} size={20} />
             </span>
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{t.label}</p>
+              <p className="text-[0.68rem] font-extrabold text-ink-soft">{t.label}</p>
               <p className="truncate text-[1.15rem] font-bold text-ink">{t.value}</p>
             </div>
           </motion.div>
@@ -60,7 +60,7 @@ export function StatsPanel() {
 
       {/* 14 derniers jours */}
       <div className="rounded-2xl bg-cream-deep/50 p-4">
-        <p className="text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">14 derniers jours</p>
+        <p className="text-[0.72rem] font-extrabold text-ink-soft">14 derniers jours</p>
         <div className="mt-3 flex h-28 items-end gap-1.5" role="img" aria-label="Temps de jeu par jour sur les 14 derniers jours">
           {stats.days.map(([day, s], i) => (
             <div key={day} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${day} : ${s ? formatDuration(s) : "—"}`}>
@@ -79,7 +79,7 @@ export function StatsPanel() {
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] gap-4">
         <div className="rounded-2xl bg-cream-deep/50 p-4">
-          <p className="text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Par console</p>
+          <p className="text-[0.72rem] font-extrabold text-ink-soft">Par console</p>
           <ul className="mt-3 flex flex-col gap-2.5">
             {stats.byPlatform.slice(0, 6).map(([id, s]) => {
               const p = requirePlatform(id);
@@ -98,7 +98,7 @@ export function StatsPanel() {
           </ul>
         </div>
         <div className="rounded-2xl bg-cream-deep/50 p-4">
-          <p className="text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Les plus joués</p>
+          <p className="text-[0.72rem] font-extrabold text-ink-soft">Les plus joués</p>
           <ol className="mt-3 flex flex-col gap-2">
             {stats.topGames.map(([id, s], i) => (
               <li key={id} className="flex items-center gap-3 text-[0.9rem] font-bold text-ink">

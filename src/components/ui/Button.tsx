@@ -34,17 +34,27 @@ const SIZES: Record<Size, string> = {
   lg: "h-14 px-7 text-[1.05rem] gap-2.5",
 };
 
-/** Bouton pilule focalisable (clavier, souris, manette). */
+/**
+ * Seuls les tons qui ont un sens colorent un bouton : rouge (danger), vert (réussite),
+ * jaune (favori). Les autres sont des restes de l'ancien code couleur et s'effacent :
+ * la touche principale prend la marque (ou la console), les autres restent à l'encre.
+ */
+const SEMANTIC = new Set<Tone>(["red", "green", "yellow"]);
+const effectiveTone = (variant: Variant, tone?: Tone): Tone | undefined =>
+  !tone ? undefined : variant === "primary" ? (tone === "red" ? tone : undefined) : SEMANTIC.has(tone) ? tone : undefined;
+
+/** Touche focalisable (clavier, souris, manette) : surface et tranche, voir « Touches iBox » dans global.css. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "soft", size = "md", tone, icon, cue = "select", badge, className = "", children, onClick, autoFocusScreen, ...rest },
+  { variant = "soft", size = "md", tone: asked, icon, cue = "select", badge, className = "", children, onClick, autoFocusScreen, ...rest },
   ref,
 ) {
+  const tone = effectiveTone(variant, asked);
   return (
     <button
       ref={ref}
       data-focusable
       data-autofocus={autoFocusScreen || undefined}
-      className={`ibox-focusable ibox-btn ${tone ? `tone-${tone}` : ""} inline-flex shrink-0 items-center justify-center rounded-full font-bold whitespace-nowrap disabled:opacity-55 disabled:shadow-none [--ring-radius:999px] active:scale-[0.97] ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`ibox-focusable ibox-btn ${tone ? `tone-${tone}` : ""} inline-flex shrink-0 items-center justify-center font-bold whitespace-nowrap disabled:opacity-45 disabled:shadow-none ${VARIANTS[variant]} ${SIZES[size]} ${size === "lg" ? "[--radius-key:var(--radius-key-lg)]" : ""} ${className}`}
       onClick={(e) => {
         if (cue) sound.play(cue);
         onClick?.(e);
@@ -54,7 +64,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {icon && <Icon name={icon} />}
       {children}
       {badge && (
-        <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-black/8 px-2 py-0.5 text-[0.7rem] font-extrabold tracking-wide uppercase opacity-90">
+        <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-black/8 px-2 py-0.5 text-[0.7rem] font-extrabold opacity-90">
           <Icon name="lock" size="0.9em" />
           {badge}
         </span>
@@ -85,7 +95,7 @@ export function Segmented<T extends string>({
   const pill = useId();
   const reduced = useReducedMotion();
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-full bg-white/80 p-1 shadow-xs ring-1 ring-[color-mix(in_srgb,var(--accent)_25%,transparent)]">
+    <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-[calc(var(--radius-key)+0.25rem)] bg-cream-deep/80 p-1 ring-1 ring-[var(--ibox-line)]">
       {options.map((o) => (
         <SegmentedOption
           key={o.value}
@@ -125,15 +135,15 @@ function SegmentedOption({ option: o, active, iconOnly, pill, reduced, onPick }:
       data-focusable
       {...(iconOnly ? bind : {})}
       onClick={() => { hide(); onPick(); }}
-      className={`ibox-btn ibox-focusable relative inline-flex h-9 items-center gap-1.5 rounded-full text-[0.88rem] font-bold transition-colors duration-200 [--ring-radius:999px] ${iconOnly ? "w-10 justify-center" : "px-4"} ${
-        active ? "text-[var(--tone-on)]" : "text-ink-soft hover:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] hover:text-ink"
+      className={`ibox-btn ibox-focusable relative inline-flex h-9 items-center gap-1.5 text-[0.88rem] font-bold transition-colors duration-200 ${iconOnly ? "w-10 justify-center" : "px-4"} ${
+        active ? "text-[var(--tone-on)]" : "text-ink-soft hover:bg-[color-mix(in_srgb,var(--ibox-ink)_8%,transparent)] hover:text-ink"
       }`}
     >
       {active && (
         <motion.span
           aria-hidden
           layoutId={pill}
-          className="ibox-btn-primary absolute inset-0 rounded-full"
+          className="ibox-btn-primary absolute inset-0 rounded-[var(--radius-key)]"
           transition={reduced ? { duration: 0 } : SPRING.snappy}
         />
       )}

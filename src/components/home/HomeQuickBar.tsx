@@ -4,37 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Avatar } from "@/components/profile/Avatar";
 import { Icon } from "@/components/ui/Icon";
-import { IconBar, IconBarButton } from "@/components/ui/IconBar";
 import { useSettings } from "@/services/settings";
 import { listProfiles, switchProfile, useSession } from "@/services/profiles";
 import { sound } from "@/services/sound";
 import { input } from "@/input/InputController";
-
-/**
- * Petite barre de l'accueil : à gauche le joueur actif (changer d'utilisateur
- * en deux clics), à droite les raccourcis discrets Succès, Communauté, Au hasard, Fond et
- * Recherche, en icônes seules (leur nom s'affiche au survol).
- */
-export function HomeQuickBar({ onAchievements, onBackground, onSearch, onCommunity, onDraw }: {
-  onAchievements: () => void;
-  onBackground: () => void;
-  onSearch: () => void;
-  onCommunity: () => void;
-  /** Tirage au hasard (absent tant qu'il n'y a pas au moins deux jeux). */
-  onDraw?: () => void;
-}) {
-  return (
-    <div className="flex items-center justify-end gap-3 px-[3rem] pt-2">
-      <IconBar>
-        <IconBarButton icon="trophy" label="Succès" onClick={onAchievements} tint="var(--tone-yellow-ink)" />
-        <IconBarButton icon="globe" label="Communauté" onClick={onCommunity} tint="var(--tone-green-ink)" />
-        {onDraw && <IconBarButton icon="dice" label="Au hasard" title="Laisser iBox choisir un jeu" onClick={onDraw} tint="var(--tone-purple-ink)" cue={null} />}
-        <IconBarButton icon="front" label="Fond" title="Changer le fond de l’accueil" onClick={onBackground} tint="var(--tone-pink-ink)" />
-        <IconBarButton icon="search" label="Recherche" title="Recherche rapide (X)" onClick={onSearch} tint="var(--tone-blue-ink)" />
-      </IconBar>
-    </div>
-  );
-}
 
 /** Changer d'utilisateur (à côté du profil, barre du haut de l'accueil) : déplie les autres profils du PC. */
 export function UserSwitcher() {
@@ -107,7 +80,7 @@ export function UserSwitcher() {
             className="absolute top-12 left-0 z-40 w-64 origin-top-left rounded-2xl bg-white p-2 shadow-[0_20px_40px_-18px_rgba(30,40,70,0.55)] ring-1 ring-black/5"
             data-nav-group="user-switch"
           >
-            <div className="px-2 pt-1 pb-2 text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Changer d’utilisateur</div>
+            <div className="px-2 pt-1 pb-2 text-[0.7rem] font-extrabold text-ink-soft">Changer d’utilisateur</div>
             {others.map((p) => (
               <button
                 key={p.id}

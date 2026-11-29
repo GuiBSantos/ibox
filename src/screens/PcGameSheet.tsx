@@ -13,11 +13,9 @@ import { stageAmbientGame, useIsDark, useReducedMotion, useScreenChrome } from "
 import { useIsFavorite, useLibrary } from "@/services/library";
 import { formatPlayTime } from "@/services/launcher";
 import { badgeSource, canInstall, isInstalled, pcApi, pcInstallsOf, sourceInfo, storePlaytime } from "@/services/pc";
-import { onSurface, themeVars } from "@/theme/platformTheme";
+import { themeVars } from "@/theme/platformTheme";
 import { mixHex } from "@/art/paint";
 import { useArtPalette } from "@/art/usePalette";
-import { useMediaUrl } from "@/art/useMediaUrl";
-import { trimStyle, useImageInfo } from "@/art/imageTone";
 import { caseFor, mediaLabel } from "@/three/cases/caseSpecs";
 import { InspectController, type CaseView, type ShownSide } from "@/three/inspectController";
 import { InspectViewer, use3D } from "@/three/lazy";
@@ -33,7 +31,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { sound } from "@/services/sound";
-import { CorrectionModal, Dock, DockButton, DockDivider, Notice } from "./GameScreen";
+import { CorrectionModal, Dock, DockButton, DockDivider, FavoriteKey, FileDetails, GameTitle, HINT_PILL, Notice, SHEET_SURFACE, formatSize } from "./GameScreen";
 
 /**
  * Fiche d'un jeu PC. La grande illustration du jeu remplit le fond (net, par
@@ -51,9 +49,8 @@ export function PcGameSheet({ game }: { game: Game }) {
   const favorite = useIsFavorite(game);
   const toggleFavorite = useLibrary((s) => s.toggleFavorite);
   const [, soft, accent] = useArtPalette(game);
-  const logo = useMediaUrl(game, "logo");
-  const logoInfo = useImageInfo(logo);
   const [editingMedia, setEditingMedia] = useState(false);
+  const [details, setDetails] = useState(false);
   const [merging, setMerging] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   const [uninstalling, setUninstalling] = useState(false);
@@ -120,31 +117,24 @@ export function PcGameSheet({ game }: { game: Game }) {
       </motion.div>
 
       {/* Informations */}
-      <section className="-mx-3 flex min-h-0 flex-col overflow-y-auto px-3 pt-2 pb-3">
-        <motion.div {...enter(0.05)} className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[0.85rem] font-bold text-accent-text">
-            <PlatformGlyph glyph={platform.glyph} size={18} strokeWidth={3} />
+      <section className={`${SHEET_SURFACE} mt-2 mb-3 flex min-h-0 flex-col overflow-y-auto px-6 pt-5 pb-5`}>
+        <motion.div {...enter(0.05)} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.88rem] font-bold text-ink-soft">
+          <span className="inline-flex items-center gap-1.5">
+            <PlatformGlyph glyph={platform.glyph} size={16} strokeWidth={3} />
             PC
           </span>
-          <span
-            className={`rounded-full px-3 py-1 text-[0.8rem] font-bold ${installed ? "bg-white/85 text-[var(--accent-deep)]" : "bg-white/60 text-ink-soft"}`}
-          >
-            {installed ? "Installé" : "Non installé"}
-          </span>
+          <span aria-hidden>·</span>
+          <span className={installed ? "text-ink" : undefined}>{installed ? "Installé" : "Non installé"}</span>
           {game.isDemo && (
-            <span className="rounded-full px-3 py-1 text-[0.85rem] font-bold text-ink" style={{ background: onSurface(accent, 0.65, 0.3) }}>
-              Jeu de démonstration
-            </span>
+            <>
+              <span aria-hidden>·</span>
+              <span>Jeu de démonstration</span>
+            </>
           )}
         </motion.div>
 
-        <motion.div {...enter(0.1)} className="mt-4">
-          {logo ? (
-            <img src={logo} alt={game.title} style={trimStyle(logoInfo)} className="max-h-[7.5rem] max-w-[80%] object-contain object-left drop-shadow-[0_8px_18px_rgba(20,30,50,0.25)]" />
-          ) : (
-            <h1 className="text-[3rem] leading-[1.04] font-semibold text-ink">{game.title}</h1>
-          )}
-          {logo && <h1 className="mt-3 text-[1.2rem] leading-tight font-bold text-ink-soft">{game.title}</h1>}
+        <motion.div {...enter(0.1)}>
+          <GameTitle game={game} />
           <FriendsWithGame title={game.title} platformId={game.platformId} />
           <JinglePicker dbId={game.dbId} title={game.title} />
           {(game.developer || game.publisher) && (
@@ -166,18 +156,13 @@ export function PcGameSheet({ game }: { game: Game }) {
           <PlayJournalChip game={game} className="mt-3" />
         </motion.div>
 
-        {game.description && (
-          <motion.p {...enter(0.2)} data-no-i18n className="mt-5 max-w-[46rem] text-[1.02rem] leading-relaxed font-semibold text-ink-soft">
-            {game.description}
-          </motion.p>
-        )}
 
         {installs.length > 0 && (
           <motion.div {...enter(0.25)} className="mt-5">
-            <h2 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+            <h2 className="font-display text-[1.05rem] font-semibold text-ink">
               {installs.length > 1 ? "Disponible sur" : "Version"}
             </h2>
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="mt-1 flex flex-col divide-y divide-[var(--ibox-line)]">
               {installs.map((inst) => (
                 <InstallRow key={inst.id} game={game} inst={inst} several={installs.length > 1} />
               ))}
@@ -192,54 +177,53 @@ export function PcGameSheet({ game }: { game: Game }) {
         )}
 
         {/* Actions : jouer d'abord (grand), le reste rangé dessous en petit, la désinstallation à part */}
-        <motion.div
-          {...enter(0.3)}
-          className="mt-auto flex flex-col gap-3 self-start rounded-[1.6rem] bg-white/45 p-3 shadow-[0_10px_30px_rgba(30,40,70,0.10)] ring-1 ring-white/70 backdrop-blur-md"
-        >
-          <div className="flex flex-wrap items-start gap-3">
-            <PlayControls
-              game={game}
-              row
-              beforeLaunch={() => {
-                // le boîtier se referme pendant le lancement, comme pour les consoles
-                setDiscOut(false);
-                setOpen(false);
-                controller.setView("front");
-              }}
-            />
-            <Button
-              size="lg"
-              tone="yellow"
-              cue={favorite ? "unfavorite" : "favorite"}
-              aria-pressed={favorite}
-              aria-label={favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
-              title={favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
-              onClick={() => void toggleFavorite(game)}
-              className="!w-14 !px-0"
-            >
-              <Icon name="star" filled={favorite} size="1.4em" />
-            </Button>
+        <motion.div {...enter(0.3)} className="mt-auto flex flex-col gap-4 pt-6">
+          {/* Jouer, et le favori toujours juste à côté (même place que sur la fiche console) */}
+          <div className="flex max-w-[34rem] items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <PlayControls
+                game={game}
+                beforeLaunch={() => {
+                  // le boîtier se referme pendant le lancement, comme pour les consoles
+                  setDiscOut(false);
+                  setOpen(false);
+                  controller.setView("front");
+                }}
+              />
+            </div>
+            <FavoriteKey favorite={favorite} onToggle={() => void toggleFavorite(game)} />
           </div>
           {game.dbId !== undefined && (
-            <div className="flex flex-wrap items-center gap-1 border-t border-white/60 pt-2.5">
-              <Button variant="ghost" tone="pink" icon="front" className="!h-10 !px-4" onClick={() => setEditingMedia(true)}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button icon="front" onClick={() => setEditingMedia(true)}>
                 Illustrations
               </Button>
-              <Button variant="ghost" tone="orange" icon="gear" className="!h-10 !px-4" onClick={() => setCorrecting(true)}>
+              <Button icon="gear" onClick={() => setCorrecting(true)}>
                 Modifier
               </Button>
-              <Button variant="ghost" tone="teal" icon="copy" className="!h-10 !px-4" onClick={() => setMerging(true)}>
+              <Button icon="copy" onClick={() => setMerging(true)}>
                 Regrouper une version
               </Button>
+              <Button icon="database" cue="toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+                Détails
+              </Button>
+              {/* action destructive à part, en rouge, loin de « Jouer » */}
               {canUninstall && (
-                <>
-                  <span className="mx-1 h-6 w-px bg-ink/10" aria-hidden />
-                  <Button variant="ghost" tone="red" icon="trash" className="!h-10 !px-4" onClick={() => setUninstalling(true)}>
-                    Désinstaller
-                  </Button>
-                </>
+                <Button variant="ghost" tone="red" icon="trash" className="ml-auto !h-10 !px-4" onClick={() => setUninstalling(true)}>
+                  Désinstaller
+                </Button>
               )}
             </div>
+          )}
+          {details && game.dbId !== undefined && (
+            <FileDetails
+              rows={[
+                ["Développeur", game.developer],
+                ["Éditeur", game.publisher],
+                ["Taille", game.fileSize !== undefined && game.fileSize > 0 ? formatSize(game.fileSize) : undefined],
+              ]}
+              file={game.filePath || undefined}
+            />
           )}
         </motion.div>
       </section>
@@ -385,14 +369,8 @@ export function PcCase({ game, spec, controller, open, setOpen, discOut, setDisc
   }, [controller]);
 
   return (
-    <section
-      className="relative min-h-[22rem] flex-1 overflow-hidden rounded-xl"
-      style={{
-        // verre : le fond d'écran du jeu reste visible, à peine voilé
-        background: "linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03) 45%, rgba(10,14,28,0.10))",
-        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16), inset 0 1px 0 0 rgba(255,255,255,0.28), 0 18px 40px -28px rgba(10,14,28,0.5)",
-      }}
-    >
+    // le boîtier se pose directement sur l'illustration du jeu, sans voile
+    <section className="relative min-h-[22rem] flex-1 overflow-hidden rounded-xl">
       <InspectViewer
         game={game}
         spec={spec}
@@ -407,7 +385,7 @@ export function PcCase({ game, spec, controller, open, setOpen, discOut, setDisc
         onOpenManual={manual.open}
       />
       {threeD && (
-        <div className="pointer-events-none absolute top-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-[0.72rem] font-bold whitespace-nowrap text-ink-soft">
+        <div className={`${HINT_PILL} top-3 left-1/2 -translate-x-1/2 !text-[0.74rem]`}>
           <Icon name="reset" size="1em" /> {padActive ? "Stick droit pour tourner" : "Glisser pour tourner"}
         </div>
       )}
@@ -460,7 +438,7 @@ function InstallRow({ game, inst, several }: { game: Game; inst: PcInstall; seve
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-white/70 px-4 py-3 shadow-xs backdrop-blur-sm">
+    <div className="flex flex-wrap items-center gap-3 py-3">
       <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: info.color }} />
       <div className="min-w-0 flex-1">
         <div className="text-[0.95rem] font-bold text-ink">
@@ -530,17 +508,12 @@ export function FactStrip({ facts }: { facts: { icon: IconName; label: string; v
   const known = facts.filter((f) => f.value !== undefined && f.value !== null && f.value !== "");
   if (known.length === 0) return null;
   return (
-    <dl className="mt-5 flex flex-wrap gap-2.5">
+    <dl className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
       {known.map((f) => (
-        <div
-          key={f.label}
-          className="flex items-center gap-3 rounded-2xl bg-white/72 py-2.5 pr-5 pl-2.5 shadow-[0_6px_18px_rgba(30,40,70,0.08)] ring-1 ring-white/80 backdrop-blur-sm"
-        >
-          <span className="grid size-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-accent-text">
-            <Icon name={f.icon} size={18} />
-          </span>
+        <div key={f.label} className="flex items-center gap-2.5">
+          <Icon name={f.icon} size={20} className="shrink-0 text-ink" />
           <div className="min-w-0">
-            <dt className="text-[0.66rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{f.label}</dt>
+            <dt className="text-[0.66rem] font-extrabold text-ink-soft">{f.label}</dt>
             <dd className="max-w-[16rem] truncate text-[0.98rem] font-bold text-ink">{f.value}</dd>
           </div>
         </div>

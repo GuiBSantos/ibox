@@ -118,7 +118,7 @@ export function EmulatorsPanel() {
             </p>
           ) : (
             <div className="flex flex-col gap-2">
-              <div className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Trouvés sur ce PC</div>
+              <div className="text-[0.75rem] font-extrabold text-ink-soft">Trouvés sur ce PC</div>
               {suggestions.map((s) => (
                 <div key={s.exePath} className="flex items-center gap-3 rounded-lg bg-white/70 px-3 py-2">
                   <span className="font-display text-[0.98rem] font-semibold text-ink">{s.name}</span>
@@ -286,7 +286,7 @@ function EmulatorRow({ emu, onEdit, onChanged, onError }: { emu: Emulator; onEdi
         <div className="flex items-center gap-2">
           <span className="font-display text-[1.02rem] font-semibold text-ink">{emu.name}</span>
           {emu.profileId !== "custom" && emu.profileName !== emu.name && (
-            <span className="rounded-full bg-white px-2 py-0.5 text-[0.68rem] font-extrabold text-ink-soft uppercase">{emu.profileName}</span>
+            <span className="rounded-full bg-white px-2 py-0.5 text-[0.68rem] font-extrabold text-ink-soft">{emu.profileName}</span>
           )}
           <span
             title={emu.origin === "managed" ? "Installé et mis à jour par iBox Platforms" : undefined}
@@ -328,7 +328,8 @@ function EmulatorRow({ emu, onEdit, onChanged, onError }: { emu: Emulator; onEdi
           if (!confirming) return setConfirming(true);
           void act(() => launcherApi.remove(emu.id));
         }}
-        className={confirming ? "!bg-[#B8573A] !text-on-accent" : ""}
+        variant={confirming ? "primary" : "soft"}
+        tone={confirming ? "red" : undefined}
         title="Retire l'émulateur d'iBox. Il n'est pas désinstallé."
       >
         {confirming ? "Confirmer" : "Retirer"}
@@ -419,7 +420,7 @@ export function ChooseEmulatorModal({
         <AnimatePresence>
           {saved && (
             <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-              className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[0.75rem] font-extrabold text-[#2F7A57]">
+              className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[0.75rem] font-extrabold text-[var(--tone-green-ink)]">
               <Icon name="check" size="0.9em" /> Enregistré
             </motion.span>
           )}
@@ -446,7 +447,7 @@ export function ChooseEmulatorModal({
                   onClick={() => toggle(e.id)}
                   title={e.id === current ? "Profil par défaut" : isAlt ? "Retirer des alternatives" : "Ajouter aux alternatives"}
                   className={`ibox-focusable flex h-14 w-36 shrink-0 items-center justify-center gap-1.5 rounded-lg text-[0.82rem] font-bold [--ring-radius:var(--radius-lg)] disabled:opacity-40 ${
-                    isAlt ? "bg-[#DDF6EA] text-[#2F7A57]" : "bg-cream-deep text-ink-soft hover:text-ink"
+                    isAlt ? "bg-mint-soft text-[var(--tone-green-ink)]" : "bg-cream-deep text-ink-soft hover:text-ink"
                   }`}
                 >
                   <Icon name={isAlt ? "check" : "plus"} size="1em" />
@@ -463,7 +464,7 @@ export function ChooseEmulatorModal({
         >
           <Icon name="plus" size="1em" /> Ajouter une application…
         </button>
-        {addError && <p className="px-1 text-[0.82rem] font-semibold text-[#B8573A]">{addError}</p>}
+        {addError && <p className="px-1 text-[0.82rem] font-semibold text-[var(--tone-red-ink)]">{addError}</p>}
       </div>
       <div className="mt-4 flex justify-end">
         <Button variant="primary" icon="check" onClick={onClose}>Terminé</Button>
@@ -521,7 +522,7 @@ export function EmulatorModal({ emu, onClose, onSaved }: { emu: Emulator; onClos
   return (
     <Modal title={`Réglages — ${emu.name}`} subtitle={emu.exePath} onClose={onClose} width="44rem">
       <label className="block">
-        <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Nom</span>
+        <span className="text-[0.75rem] font-extrabold text-ink-soft">Nom</span>
         <input
           data-focusable
           value={name}
@@ -530,7 +531,7 @@ export function EmulatorModal({ emu, onClose, onSaved }: { emu: Emulator; onClos
         />
       </label>
       <label className="mt-5 block">
-        <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Arguments de lancement</span>
+        <span className="text-[0.75rem] font-extrabold text-ink-soft">Arguments de lancement</span>
         <input
           data-focusable
           value={argsText}
@@ -547,7 +548,7 @@ export function EmulatorModal({ emu, onClose, onSaved }: { emu: Emulator; onClos
 
       {emu.needsCore && (
         <div className="mt-5">
-          <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Cœur par console</span>
+          <span className="text-[0.75rem] font-extrabold text-ink-soft">Cœur par console</span>
           {available.length === 0 ? (
             <p className="mt-2 rounded-lg bg-cream-deep px-4 py-3 text-[0.88rem] font-semibold text-ink-soft">
               Aucun cœur trouvé dans le dossier « cores » de RetroArch. Installez-en depuis RetroArch (menu Mise à jour en ligne).

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
@@ -15,17 +15,15 @@ import { usePlatform } from "@/services/platform";
 import { useCapability } from "@/services/capabilities";
 
 /**
- * Bouton « OFF » : éteint iBox après confirmation, avec un court fondu
- * (musique et écran) comme une console qu'on éteint. N'existe que dans
- * l'application Windows : un navigateur ne peut pas fermer son onglet.
+ * Extinction d'iBox après confirmation, avec un court fondu (musique et écran) comme une console
+ * qu'on éteint. N'existe que dans l'application : un navigateur ne peut pas fermer son onglet.
+ * `node` (confirmation, fondu) doit rester monté : le centre de contrôle l'héberge hors de sa fenêtre.
  */
-export function PowerButton() {
+export function usePowerOff(): { available: boolean; request: () => void; node: ReactNode } {
   const [asking, setAsking] = useState(false);
   const [closing, setClosing] = useState(false);
   const reduced = useReducedMotion();
   const playing = useLauncher((s) => s.phase === "running");
-
-  if (!isTauri()) return null;
 
   const shutdown = () => {
     setAsking(false);
@@ -34,23 +32,14 @@ export function PowerButton() {
     music.setSuspended(true);
     window.setTimeout(() => void quitApp(), reduced ? 0 : 650);
   };
+  const request = () => {
+    if (!useSettings.getState().confirmQuit && !playing) return shutdown();
+    sound.play("power");
+    setAsking(true);
+  };
 
-  return (
+  const node = (
     <>
-      <button
-        data-focusable
-        aria-label="Éteindre iBox"
-        title="Éteindre iBox"
-        onClick={() => {
-          if (!useSettings.getState().confirmQuit && !playing) return shutdown();
-          sound.play("power");
-          setAsking(true);
-        }}
-        className="ibox-focusable ibox-lift grid h-12 w-12 place-items-center rounded-full ibox-chip tone-red [--ring-radius:999px]"
-      >
-        <Icon name="power" size="1.3em" />
-      </button>
-
       {asking && (
         <Modal title="Éteindre iBox ?" onClose={() => setAsking(false)} width="30rem">
           {playing && (
@@ -80,6 +69,27 @@ export function PowerButton() {
           />,
           document.body,
         )}
+    </>
+  );
+  return { available: isTauri(), request, node };
+}
+
+/** Bouton « OFF » de la barre du haut (mode Bureau ; en mode Console : centre de contrôle). */
+export function PowerButton() {
+  const power = usePowerOff();
+  if (!power.available) return null;
+  return (
+    <>
+      <button
+        data-focusable
+        aria-label="Éteindre iBox"
+        title="Éteindre iBox"
+        onClick={power.request}
+        className="ibox-focusable ibox-key grid h-11 w-11 place-items-center"
+      >
+        <Icon name="power" size="1.3em" />
+      </button>
+      {power.node}
     </>
   );
 }
@@ -131,7 +141,7 @@ export function MinimizeButton() {
         aria-label="Réduire iBox"
         title="Réduire iBox"
         onClick={minimize}
-        className="ibox-focusable ibox-lift grid h-12 w-12 place-items-center rounded-full ibox-chip tone-teal [--ring-radius:999px]"
+        className="ibox-focusable ibox-key grid h-11 w-11 place-items-center"
       >
         <Icon name="minus" size="1.3em" />
       </button>

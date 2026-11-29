@@ -31,10 +31,11 @@ function untilt(e: ReactPointerEvent<HTMLElement>) {
   el?.style.removeProperty("--tilt-y");
 }
 
+/** Entrée d'une carte ; `custom` : son retard (s), pour une cascade calculée par la grille. */
 export const cardEnter = {
   hidden: { opacity: 0, y: 14, scale: 0.97 },
-  show: { opacity: 1, y: 0, scale: 1, transition: { ...SPRING.smooth, opacity: TWEEN.fast } },
-} as const;
+  show: (delay?: number) => ({ opacity: 1, y: 0, scale: 1, transition: { ...SPRING.smooth, opacity: TWEEN.fast, delay: delay ?? 0 } }),
+};
 
 // ——— Ce que toute jaquette cliquable fait, grande carte ou petite tuile ———
 
@@ -88,6 +89,7 @@ export const GameCard = memo(function GameCard({
   compact = false,
   thumb = 0,
   enter = true,
+  enterDelay,
 }: {
   game: Game;
   width?: string;
@@ -98,6 +100,8 @@ export const GameCard = memo(function GameCard({
   thumb?: number;
   /** Joue l'animation d'entrée (une carte qui apparaît en faisant défiler ne la joue pas). */
   enter?: boolean;
+  /** Retard de l'entrée (s), donné par la grille pour une cascade. */
+  enterDelay?: number;
 }) {
   const favorite = useIsFavorite(game);
   const faded = fadedClass(game);
@@ -105,7 +109,7 @@ export const GameCard = memo(function GameCard({
   const round = compact ? "rounded-[0.9rem]" : "rounded-md";
 
   return (
-    <motion.div variants={cardEnter} initial={enter ? undefined : false} style={width ? { width } : undefined} className="shrink-0">
+    <motion.div variants={cardEnter} custom={enterDelay} initial={enter ? undefined : false} style={width ? { width } : undefined} className="shrink-0">
       <button
         data-focusable
         data-focus-id={`game:${game.id}`}
@@ -143,7 +147,7 @@ export const GameCard = memo(function GameCard({
       </button>
       {showMeta && !compact && (
         <div className="mt-3 px-1">
-          <div data-no-i18n className="truncate font-display text-[1rem] font-semibold text-ink">{game.title}</div>
+          <div data-no-i18n className="font-game truncate text-[1rem] text-ink">{game.title}</div>
           {game.platformId === "pc" ? (
             <PcCardMeta game={game} />
           ) : (
@@ -154,7 +158,7 @@ export const GameCard = memo(function GameCard({
         </div>
       )}
       {showMeta && compact && (
-        <div data-no-i18n className="mt-[0.45rem] truncate px-0.5 font-display text-[0.84rem] font-semibold text-ink">{game.title}</div>
+        <div data-no-i18n className="font-game mt-[0.45rem] truncate px-0.5 text-[0.84rem] text-ink">{game.title}</div>
       )}
     </motion.div>
   );
@@ -177,6 +181,7 @@ export const CoverTile = memo(function CoverTile({
   favorite,
   bare,
   autoFocus,
+  enterDelay,
 }: {
   game: Game;
   left: number;
@@ -186,6 +191,8 @@ export const CoverTile = memo(function CoverTile({
   favorite: boolean;
   bare: boolean;
   autoFocus?: boolean;
+  /** Retard (s) de l'entrée en cascade ; absent : pas d'entrée (tuile qui arrive en défilant). */
+  enterDelay?: number;
 }) {
   const round = bare ? "rounded-[3px]" : "rounded-[0.5rem]";
   return (
@@ -200,8 +207,9 @@ export const CoverTile = memo(function CoverTile({
       onKeyDown={(e) => cardKeyDown(e, game, favorite)}
       onFocus={() => focusAmbientGame(game)}
       onPointerEnter={() => focusAmbientGame(game)}
-      style={{ position: "absolute", left, top, width }}
-      className={`ibox-focusable ibox-cover-dense block text-left ${round} ${bare ? "[--ring-radius:3px]" : "shadow-xs [--ring-radius:0.5rem]"}`}
+      // entrée en CSS (transformation et opacité) : pas de composant animé par tuile
+      style={{ position: "absolute", left, top, width, animationDelay: enterDelay !== undefined ? `${enterDelay}s` : undefined }}
+      className={`ibox-focusable ibox-cover-dense block text-left ${enterDelay !== undefined ? "ibox-cover-in" : ""} ${round} ${bare ? "[--ring-radius:3px]" : "shadow-xs [--ring-radius:0.5rem]"}`}
     >
       <CoverImage game={game} thumb={thumb} sheen={false} rounded={round} className={fadedClass(game)} />
       {favorite && !bare && (
@@ -221,7 +229,7 @@ function Badge({ children, tone }: { children: string; tone?: "warn" | "accent" 
         ? "bg-[var(--accent-deep)] text-on-accent"
         : "bg-white/85 text-ink-soft";
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[0.62rem] font-extrabold tracking-wider uppercase shadow-xs ${cls}`}>
+    <span className={`rounded-full px-2 py-0.5 text-[0.62rem] font-extrabold shadow-xs ${cls}`}>
       {children}
     </span>
   );

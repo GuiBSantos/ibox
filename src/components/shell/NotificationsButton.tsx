@@ -66,11 +66,11 @@ export function NotificationsButton() {
           sound.play(open ? "close" : "bell");
           setOpen((v) => !v);
         }}
-        className="ibox-focusable ibox-lift relative grid h-12 w-12 place-items-center rounded-full ibox-chip tone-yellow [--ring-radius:999px]"
+        className="ibox-focusable ibox-key grid h-11 w-11 place-items-center relative"
       >
         <BellIcon />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#EE8F80] px-1 text-[0.68rem] font-extrabold text-white shadow-xs">
+          <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[0.68rem] font-black text-[var(--brand-on)] ring-2 ring-[var(--ibox-cream)]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -85,7 +85,7 @@ export function NotificationsButton() {
             ref={panel}
             role="dialog"
             aria-label="Notifications"
-            className="absolute top-[3.6rem] right-0 z-50 w-[24rem] origin-top-right overflow-hidden rounded-xl bg-white/95 shadow-lg backdrop-blur-md"
+            className="absolute top-[3.6rem] right-0 z-50 w-[24rem] origin-top-right overflow-hidden rounded-xl bg-white shadow-[var(--shadow-slab)]"
             data-nav-root
             data-nav-group="notifications"
           >
@@ -124,13 +124,13 @@ export function NotificationsButton() {
                     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); activate(); }
                     if (event.key === "Delete" || event.key === "Backspace") { event.preventDefault(); useNotifications.getState().remove(n.id); }
                   }}
-                  className={`ibox-focusable group relative flex gap-3 rounded-lg px-3 py-2.5 outline-none ${link ? "cursor-pointer hover:bg-black/[0.035]" : ""} ${n.read ? "" : "bg-[var(--ibox-sky)]/25"}`}
+                  className={`ibox-focusable group relative flex gap-3 rounded-lg px-3 py-2.5 outline-none ${link ? "cursor-pointer hover:bg-cream-deep/70" : ""} ${n.read ? "" : "bg-[var(--accent-soft)]"}`}
                 >
                   {n.image ? (
-                    <img src={n.image} alt="" className="mt-0.5 size-9 shrink-0 rounded-lg shadow-xs ring-1 ring-black/5" />
+                    <img src={n.image} alt="" className="mt-0.5 size-9 shrink-0 rounded-lg" />
                   ) : (
                   <span
-                    className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.tone === "warn" ? "bg-[#FFE1DA] text-[#C4624F]" : n.tone === "ok" ? "bg-[#DDF6EA] text-[#3C8E69]" : "bg-[#E4F3FF] text-[#2F7FB0]"}`}
+                    className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.tone === "warn" ? "bg-cream-deep text-[var(--tone-red-ink)]" : n.tone === "ok" ? "bg-cream-deep text-[var(--tone-green-ink)]" : "bg-cream-deep text-ink"}`}
                   >
                     <Icon name={n.icon} size="1em" />
                   </span>
@@ -140,14 +140,14 @@ export function NotificationsButton() {
                     {n.body && <div className="text-[0.8rem] font-semibold text-ink-soft">{n.body}</div>}
                     <div className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] font-semibold text-ink-faint">
                       {relativeDay(n.at)}
-                      {link && <span className="inline-flex items-center gap-0.5 font-extrabold text-[#2F7FB0]">· {LINK_LABEL[link.kind]} <Icon name="chevronRight" size="0.9em" /></span>}
+                      {link && <span className="inline-flex items-center gap-0.5 font-extrabold text-accent-text">· {LINK_LABEL[link.kind]} <Icon name="chevronRight" size="0.9em" /></span>}
                     </div>
                   </div>
                   <button
                     aria-label="Retirer cette notification"
                     tabIndex={-1}
                     onClick={(event) => { event.stopPropagation(); sound.play("delete"); useNotifications.getState().remove(n.id); }}
-                    className="absolute top-2 right-2 grid size-6 place-items-center rounded-full text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100 hover:bg-black/5"
+                    className="absolute top-2 right-2 grid size-6 place-items-center rounded-full text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100 hover:bg-cream-deep"
                   >
                     <Icon name="x" size="0.8em" />
                   </button>
@@ -188,11 +188,11 @@ export function UpdateChip() {
       disabled={installing}
       title={`iBox ${available} : cliquez pour installer`}
       onClick={() => { sound.play("open"); openLink({ kind: "update" }); }}
-      className="ibox-focusable ibox-lift relative flex h-12 items-center gap-2 rounded-full bg-[linear-gradient(140deg,var(--accent-soft),color-mix(in_srgb,var(--accent)_75%,white))] px-4 font-bold text-[color-mix(in_srgb,var(--accent)_40%,black)] shadow-sm [--ring-radius:999px]"
+      className="ibox-focusable ibox-btn ibox-btn-primary relative flex h-11 items-center gap-2 px-4 font-bold"
     >
       <Icon name="download" className={installing ? "animate-bounce" : ""} />
       {installing ? (percent !== undefined ? `${percent} %` : "Installation…") : `iBox ${available}`}
-      {!installing && <span className="absolute -top-0.5 -right-0.5 size-3 animate-ping rounded-full bg-[#EE8F80]" />}
+      {!installing && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[var(--brand-outline)] ring-2 ring-[var(--ibox-cream)]" />}
     </motion.button>
   );
 }
@@ -200,8 +200,8 @@ export function UpdateChip() {
 function BellIcon() {
   return (
     <svg width="1.3em" height="1.3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z" />
-      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" />
+      <path className="ibox-facet" d="M9.6 19.4a2.4 2.4 0 0 0 4.8 0z" />
+      <path d="M6 16.4v-5.2a6 6 0 0 1 12 0v5.2l1.6 2.2H4.4z" />
     </svg>
   );
 }

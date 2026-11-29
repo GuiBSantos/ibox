@@ -10,6 +10,8 @@
 @import "./tokens.css";
 @import "./performance.css";
 @import "./android.css";
+@import "./themes/wii.css";
+@import "./themePack.css";
 
 /* Mapping des tokens vers les utilitaires Tailwind (bg-cream, text-ink, rounded-lg…) */
 @theme inline {
@@ -42,6 +44,7 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
+  --radius-tile: var(--radius-tile);
 
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
@@ -50,6 +53,7 @@
 
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-clock: var(--font-clock);
 }
 
 /* Toutes les transitions utilitaires (transition-colors, -transform…) parlent le même langage */
@@ -62,7 +66,7 @@
 /* — Base — */
 html {
   /* Échelle fluide : lisible sur moniteur comme sur une TV à 3 m */
-  font-size: calc(clamp(14px, 0.62vw + 7px, 24px) * var(--ui-scale, 1));
+  font-size: calc(clamp(14px, 0.62vw + 7px, 24px) * var(--ui-scale, 1) * var(--mode-scale, 1));
   background: var(--ibox-cream);
   color: var(--ibox-ink);
   font-family: var(--font-body);
@@ -153,22 +157,24 @@ h3,
 
 /* L'anneau utilise outline : il suit les coins arrondis et n'est jamais
    rogné par un overflow: hidden. Il « respire » doucement. */
+/* Signature du focus : « le rebord ». Un trait corail de 3 px détaché du bord,
+   l'élément se soulève ; aucune lueur, aucune respiration. */
 html[data-input="keyboard"] .ibox-focusable:focus {
-  outline-color: var(--accent-deep);
-  outline-offset: 5px;
-  animation: ibox-breathe 2.4s ease-in-out infinite;
+  outline-color: var(--focus-ring);
+  outline-width: 3.5px;
+  outline-offset: 3px;
 }
 
 @media (hover: hover) {
   html[data-input="pointer"] .ibox-lift:hover:not(:disabled) {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
   }
 }
 
-html[data-input="keyboard"] .ibox-lift:focus {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: var(--shadow-lg);
+/* choisir, c'est faire sauter : l'élément grossit d'un cran */
+html[data-input="keyboard"] .ibox-lift:focus,
+html[data-input="keyboard"] :is(.ibox-btn, .ibox-key):focus {
+  transform: translateY(-2px) scale(1.04);
 }
 
 /* Grille reculée de la bibliothèque : parmi des centaines de petites jaquettes, celle qui
@@ -556,6 +562,13 @@ html.ibox-transparent-window body::before {
   display: none;
 }
 
+/* Noms des jeux : Cal Sans, la police d'origine d'iBox (une seule graisse, jamais de faux gras). */
+.font-game {
+  font-family: "Cal Sans", var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
 /* Cal Sans n'a qu'une graisse : pas de faux gras, un léger espacement pour la lecture. */
 body {
   font-synthesis: none;
@@ -605,54 +618,109 @@ body::before {
     --tone-ink: var(--accent-text);
     --tone-on: var(--ibox-on-accent);
   }
-  /* bouton plein : dégradé lumineux et petit rebord en relief, façon console */
+  /*
+   * Touches iBox : une surface et une tranche dessous, comme les deux faces du logo.
+   * Survol : la touche monte d'un pixel. Appui : elle s'enfonce, la tranche disparaît.
+   * Ni dégradé, ni lueur. La tranche est la couleur de la touche assombrie vers le prune.
+   */
+  .ibox-btn,
+  .ibox-key {
+    --lip: var(--key-lip);
+    --lip-color: var(--key-line);
+    --line: var(--key-line);
+    --shine: var(--key-shine);
+    border-radius: var(--radius-key);
+    --ring-radius: var(--radius-key);
+    font-family: var(--font-display);
+    font-weight: 600;
+    transition:
+      transform 220ms var(--ease-spring),
+      box-shadow 220ms var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-out-soft),
+      outline-color var(--dur-fast) var(--ease-out-soft);
+  }
+  .ibox-btn:active:not(:disabled),
+  .ibox-key:active:not(:disabled) {
+    transform: translateY(var(--lip));
+    --lip: 0px;
+  }
+  /* touche principale : bonbon fraise cerclé de prune, reflet en haut, tranche dessous */
   .ibox-btn-primary {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 82%, #ffffff), var(--tone) 70%);
+    --tone: var(--accent-key);
+    --tone-on: var(--accent-key-on);
+    --line: var(--key-line);
+    background: var(--tone);
     color: var(--tone-on);
-    box-shadow:
-      inset 0 -3px 0 color-mix(in srgb, var(--tone) 72%, #000000),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 10px 24px -10px var(--tone);
+    box-shadow: inset 0 0 0 var(--key-stroke) var(--line), var(--shine), 0 var(--lip) 0 var(--lip-color);
   }
-  .ibox-btn-primary:hover:not(:disabled) {
-    filter: brightness(1.08) saturate(1.05);
+  .ibox-btn-primary.tone-red {
+    --tone: var(--tone-red);
+    --tone-on: #ffffff;
   }
-  /* bouton teinté : surface colorée, liseré et icône à la couleur de l'action */
+  @media (hover: hover) {
+    .ibox-btn-primary:hover:not(:disabled, :active) {
+      transform: translateY(-2px);
+      --lip: var(--key-lip-hover);
+    }
+  }
+  /* touche secondaire et touche de la barre système : papier, filet, tranche neutre, icône à l'encre */
   .ibox-btn-soft,
-  .ibox-chip {
-    background: color-mix(in srgb, var(--tone) 12%, var(--ibox-white));
+  .ibox-chip,
+  .ibox-key {
+    --lip: var(--key-lip);
+    --line: var(--key-line-soft);
+    background: var(--ibox-white);
     color: var(--ibox-ink);
-    box-shadow:
-      inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 28%, transparent),
-      inset 0 -3px 0 color-mix(in srgb, var(--tone) 22%, transparent),
-      var(--shadow-xs);
+    box-shadow: inset 0 0 0 var(--key-stroke) var(--line), var(--shine), 0 var(--lip) 0 var(--lip-color);
   }
   .ibox-btn-soft > svg,
-  .ibox-chip {
+  .ibox-btn-ghost > svg,
+  .ibox-chip > svg,
+  .ibox-key > svg {
+    color: var(--ibox-ink);
+  }
+  /* seuls les tons qui ont un sens colorent l'icône : danger, réussite, favori */
+  :is(.ibox-btn-soft, .ibox-btn-ghost, .ibox-chip, .ibox-key):is(.tone-red, .tone-green, .tone-yellow) > svg {
     color: var(--tone-ink);
   }
-  .ibox-btn-soft:hover:not(:disabled),
-  .ibox-chip:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--tone) 22%, var(--ibox-white));
+  :is(.ibox-btn-soft, .ibox-btn-ghost).tone-red {
+    color: var(--tone-red-ink);
+  }
+  @media (hover: hover) {
+    :is(.ibox-btn-soft, .ibox-chip, .ibox-key):hover:not(:disabled, :active) {
+      transform: translateY(-2px);
+      --lip: var(--key-lip-hover);
+    }
   }
   .ibox-btn-ghost {
     background: transparent;
     color: var(--ibox-ink);
   }
-  .ibox-btn-ghost > svg {
-    color: var(--tone-ink);
-  }
   .ibox-btn-ghost:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    background: color-mix(in srgb, var(--ibox-ink) 8%, transparent);
   }
-  /* actif (favori, option choisie) : la couleur prend toute la place */
-  .ibox-btn-soft[aria-pressed="true"],
-  .ibox-chip[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--tone) 26%, var(--ibox-white));
-    box-shadow:
-      inset 0 0 0 2px color-mix(in srgb, var(--tone) 55%, transparent),
-      inset 0 -3px 0 color-mix(in srgb, var(--tone) 35%, transparent),
-      var(--shadow-xs);
+  /* actif (favori, option choisie) : la touche reste enfoncée, liseré corail */
+  :is(.ibox-btn-soft, .ibox-chip, .ibox-key)[aria-pressed="true"] {
+    --lip: min(1px, var(--key-lip));
+    transform: translateY(var(--key-press));
+    background: color-mix(in srgb, var(--accent) 22%, var(--ibox-white));
+  }
+
+  /* Plateau de la barre système : une surface qui protège la lecture sur n'importe quel fond */
+  /* barre système : l'heure puis des touches rondes posées directement sur le fond */
+  .ibox-tray {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .ibox-tray :is(.ibox-key, .ibox-btn) {
+    border-radius: 999px;
+    --ring-radius: 999px;
+  }
+  /* facette des icônes (voir Icon.tsx) */
+  .ibox-facet {
+    fill: var(--icon-facet);
+    stroke: none;
   }
 }
 
@@ -916,6 +984,52 @@ html[data-motion="reduced"] :is(.ibox-platforms-glow, .ibox-platforms-glow-ink) 
 }
 
 /* Pastille « Enregistré » (services/saved.ts) : se pose au-dessus du bouton, puis s'efface */
+/* Accueil en personnalisation : chaque case flotte doucement (décalée par case), comme posée sur l'eau */
+.ibox-tile-float {
+  animation: ibox-tile-float 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes ibox-tile-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30% { transform: translateY(-4px) rotate(0.35deg); }
+  70% { transform: translateY(2px) rotate(-0.3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-tile-float { animation: none; }
+}
+html[data-perf="lite"] .ibox-tile-float {
+  animation: none;
+}
+
+/* Accueil : une case posée après un glisser-déposer reprend sa place avec un petit rebond */
+/* Bibliothèque : à l'arrivée, les petites jaquettes entrent en vague (retard posé par la grille).
+   `backwards` et non `both` : une fois entrée, la tuile rend la main au survol et au focus. */
+.ibox-cover-in {
+  animation: ibox-cover-in 420ms var(--ease-out-soft) backwards;
+}
+@keyframes ibox-cover-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-cover-in { animation: none; }
+}
+html[data-perf="lite"] .ibox-cover-in {
+  animation: none;
+}
+
+/* (le rebond est dans les étapes : courbe douce, pas de second ressort par-dessus) */
+.ibox-tile-land {
+  animation: ibox-tile-land 460ms var(--ease-out-soft) both;
+}
+@keyframes ibox-tile-land {
+  0% { transform: scale(0.97); opacity: 0; }
+  45% { transform: scale(1.018); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-tile-land { animation: none; }
+}
+
 .ibox-saved {
   position: fixed;
   z-index: 300;

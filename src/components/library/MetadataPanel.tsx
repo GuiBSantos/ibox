@@ -241,7 +241,8 @@ export function MetadataPanel() {
               return n;
             }, "Images téléchargées supprimées. Vos images importées sont conservées.");
           }}
-          className={confirmClear ? "!bg-[#B8573A] !text-on-accent" : ""}
+          variant={confirmClear ? "primary" : "soft"}
+          tone={confirmClear ? "red" : undefined}
           title="Supprime les images téléchargées. Les images que vous avez importées sont conservées."
         >
           {confirmClear ? "Confirmer" : "Vider le cache des images"}

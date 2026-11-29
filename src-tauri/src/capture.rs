@@ -315,6 +315,12 @@ fn show(app: &AppHandle) {
             let _ = w.show();
             let _ = w.set_always_on_top(true);
             let _ = w.set_focus();
+            // appui lu sur l'état des touches (jeu qui coupe `WM_HOTKEY`) : Windows n'accorde
+            // pas le premier plan d'office, on le prend comme le panneau musique
+            #[cfg(windows)]
+            if let Ok(h) = w.hwnd() {
+                crate::music::overlay::force_foreground(h.0 as isize);
+            }
             let _ = app.emit_to(LABEL, "overlay-open", ());
             crate::music::diag::after_show(&app, LABEL);
         });

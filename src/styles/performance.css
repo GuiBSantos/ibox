@@ -58,6 +58,12 @@ html[data-perf="lite"] .ibox-platforms-glow {
   opacity: 0.86;
 }
 
+/* 1 bis. Flous animés par `motion` (style en ligne : barre du haut en mode immersif, panneaux de
+   la musique) : sans le flou, le fondu et le glissement restent */
+html[data-perf="lite"] [style*="blur("] {
+  filter: none !important;
+}
+
 /* 2. Flous de décor (`blur-*`) : le filtre est retiré, saturation et luminosité restent */
 html[data-perf="lite"] :is([class^="blur-"], [class*=" blur-"]) {
   --tw-blur: initial !important;

@@ -1,4 +1,5 @@
 import { DEFAULT_BLOCKS, type HomeBlock } from "./homeLayout";
+import type { HomeLayout } from "./homeTiles";
 import type { RiotAvatar, RiotChampionAvatar } from "./avatarProviders";
 import type { SmartConfigPrefs } from "./smartconfig";
 import type { SecondScreenPrefs } from "@/components/second/model";
@@ -90,6 +91,8 @@ export interface SettingsState {
   tvMode?: boolean;
   /** Taille d'interface d'avant le mode TV. */
   tvPrevScale?: number;
+  /** Interaction (services/interactionMode.ts) : absent = automatique. */
+  interactionMode?: "auto" | "desktop" | "console";
   profileName: string;
   profileBio?: string;
   profileAccent?: string;
@@ -127,14 +130,19 @@ export interface SettingsState {
   classicCases?: boolean;
   /** Palette de couleurs (voir theme/appThemes). */
   appTheme: string;
+  /** Pack de thème local actif (identifiant, `services/themePack.ts`) ; absent : thème par défaut. */
+  themePack?: string | null;
+  /** Palette choisie avant d'activer un pack : rendue quand on revient au thème par défaut. */
+  paletteBeforePack?: string;
   /** Taille de l'interface (0,9 à 1,25). */
   uiScale: number;
   clock12h: boolean;
-  showDate: boolean;
   homeRecent: boolean;
   homeFavorites: boolean;
   /** Sections de l'accueil, dans l'ordre d'affichage. */
   homeBlocks?: HomeBlock[];
+  /** Accueil en cases (services/homeTiles.ts) ; absent : l'ancien accueil est migré à l'ouverture. */
+  homeLayout?: HomeLayout;
   confirmQuit: boolean;
   notificationsEnabled: boolean;
   /** Fond : jeu sélectionné, image choisie, ou halos seuls. */
@@ -273,7 +281,6 @@ export const useSettings = create<SettingsState>()(
       appTheme: "ibox",
       uiScale: 1,
       clock12h: false,
-      showDate: true,
       homeRecent: true,
       homeFavorites: true,
       homeBlocks: DEFAULT_BLOCKS,

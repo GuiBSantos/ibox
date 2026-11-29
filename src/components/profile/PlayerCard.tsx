@@ -52,7 +52,7 @@ export function PlayerCard({ name, avatar, bio, accent, banner, games, status, a
         {actions}
         {!!games?.length && (
           <div className="mt-5 text-left">
-            <h4 className="mb-2 flex items-center gap-2 text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">
+            <h4 className="mb-2 flex items-center gap-2 text-[0.7rem] font-extrabold text-ink-soft">
               <span className="h-px flex-1 bg-ink/10" />Jeux favoris<span className="h-px flex-1 bg-ink/10" />
             </h4>
             <div className="grid grid-cols-3 gap-2.5">

@@ -75,7 +75,7 @@ export function PcSettingsPanel() {
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: sourceInfo(c.id).color }} />
               <span className="text-[0.95rem] font-bold text-ink">{c.name}</span>
               <span
-                className={`ml-auto rounded-full px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide uppercase ${
+                className={`ml-auto rounded-full px-2.5 py-0.5 text-[0.7rem] font-extrabold ${
                   c.id === "manual" ? "bg-mint text-ink" : c.present ? "bg-white text-[var(--accent-deep)]" : "bg-white/60 text-ink-faint"
                 }`}
               >
@@ -145,7 +145,7 @@ export function PcSettingsPanel() {
 
       {hidden.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Masqués ({hidden.length})</h3>
+          <h3 className="text-[0.75rem] font-extrabold text-ink-soft">Masqués ({hidden.length})</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {hidden.map((g) => (
               <button

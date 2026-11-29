@@ -2,20 +2,27 @@ import type { SVGProps } from "react";
 
 /** Jeu d'icônes maison : trait 2 px, extrémités arrondies, grille 24 px. */
 const PATHS = {
+  // engrenage à 8 dents nettes, moyeu plein (facette)
   gear: (
     <>
-      <circle cx="12" cy="12" r="3.2" />
-      <path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5" />
-      <circle cx="12" cy="12" r="7" />
+      <path d="M9.87 5.12L10.05 2.40L13.95 2.40L14.13 5.12L15.36 5.63L17.41 3.83L20.17 6.59L18.37 8.64L18.88 9.87L21.60 10.05L21.60 13.95L18.88 14.13L18.37 15.36L20.17 17.41L17.41 20.17L15.36 18.37L14.13 18.88L13.95 21.60L10.05 21.60L9.87 18.88L8.64 18.37L6.59 20.17L3.83 17.41L5.63 15.36L5.12 14.13L2.40 13.95L2.40 10.05L5.12 9.87L5.63 8.64L3.83 6.59L6.59 3.83L8.64 5.63Z" />
+      <circle className="ibox-facet" cx="12" cy="12" r="3.3" />
+      <circle cx="12" cy="12" r="3.3" />
     </>
   ),
   search: (
     <>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="m16 16 4.5 4.5" />
+      <circle className="ibox-facet" cx="10.8" cy="10.8" r="4.4" />
+      <circle cx="10.8" cy="10.8" r="6.6" />
+      <path d="m15.6 15.6 4.6 4.6" />
     </>
   ),
-  star: <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />,
+  star: (
+    <>
+      <path className="ibox-facet" d="M12 3.6 9.4 8.9l-5.8.8 4.2 4.1-1 5.8L12 16.9z" />
+      <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+    </>
+  ),
   trophy: (
     <>
       <path d="M7.5 4.5h9v4.2a4.5 4.5 0 0 1-9 0z" />
@@ -181,7 +188,12 @@ const PATHS = {
       <path d="M9.2 9.8v.4M14.8 9.8v.4" />
     </>
   ),
-  home: <path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-5h-5v5h-4A1.5 1.5 0 0 1 4 19z" />,
+  home: (
+    <>
+      <path className="ibox-facet" d="M9.8 20.5v-5.2a1 1 0 0 1 1-1h2.4a1 1 0 0 1 1 1v5.2z" />
+      <path d="M4.5 10.6 12 4.4l7.5 6.2V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" />
+    </>
+  ),
   trash: (
     <>
       <path d="M4.5 7h15" />
@@ -221,6 +233,21 @@ const PATHS = {
     </>
   ),
   // dé (tirage au hasard) : la face cinq
+  // crayon : personnaliser
+  edit: (
+    <>
+      <path className="ibox-facet" d="M4 20l1-4 9.5-9.5 3 3L8 19z" />
+      <path d="M4 20l1-4L15.8 5.2a2.1 2.1 0 0 1 3 3L8 19zM13.5 7.5l3 3" />
+    </>
+  ),
+  image: (
+    <>
+      <rect className="ibox-facet" x="4" y="4" width="16" height="16" rx="3" />
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <circle cx="9" cy="9.5" r="1.6" />
+      <path d="m4.5 17 5-5 4 4 2-2 4 4" />
+    </>
+  ),
   dice: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="4" />

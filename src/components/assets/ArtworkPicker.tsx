@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { usePlatform } from "@/services/platform";
 import type { Platform } from "@/domain/types";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +21,6 @@ import {
  */
 export function ArtworkPicker({ platform, slot, onClose }: { platform: Platform; slot: PlatformSlot; onClose: () => void }) {
   const current = usePlatformArt(platform.id, slot);
-  const android = usePlatform((p) => !!p.android);
   const row = usePlatformArtRow(platform.id, slot);
   const refresh = usePlatformArtStore((s) => s.refresh);
   const linked = usePlatformArtStore((s) => s.links.some((l) => l.platformId === platform.id && (l.status === "matched" || l.status === "manual")));
@@ -72,7 +70,7 @@ export function ArtworkPicker({ platform, slot, onClose }: { platform: Platform;
 
   const wide = slot === "platform_hero" || slot === "platform_border";
   const origin =
-    row?.choice === "user" ? "Fichier importé" : row?.choice === "manual" ? "Choisie dans iiDB" : row ? "Recommandée par iiDB" : "Habillage iBox";
+    row?.choice === "user" ? "Fichier importé" : row?.choice === "manual" ? "Choisie dans la galerie" : row ? "Recommandée" : "Habillage iBox";
 
   return (
     <Modal title={`${SLOT_LABEL[slot]} — ${platform.shortName}`} subtitle={origin} onClose={onClose} width="64rem">
@@ -101,15 +99,15 @@ export function ArtworkPicker({ platform, slot, onClose }: { platform: Platform;
 
       {!linked && (
         <p className="mt-4 rounded-lg bg-cream-deep px-4 py-3 text-[0.88rem] font-semibold text-ink-soft">
-          Cette console n'est pas encore associée à iiDB : synchronisez, ou associez-la dans la liste des consoles.
+          Pas encore d'images pour cette console : synchronisez, ou associez-la dans la liste des consoles.
         </p>
       )}
       {error && <p className="mt-3 text-[0.85rem] font-bold text-peach-deep">{error}</p>}
 
       {linked && (
         <>
-          <div className="mt-5 mb-2 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">
-            Galerie iiDB {total > 0 && `· ${total} image${total > 1 ? "s" : ""}`}
+          <div className="mt-5 mb-2 text-[0.75rem] font-extrabold text-ink-soft">
+            Galerie {total > 0 && `· ${total} image${total > 1 ? "s" : ""}`}
           </div>
           <div className={`grid gap-3 ${wide ? "grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]"}`}>
             {items.map((a) => {
@@ -132,7 +130,7 @@ export function ArtworkPicker({ platform, slot, onClose }: { platform: Platform;
               );
             })}
             {!loading && items.length === 0 && !error && (
-              <p className="col-span-full text-[0.88rem] font-semibold text-ink-soft">Aucune image de ce type dans iiDB pour cette console.</p>
+              <p className="col-span-full text-[0.88rem] font-semibold text-ink-soft">Aucune image de ce type pour cette console.</p>
             )}
           </div>
           <div className="mt-4 flex justify-center">
@@ -145,11 +143,6 @@ export function ArtworkPicker({ platform, slot, onClose }: { platform: Platform;
           </div>
         </>
       )}
-      <p className="mt-4 text-[0.72rem] font-semibold text-ink-faint">
-        {android
-          ? "Images de la communauté iiDB (iisu.network), propriété de leurs auteurs et ayants droit ; téléchargées sur cet appareil uniquement."
-          : "Images de la communauté iiDB (iisu.network), propriété de leurs auteurs et ayants droit ; téléchargées sur cet ordinateur uniquement."}
-      </p>
     </Modal>
   );
 }

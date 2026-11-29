@@ -66,7 +66,7 @@ export function ProfileGate() {
 
   return createPortal(
     <motion.div
-      className="ibox-gate fixed inset-0 z-40 flex flex-col items-center justify-center bg-[color-mix(in_oklab,var(--ibox-cream)_72%,transparent)] backdrop-blur-xl"
+      className="ibox-gate fixed inset-0 z-40 flex flex-col items-center justify-center bg-cream"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: TWEEN.exit }}
@@ -90,8 +90,8 @@ export function ProfileGate() {
               onClick={() => pick(p.id)}
               className="ibox-focusable group flex w-40 flex-col items-center gap-3 rounded-[2rem] p-3 [--ring-radius:2rem]"
             >
-              <span className="rounded-full p-1.5 shadow-md transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105" style={{ background: p.accent ?? "var(--accent)" }}>
-                <Avatar size={120} choice={p.avatar} name={p.name} className="ring-4 ring-white" />
+              <span className="rounded-full bg-white p-1.5 shadow-[inset_0_0_0_3px_var(--key-line),0_6px_0_var(--key-line)] transition-transform duration-200 ease-[var(--ease-spring)] group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
+                <Avatar size={120} choice={p.avatar} name={p.name} />
               </span>
               <span className="max-w-full truncate text-[1.1rem] font-bold text-ink">{p.name}</span>
             </button>
@@ -100,7 +100,7 @@ export function ProfileGate() {
                 data-focusable
                 aria-label={`Supprimer le profil ${p.name}`}
                 onClick={() => setRemoving(p)}
-                className="ibox-focusable absolute top-2 right-4 grid size-9 place-items-center rounded-full bg-peach-deep text-white shadow-md [--ring-radius:999px]"
+                className="ibox-focusable ibox-key absolute top-2 right-4 grid size-10 place-items-center text-ink"
               >
                 <Icon name="x" size={16} />
               </button>
@@ -113,7 +113,7 @@ export function ProfileGate() {
           <AnimatePresence mode="wait" initial={false}>
             {adding ? (
               <motion.form key="form" onSubmit={add} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex w-56 flex-col items-center gap-3 p-3">
-                <span className="grid size-[132px] place-items-center rounded-full bg-cream-deep text-[2.6rem] font-bold text-ink-soft">{name.trim().charAt(0).toUpperCase() || "?"}</span>
+                <span className="grid size-[132px] place-items-center rounded-full bg-white font-display text-[2.6rem] font-semibold text-ink shadow-[inset_0_0_0_3px_var(--key-line),0_6px_0_var(--key-line)]">{name.trim().charAt(0).toUpperCase() || "?"}</span>
                 <input
                   data-focusable
                   data-autofocus
@@ -123,7 +123,7 @@ export function ProfileGate() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nom du joueur"
                   aria-label="Nom du nouveau profil"
-                  className="ibox-focusable h-11 w-full rounded-full bg-white px-4 text-center font-bold text-ink shadow-xs [--ring-radius:999px]"
+                  className="ibox-focusable h-11 w-full rounded-full bg-white px-4 text-center font-bold text-ink shadow-[var(--shadow-slab-sm)] [--ring-radius:999px]"
                 />
                 <div className="flex gap-2">
                   <Button variant="primary" type="submit" disabled={!name.trim()}>
@@ -141,7 +141,7 @@ export function ProfileGate() {
                 onClick={() => setAdding(true)}
                 className="ibox-focusable group flex w-40 flex-col items-center gap-3 rounded-[2rem] p-3 [--ring-radius:2rem]"
               >
-                <span className="grid size-[132px] place-items-center rounded-full border-2 border-dashed border-ink/20 text-ink-soft transition-transform group-hover:scale-105">
+                <span className="grid size-[132px] place-items-center rounded-full border-[3px] border-dashed border-[var(--key-line-soft)] text-ink-soft transition-transform duration-200 ease-[var(--ease-spring)] group-hover:-translate-y-1 group-focus-visible:-translate-y-1">
                   <Icon name="plus" size={36} />
                 </span>
                 <span className="text-[1.1rem] font-bold text-ink-soft">Ajouter</span>
@@ -152,8 +152,8 @@ export function ProfileGate() {
       </div>
 
       {/* compte en ligne */}
-      <div className="mt-12 flex items-center gap-3 rounded-full bg-white/70 py-2 pr-2 pl-5 shadow-xs">
-        <span className={`size-2.5 rounded-full ${inet.status === "online" ? "bg-[#2BB673]" : "bg-ink/25"}`} />
+      <div className="mt-12 flex items-center gap-3 rounded-full bg-white py-2 pr-2 pl-5 shadow-[var(--shadow-slab-sm)]">
+        <span className={`size-2.5 rounded-full ${inet.status === "online" ? "bg-[var(--candy-mint)]" : "bg-ink/25"}`} />
         <span className="text-[0.92rem] font-bold text-ink">
           {inet.user ? `iNetbox · ${inet.user.displayName}` : "iNetbox · non connecté"}
         </span>

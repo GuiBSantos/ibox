@@ -66,7 +66,7 @@ export function IsoPendingButton() {
   if (waiting + ignored === 0) return null;
   return (
     <IconBarButton icon="disc" onClick={show} title="Fichiers .iso dont la console est à préciser" badge={waiting || undefined}
-      label={waiting > 0 ? `.iso à classer (${waiting})` : `.iso écartés (${ignored})`} tint="var(--tone-pink-ink)" />
+      label={waiting > 0 ? `.iso à classer (${waiting})` : `.iso écartés (${ignored})`} />
   );
 }
 

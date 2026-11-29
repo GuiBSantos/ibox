@@ -29,6 +29,7 @@ pub mod perf;
 pub mod power;
 pub mod scanner;
 pub mod shell;
+pub mod theme_pack;
 pub mod wallpaper;
 pub mod uninstall;
 pub mod inetbox;
@@ -343,6 +344,10 @@ pub fn run() {
             wallpaper::home_wallpaper_from_url,
             wallpaper::home_wallpaper_read,
             wallpaper::home_wallpaper_clear,
+            theme_pack::theme_pack_install,
+            theme_pack::theme_pack_list,
+            theme_pack::theme_pack_read,
+            theme_pack::theme_pack_remove,
             lib_cmd::library_backups,
             library::portable::portable_export,
             library::portable::portable_stage,

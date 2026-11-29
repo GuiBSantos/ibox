@@ -103,7 +103,7 @@ function PresetsTab({ current, choose }: { current: HomeBackground | null; choos
     <>
       {groups.map((g) => (
         <section key={g} className="mb-5">
-          <h3 className="mb-2 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{g}</h3>
+          <h3 className="mb-2 text-[0.75rem] font-extrabold text-ink-soft">{g}</h3>
           <div className={GRID}>
             {HOME_PRESETS.filter((p) => p.group === g).map((p) => (
               <Tile key={p.id} active={current?.type === "preset" && current.id === p.id} label={p.name} onClick={() => choose({ type: "preset", id: p.id })}>
@@ -163,7 +163,7 @@ function GamesTab({ current, choose }: { current: HomeBackground | null; choose:
       )}
       {platforms.length > 0 && !query && (
         <section className="mb-5">
-          <h3 className="mb-2 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Consoles</h3>
+          <h3 className="mb-2 text-[0.75rem] font-extrabold text-ink-soft">Consoles</h3>
           <div className={GRID}>
             {platforms.map((p) => (
               <Tile key={p.id} active={current?.type === "platform" && current.platformId === p.id} label={p.shortName} onClick={() => choose({ type: "platform", platformId: p.id })}>
@@ -174,7 +174,7 @@ function GamesTab({ current, choose }: { current: HomeBackground | null; choose:
         </section>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Illustrations de vos jeux · {heroes.length}</h3>
+        <h3 className="text-[0.75rem] font-extrabold text-ink-soft">Illustrations de vos jeux · {heroes.length}</h3>
         <input data-focusable aria-label="Rechercher un jeu" placeholder="Rechercher un jeu" value={query} onChange={(e) => { setQuery(e.target.value); setLimit(30); }}
           className="ibox-focusable w-64 rounded-full bg-cream-deep px-4 py-2 text-[0.9rem] font-semibold" />
       </div>

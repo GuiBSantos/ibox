@@ -96,7 +96,7 @@ function ReleaseList({ releases }: { releases: Release[] }) {
       {older.length > 0 && (
         <section className="rounded-2xl bg-cream-deep/40 p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.72rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Versions précédentes</p>
+            <p className="text-[0.72rem] font-extrabold text-ink-soft">Versions précédentes</p>
             <Button icon={all ? "back" : "plus"} onClick={() => setAll((v) => !v)}>{all ? "Réduire" : "Tout afficher"}</Button>
           </div>
           <div className="mt-2 flex flex-col gap-1">

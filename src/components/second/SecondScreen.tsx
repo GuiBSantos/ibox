@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { SPRING, stagger } from "@/motion/tokens";
+import { SPRING, TWEEN, stagger } from "@/motion/tokens";
 import { sound, type SoundCue } from "@/services/sound";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { applyAppTheme } from "@/theme/appThemes";
@@ -118,7 +118,7 @@ export function SecondScreen() {
             className="ibx2-body"
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0, y: -10, transition: TWEEN.exit }}
             transition={SPRING.smooth}
           >
             {view.kind === "card" && state.game && <GameCardView game={state.game} launching={state.phase === "launching"} />}

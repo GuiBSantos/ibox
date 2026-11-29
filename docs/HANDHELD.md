@@ -153,6 +153,13 @@ pendant 5 s), puis 120 boîtiers parcourus avec 155 jeux de synthèse. Profils :
 processeur ×4), « Deck » (1280×800, processeur ×4, `?platform=deck` avant, `?device=deck` après),
 « Legion Go » (1280×800 à ×2, processeur ×2 ; non reconnue avant, `?device=legion-go` après).
 
+**Nouveau design** (`scripts/bench-design.mjs`, même méthode et même build) : accueil immobile, bascules
+Accueil / Consoles, marques et molette de l'onglet Consoles, personnalisation immobile, étagère et
+grille (arrivée, défilement, ouverture d'une fiche, retour), catégories des Réglages, allers-retours
+entre écrans. `--profile <scénario>` donne les fonctions les plus coûteuses (build `--minify false`),
+`--css "<règles>"` retire un élément pour mesurer ce qu'il coûte. Bruit d'une passe à l'autre :
+±20 % ; comparer deux builds en passes alternées, jamais une seule passe.
+
 Limites : Chromium sur la carte graphique du PC (RTX 5080), pas WebKitGTK sur la puce du Deck ;
 le GPU ne se bride pas par le protocole. Le rendu logiciel (SwiftShader, processeur ×4) a été
 essayé : 1,6 image par seconde dans l'étagère, avant comme après, il ne représente rien.

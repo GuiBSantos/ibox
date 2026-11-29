@@ -391,6 +391,11 @@ class SoundManager {
     this.files.set(cue, await ctx.decodeAudioData(await res.arrayBuffer()));
   }
 
+  /** Rend leur voix synthétisée à toutes les cues remplacées par un fichier (pack de thème retiré). */
+  clearSoundFiles(): void {
+    this.files.clear();
+  }
+
   play(cue: SoundCue): void {
     const now = performance.now();
     // un son a été demandé pour ce geste, même s'il reste muet : pas de son par défaut en plus

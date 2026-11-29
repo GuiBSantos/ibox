@@ -5,7 +5,7 @@ import { STATUS_TONE } from "./status";
 const TONES = {
   good: "bg-mint-soft text-mint-deep",
   warn: "bg-peach-soft text-peach-deep",
-  info: "bg-white/70 text-ink-soft ring-1 ring-ink/8",
+  info: "bg-white text-ink-soft",
   busy: "bg-sky-soft text-sky-deep",
   bad: "bg-peach-soft text-peach-deep",
 } as const;

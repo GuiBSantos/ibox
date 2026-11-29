@@ -109,13 +109,13 @@ export function AddAndroidAppsModal({ onClose }: { onClose: () => void }) {
           {apps === null && !error && <p className="py-6 text-center text-[0.9rem] font-semibold text-ink-soft">Lecture des applications installées…</p>}
           {games.length > 0 && (
             <>
-              <h3 className="mt-1 mb-2 text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Jeux</h3>
+              <h3 className="mt-1 mb-2 text-[0.72rem] font-extrabold text-ink-soft">Jeux</h3>
               <div className="flex flex-col gap-1.5">{games.map(row)}</div>
             </>
           )}
           {others.length > 0 && (
             <>
-              <h3 className="mt-4 mb-2 text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Autres applications</h3>
+              <h3 className="mt-4 mb-2 text-[0.72rem] font-extrabold text-ink-soft">Autres applications</h3>
               <div className="flex flex-col gap-1.5">{others.map(row)}</div>
             </>
           )}

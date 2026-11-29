@@ -74,13 +74,13 @@ export function SetupWizard() {
 
   return createPortal(
     <motion.div
-      className="ibox-wizard fixed inset-0 z-40 grid place-items-center bg-[color-mix(in_oklab,var(--ibox-cream)_78%,transparent)] p-8 backdrop-blur-xl"
+      className="ibox-wizard fixed inset-0 z-40 grid place-items-center bg-cream p-8"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-nav-root
     >
-      <div className="flex h-[min(46rem,92vh)] w-[min(60rem,94vw)] flex-col overflow-hidden rounded-[2rem] bg-[var(--ibox-white,#fff)] shadow-[0_30px_80px_-30px_rgba(20,28,48,0.45)]">
+      <div className="flex h-[min(46rem,92vh)] w-[min(60rem,94vw)] flex-col overflow-hidden rounded-[2rem] bg-white shadow-[var(--shadow-slab)]">
         {/* progression */}
         <div className="flex items-center gap-2 px-8 pt-7" aria-label={`Étape ${i + 1} sur ${STEPS.length}`}>
           {STEPS.map((s, n) => (
@@ -88,7 +88,7 @@ export function SetupWizard() {
               <div className="h-1.5 overflow-hidden rounded-full bg-ink/8">
                 <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: n <= i ? "100%" : "0%" }} />
               </div>
-              <span className={`truncate text-[0.7rem] font-extrabold tracking-[0.08em] uppercase ${n === i ? "text-ink" : "text-ink-faint"}`}>{s.label}</span>
+              <span className={`truncate text-[0.7rem] font-extrabold ${n === i ? "text-ink" : "text-ink-faint"}`}>{s.label}</span>
             </div>
           ))}
         </div>
@@ -152,9 +152,7 @@ export function SetupWizard() {
 function Step({ icon, title, lead, children }: { icon: IconName; title: string; lead: string; children?: ReactNode }) {
   return (
     <div>
-      <span className="grid size-12 place-items-center rounded-2xl bg-[var(--accent-soft)] text-accent-text">
-        <Icon name={icon} size={24} />
-      </span>
+      <Icon name={icon} size={36} className="text-ink" />
       <h2 className="mt-4 font-display text-[1.9rem] leading-tight font-semibold text-ink">{title}</h2>
       <p className="mt-2 max-w-[40rem] text-[1rem] font-semibold text-ink-soft">{lead}</p>
       {children && <div className="mt-6">{children}</div>}
@@ -172,7 +170,7 @@ function LanguagePicker() {
     window.setTimeout(() => window.location.reload(), 150);
   };
   return (
-    <div data-no-i18n role="radiogroup" aria-label="Langue · Language" className="flex gap-2 rounded-full bg-cream-deep/70 p-1" data-nav-group="setup-language">
+    <div data-no-i18n role="radiogroup" aria-label="Langue · Language" className="flex gap-1 rounded-full bg-cream-deep p-1" data-nav-group="setup-language">
       {offeredLanguages(lang).map(({ code: v, name: label }) => (
         <button
           key={v}
@@ -180,7 +178,7 @@ function LanguagePicker() {
           role="radio"
           aria-checked={lang === v}
           onClick={() => choose(v)}
-          className={`ibox-focusable rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors [--ring-radius:999px] ${lang === v ? "bg-[var(--accent)] text-white shadow-sm" : "text-ink-soft hover:text-ink"}`}
+          className={`ibox-focusable rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors [--ring-radius:999px] ${lang === v ? "bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_2.5px_var(--key-line)]" : "text-ink-soft hover:text-ink"}`}
         >
           {label}
         </button>
@@ -217,8 +215,8 @@ function Welcome() {
             ["front", "Les jaquettes", "récupérées automatiquement"],
           ] as [IconName, string, string][]
         ).map(([icon, a, b]) => (
-          <div key={a} className="rounded-2xl bg-cream-deep/70 p-4">
-            <Icon name={icon} className="text-accent-text" />
+          <div key={a} className="flex flex-col items-center px-2 text-center">
+            <Icon name={icon} size={30} className="text-ink" />
             <p className="mt-2 font-bold text-ink">{a}</p>
             <p className="text-[0.85rem] font-semibold text-ink-soft">{b}</p>
           </div>
@@ -233,10 +231,10 @@ function ProfileStep() {
   const [editing, setEditing] = useState(false);
   return (
     <Step icon="user" title="Votre profil" lead="Votre nom et votre avatar apparaissent sur l'accueil et, si vous utilisez iNetbox, chez vos amis.">
-      <div className="flex items-center gap-6 rounded-2xl bg-cream-deep/60 p-5">
+      <div className="flex items-center gap-6">
         <Avatar size={96} choice={s.profileAvatar} name={s.profileName} />
         <div className="min-w-0 flex-1">
-          <label className="text-[0.75rem] font-extrabold tracking-[0.1em] text-ink-soft uppercase" htmlFor="setup-name">
+          <label className="text-[0.75rem] font-extrabold text-ink-soft" htmlFor="setup-name">
             Nom du joueur
           </label>
           <input
@@ -245,7 +243,7 @@ function ProfileStep() {
             value={s.profileName}
             maxLength={24}
             onChange={(e) => s.set("profileName", e.target.value)}
-            className="ibox-focusable mt-1 h-12 w-full rounded-full bg-white px-5 text-[1.1rem] font-bold text-ink shadow-xs [--ring-radius:999px]"
+            className="ibox-focusable mt-1 h-12 w-full rounded-full bg-cream-deep px-5 text-[1.1rem] font-bold text-ink [--ring-radius:999px]"
           />
           <div className="mt-3">
             <Button icon="sparkle" onClick={() => setEditing(true)}>
@@ -279,16 +277,16 @@ function KeyCard({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   return (
-    <div className="rounded-2xl bg-cream-deep/60 p-5">
+    <div className="py-5 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[1.1rem] font-bold text-ink">{title}</p>
-        <span className="rounded-full bg-white/80 px-3 py-1 text-[0.72rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">Facultatif</span>
+        <p className="font-display text-[1.15rem] font-semibold text-ink">{title}</p>
+        <span className="rounded-full bg-cream-deep px-3 py-1 text-[0.72rem] font-extrabold text-ink-soft">Facultatif</span>
       </div>
       <p className="mt-1 text-[0.9rem] font-semibold text-ink-soft">{what}</p>
       <ol className="mt-3 flex flex-col gap-1.5">
         {steps.map((t, n) => (
           <li key={n} className="flex gap-3 text-[0.9rem] font-semibold text-ink">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-[0.75rem] font-extrabold text-white">{n + 1}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-cream-deep text-[0.75rem] font-extrabold text-ink">{n + 1}</span>
             <span>{t}</span>
           </li>
         ))}
@@ -306,7 +304,7 @@ function KeyCard({
           onChange={(e) => setKey(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="ibox-focusable h-11 min-w-[14rem] flex-1 rounded-full bg-white px-4 font-mono text-[0.85rem] text-ink [--ring-radius:999px]"
+          className="ibox-focusable h-11 min-w-[14rem] flex-1 rounded-full bg-cream-deep px-4 font-mono text-[0.85rem] text-ink [--ring-radius:999px]"
         />
         <Button
           variant="primary"
@@ -331,7 +329,7 @@ function KeyCard({
           Enregistrer
         </Button>
       </div>
-      {msg && <p className={`mt-2 text-[0.85rem] font-bold ${msg.ok ? "text-[#1F8A57]" : "text-peach-deep"}`}>{msg.text}</p>}
+      {msg && <p className={`mt-2 text-[0.85rem] font-bold ${msg.ok ? "text-[var(--ibox-mint-deep)]" : "text-peach-deep"}`}>{msg.text}</p>}
     </div>
   );
 }
@@ -350,7 +348,7 @@ function PcStep() {
           : "Les jeux installés de Steam, Epic, GOG, EA, Ubisoft, Xbox et Riot sont trouvés tout seuls. Des clés gratuites ajoutent plus — elles restent dans le coffre de Windows, jamais en clair."
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col divide-y-2 divide-[var(--ibox-cream)]">
         <KeyCard
           title="Clé API Web Steam"
           what="Ajoute aussi vos jeux Steam possédés mais non installés (et ceux de la Famille Steam)."
@@ -413,13 +411,13 @@ function Switch({ checked, onChange, label, note }: { checked: boolean; onChange
         sound.play(checked ? "off" : "on");
         onChange(!checked);
       }}
-      className="ibox-focusable flex w-full items-center gap-4 rounded-2xl bg-cream-deep/60 p-4 text-left [--ring-radius:1rem]"
+      className="ibox-focusable flex w-full items-center gap-4 rounded-2xl px-2 py-3.5 text-left [--ring-radius:1rem]"
     >
       <div className="min-w-0 flex-1">
         <p className="font-bold text-ink">{label}</p>
         <p className="text-[0.88rem] font-semibold text-ink-soft">{note}</p>
       </div>
-      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-[var(--accent)]" : "bg-ink/15"}`}>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-[var(--brand)]" : "bg-ink/15"}`}>
         <motion.span className="absolute top-1 size-5 rounded-full bg-white shadow" animate={{ left: checked ? 26 : 4 }} transition={SPRING.snappy} />
       </span>
     </button>
@@ -449,7 +447,7 @@ function BackgroundStep() {
   const s = useSettings();
   return (
     <Step icon="power" title="iBox et Windows" lead="Comme un lanceur de jeux : iBox s'efface pendant que vous jouez et reste disponible dans la zone de notification.">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col divide-y-2 divide-[var(--ibox-cream)]">
         <Switch checked={s.hideOnLaunch} onChange={(v) => s.set("hideOnLaunch", v)} label="S'effacer pendant le jeu" note="La fenêtre se masque au lancement d'un jeu et revient quand vous le quittez." />
         <Switch checked={s.keepInTray} onChange={(v) => s.set("keepInTray", v)} label="Rester en arrière-plan" note="Fermer la fenêtre garde iBox près de l'horloge. Clic droit sur l'icône : Jeux, Social, Quitter." />
         <AutostartSwitch />
@@ -464,7 +462,7 @@ function Done() {
   return (
     <div className="flex flex-col items-center pt-8 text-center">
       <motion.span
-        className="grid size-24 place-items-center rounded-full bg-[var(--accent)] text-white"
+        className="grid size-24 place-items-center rounded-full bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_3px_var(--key-line),0_6px_0_var(--key-line)]"
         initial={{ scale: 0.6 }}
         animate={{ scale: 1 }}
         transition={SPRING.pop}

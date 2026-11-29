@@ -1,0 +1,11 @@
+/* Pack de thème local (`services/themePack.ts`) : curseur du pack, si le pack en fournit un. */
+html[data-pack-cursor],
+html[data-pack-cursor] * {
+  cursor: var(--pack-cursor) !important;
+}
+html[data-pack-cursor] :is(input, textarea, [contenteditable="true"]) {
+  cursor: text !important;
+}
+html[data-pack-cursor] :is(.cursor-grab, .cursor-grabbing, .cursor-grabbing *) {
+  cursor: var(--pack-cursor-grab) !important;
+}

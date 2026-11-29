@@ -185,7 +185,7 @@ export function PlatformsScreen() {
                 }}
                 aria-pressed={on}
                 className={`ibox-focusable rounded-full px-3 py-1 text-[0.82rem] font-bold transition-colors [--ring-radius:999px] ${
-                  on ? "bg-ink text-cream" : "text-ink-soft hover:bg-white/60"
+                  on ? "bg-ink text-cream" : "text-ink-soft hover:bg-white"
                 } ${i === MAKERS.length + 1 || i === MAKERS.length + 4 ? "ml-3" : ""}`}
               >
                 {c.label}
@@ -193,7 +193,7 @@ export function PlatformsScreen() {
             );
           })}
         </div>
-        <label className="ibox-pf-search ibox-focusable-within flex h-9 w-[15rem] shrink-0 items-center gap-2 rounded-full bg-white/70 px-3 text-ink-soft ring-1 ring-ink/8 focus-within:ring-2 focus-within:ring-accent">
+        <label className="ibox-pf-search ibox-focusable-within flex h-9 w-[15rem] shrink-0 items-center gap-2 rounded-full bg-white px-3 text-ink-soft shadow-[var(--shadow-slab-sm)] focus-within:ring-2 focus-within:ring-accent">
           <Icon name="search" size="1em" />
           <input
             data-focusable
@@ -233,7 +233,7 @@ export function PlatformsScreen() {
                   transition={{ duration: 0.22, ease: "easeOut" }}
                   className="mt-3 flex flex-col items-center text-center"
                 >
-                  <div className="text-[0.8rem] font-bold tracking-[0.14em] text-ink-soft uppercase">
+                  <div className="text-[0.8rem] font-bold text-ink-soft">
                     {active.manufacturer} · <span data-no-i18n>{active.year}</span>
                     {GENERATION(active.generation) && <> · {lang !== "fr" ? `Gen ${active.generation}` : GENERATION(active.generation)}</>}
                   </div>
@@ -289,7 +289,7 @@ export function PlatformsScreen() {
                   onClick={() => open(c)}
                   aria-label={`${c.name}, ${c.year}`}
                   className={`ibox-focusable group mt-4 flex w-[7.2rem] flex-col items-center rounded-xl px-2 pt-2 pb-1.5 transition-[background,transform] duration-300 ease-[var(--ease-out-soft)] [--ring-radius:var(--radius-lg)] ${
-                    on ? "-translate-y-1 bg-white/80 shadow-sm" : "hover:bg-white/50"
+                    on ? "-translate-y-1 bg-white shadow-[var(--shadow-slab-sm)]" : "hover:bg-white/60"
                   }`}
                 >
                   <img

@@ -7,6 +7,7 @@ import { useSettings } from "@/services/settings";
 import { PadGlyph, type PadKey } from "./PadGlyph";
 import { useCapability } from "@/services/capabilities";
 import { useCommands } from "@/input/commands";
+import { useConsoleMode } from "@/services/interactionMode";
 
 /** Touche clavier (telle qu'écrite dans les indications) → bouton de la manette. */
 const PAD_OF: Record<string, PadKey> = {
@@ -56,7 +57,11 @@ export function padKeysOf(keys: string[]): PadKey[] {
  */
 export function HintBar() {
   const raw = useShell((s) => s.hints);
-  const { active, family } = useGamepad();
+  const { active: used, connected, family } = useGamepad();
+  // mode Console : la manette branchée (celle du Deck, de l'Ally…) donne les boutons, même après
+  // un geste de souris ou de pavé tactile ; en mode Bureau, seulement quand elle sert
+  const consoleMode = useConsoleMode();
+  const active = used || (consoleMode && connected);
   const side = useSettings((s) => s.gamepadConfirm);
   const keyboard = useCapability("keyboard");
   const searching = useCommands((c) => c.search);

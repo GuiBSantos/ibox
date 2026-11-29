@@ -1,0 +1,349 @@
+/* Accueil en chaînes (`ChannelHome.tsx`, thème complet `home: "channels"`). Couleurs : variables du thème. */
+
+.ibox-channel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-tile);
+  background: var(--ibox-white);
+  box-shadow:
+    inset 0 0 0 calc(var(--key-stroke) + 1.5px) var(--key-line),
+    inset 0 -10px 18px color-mix(in srgb, var(--ibox-ink) 4%, transparent),
+    0 1px 0 color-mix(in srgb, #ffffff 70%, transparent);
+}
+/* le contenu remplit le cadre et en garde les coins ; le trait du cadre reste par-dessus */
+.ibox-channel > *:not([data-nav-group^="tools-"]) {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-tile);
+}
+.ibox-channel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--key-stroke) + 1.5px) var(--key-line);
+}
+/* chaîne vide : un verre blanc, rien à choisir */
+.ibox-channel-empty {
+  background: linear-gradient(to bottom, var(--ibox-white) 0%, var(--ibox-white) 45%, var(--ibox-cream-deep) 100%);
+}
+.ibox-channel-face {
+  background: var(--ibox-white);
+  border-radius: var(--radius-tile);
+}
+/* reflet du haut, comme un verre posé sur la chaîne */
+.ibox-channel-gloss {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ibox-white) 70%, transparent), transparent 46%);
+}
+.ibox-channel-title {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 0 0.8rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.95rem, 1.15vw + 0.2rem, 1.45rem);
+  line-height: 1.1;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 var(--ibox-white), 0 0 10px var(--ibox-white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* sur la vitrine (fond sombre la nuit) : titre en pastille */
+.ibox-channel-face:has(.ibox-ambient-shelf) .ibox-channel-title {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 0.2rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ibox-white) 88%, transparent);
+  text-shadow: none;
+}
+.ibox-channel-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.9rem, 0.9vw + 0.3rem, 1.25rem);
+  line-height: 1.15;
+  color: var(--accent-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ibox-channel-faint {
+  color: var(--ibox-ink-faint);
+}
+
+/* flèches de page : une demi-pastille blanche au bord, flèche cyan */
+.ibox-channel-arrow {
+  width: 3.1rem;
+  height: 5.4rem;
+  border-radius: 999px;
+  background: var(--ibox-white);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 calc(var(--key-stroke) + 1px) var(--key-line), 0 2px 8px color-mix(in srgb, var(--ibox-ink) 10%, transparent);
+}
+
+/* ——— socle ——— */
+.ibox-dock {
+  height: clamp(7.2rem, 19vh, 10.5rem);
+}
+.ibox-dock-fill {
+  fill: var(--ibox-cream-deep);
+}
+.ibox-dock-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3px;
+}
+.ibox-dock-clock {
+  font-family: var(--font-clock);
+  font-weight: 300;
+  font-size: clamp(2.4rem, 5.6vh, 3.8rem);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--ibox-ink-soft);
+}
+.ibox-dock-colon {
+  margin: 0 0.04em;
+}
+.ibox-dock-ampm {
+  margin-left: 0.3em;
+  font-size: 0.38em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ibox-dock-date {
+  margin-top: clamp(1.1rem, 3.2vh, 2rem);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 2.6vh, 1.7rem);
+  color: var(--ibox-ink-soft);
+  text-transform: capitalize;
+}
+.ibox-dock-button {
+  width: 3.2rem;
+  height: 3.2rem;
+  color: var(--ibox-ink-soft);
+  background: radial-gradient(circle at 50% 30%, var(--ibox-white) 0%, var(--ibox-white) 55%, var(--ibox-cream-deep) 100%);
+  box-shadow: inset 0 0 0 calc(var(--key-stroke) + 0.5px) var(--key-line), 0 2px 6px color-mix(in srgb, var(--ibox-ink) 10%, transparent);
+}
+.ibox-dock-button-big {
+  width: clamp(4.4rem, 11vh, 5.8rem);
+  height: clamp(4.4rem, 11vh, 5.8rem);
+  box-shadow:
+    inset 0 0 0 calc(var(--key-stroke) + 0.5px) var(--key-line),
+    0 0 0 4px var(--ibox-cream-deep),
+    0 0 0 6.5px var(--brand),
+    0 3px 10px color-mix(in srgb, var(--ibox-ink) 12%, transparent);
+}
+.ibox-dock-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 2.6vh, 1.5rem);
+  color: var(--ibox-ink-faint);
+}
+
+/* l'heure vit dans le socle : la barre du haut n'affiche plus la sienne */
+html[data-home="channels"] .ibox-topbar-clock {
+  display: none;
+}
+
+/* ——— pack de thème local ——— */
+.ibox-channels[data-pack-background] {
+  background-repeat: repeat;
+  background-size: 8rem;
+}
+/* chaîne vide animée : les images du pack se succèdent comme une neige d'écran, sous un voile de verre blanc */
+.ibox-channel-static {
+  --static-veil: linear-gradient(to bottom, color-mix(in srgb, var(--ibox-white) 92%, transparent) 0%, color-mix(in srgb, var(--ibox-white) 84%, transparent) 50%, color-mix(in srgb, var(--ibox-cream-deep) 80%, transparent) 100%);
+  background-size: cover;
+  background-position: center;
+  background-image: var(--static-veil), var(--empty-0);
+  animation: ibox-channel-static 0.44s steps(1) infinite;
+}
+@keyframes ibox-channel-static {
+  0% { background-image: var(--static-veil), var(--empty-0); }
+  25% { background-image: var(--static-veil), var(--empty-1, var(--empty-0)); }
+  50% { background-image: var(--static-veil), var(--empty-2, var(--empty-0)); }
+  75% { background-image: var(--static-veil), var(--empty-3, var(--empty-0)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-channel-static { animation: none; }
+}
+html[data-perf="lite"] .ibox-channel-static {
+  animation: none;
+}
+.ibox-pack-mask {
+  display: inline-block;
+  background-color: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+.ibox-dock-clock-art {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.06em;
+  height: 1em;
+}
+.ibox-clock-digit {
+  width: 0.62em;
+  height: 1em;
+}
+.ibox-clock-colon {
+  width: 0.36em;
+  height: 0.9em;
+  margin: 0 0.04em;
+}
+.ibox-clock-ampm {
+  width: 0.62em;
+  height: 0.42em;
+  margin-left: 0.2em;
+}
+/* touche ronde du pack : l'image fait la touche ; l'anneau cyan des grandes touches reste */
+.ibox-dock-button-art {
+  background-size: 104%;
+  background-position: center;
+}
+.ibox-dock-mail {
+  width: 46%;
+  height: 34%;
+  color: var(--ibox-ink-faint);
+}
+
+/* ——— personnalisation ——— */
+.ibox-channel-page {
+  padding-left: 0.4rem;
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--ibox-ink-soft);
+}
+.ibox-channel-add {
+  color: var(--ibox-ink-faint);
+  background: color-mix(in srgb, var(--ibox-white) 55%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ibox-ink) 14%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--ibox-ink) 18%, transparent);
+}
+.ibox-channel-add:hover {
+  color: var(--brand);
+}
+.ibox-dock-button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--accent-key);
+}
+
+/* ——— survol et sélection : la chaîne grossit un peu, un halo cyan l'entoure ——— */
+.ibox-channel {
+  transition: transform 280ms var(--ease-spring);
+}
+.ibox-channel::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: calc(var(--radius-tile) + 7px);
+  box-shadow: 0 0 0 4px var(--brand), 0 0 16px 2px var(--accent-glow);
+  opacity: 0;
+  transition: opacity 160ms var(--ease-out-soft);
+}
+@media (hover: hover) {
+  html[data-input="pointer"] .ibox-channel:has(.ibox-channel-face:hover) {
+    transform: scale(1.035);
+    z-index: 2;
+  }
+  html[data-input="pointer"] .ibox-channel:has(.ibox-channel-face:hover)::before {
+    opacity: 1;
+  }
+}
+html[data-input="keyboard"] .ibox-channel:has(.ibox-channel-face:focus) {
+  transform: scale(1.035);
+  z-index: 2;
+}
+html[data-input="keyboard"] .ibox-channel:has(.ibox-channel-face:focus)::before {
+  opacity: 1;
+}
+/* le halo remplace l'anneau de focus habituel sur les chaînes */
+html[data-input="keyboard"] .ibox-channel .ibox-channel-face:focus {
+  outline-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-channel { transition: none; }
+}
+
+/* ——— forme exacte des chaînes (pack) : pochoir de la forme, liseré du pack ——— */
+.ibox-channels[data-pack-shape] .ibox-channel > *:not([data-nav-group^="tools-"]) {
+  border-radius: 0;
+  mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+  -webkit-mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+}
+.ibox-channels[data-pack-shape] .ibox-channel {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.ibox-channels[data-pack-shape] .ibox-channel-static {
+  mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+  -webkit-mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+}
+.ibox-channels[data-pack-shape] .ibox-channel-empty:not(.ibox-channel-static) {
+  mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+  -webkit-mask: var(--pack-channel-shape) center / 100% 100% no-repeat;
+  background: linear-gradient(to bottom, var(--ibox-white) 0%, var(--ibox-white) 45%, var(--ibox-cream-deep) 100%);
+}
+.ibox-channels[data-pack-shape] .ibox-channel::after {
+  box-shadow: none;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ibox-ink) 32%, var(--ibox-cream-deep));
+  mask: var(--pack-channel-border) center / 100% 100% no-repeat;
+  -webkit-mask: var(--pack-channel-border) center / 100% 100% no-repeat;
+}
+.ibox-channels[data-pack-shape] .ibox-channel::before {
+  border-radius: 0;
+  box-shadow: none;
+  inset: -5px;
+  background: var(--brand);
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+  mask: var(--pack-channel-border) center / 100% 100% no-repeat;
+  -webkit-mask: var(--pack-channel-border) center / 100% 100% no-repeat;
+}
+
+/* ——— ouverture d'une chaîne ——— */
+.ibox-channel-zoom {
+  background: linear-gradient(to bottom, var(--ibox-white), var(--ibox-cream));
+  box-shadow: 0 0 0 4px var(--brand);
+}
+
+/* ——— disque d'un jeu Wii ou GameCube, qui tourne derrière la jaquette ——— */
+.ibox-channel-disc {
+  position: absolute;
+  top: 50%;
+  left: 38%;
+  height: 92%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  animation: ibox-channel-disc 6s linear infinite;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+}
+@keyframes ibox-channel-disc {
+  to { rotate: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-channel-disc { animation: none; }
+}
+html[data-perf="lite"] .ibox-channel-disc {
+  animation: none;
+}

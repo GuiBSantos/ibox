@@ -41,7 +41,7 @@ export function EmulatorPanel({ info, requirements, onRequirementsChange }: { in
       {rec ? (
         <PackageCard pkg={rec} info={info} recommended current={current} />
       ) : (
-        <div className="rounded-xl bg-white/70 p-5 ring-1 ring-ink/6">
+        <div className="rounded-xl bg-white p-5 shadow-[var(--shadow-slab)]">
           <p className="text-[0.95rem] leading-relaxed font-semibold text-ink-soft">
             iBox n'installe pas d'émulateur pour cette console. Ajoutez celui que vous utilisez déjà : iBox le reconnaîtra et l'associera.
           </p>
@@ -98,8 +98,8 @@ function Monogram({ name, tone }: { name: string; tone: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-14 shrink-0 place-items-center rounded-2xl font-display text-[1.25rem] font-semibold text-white shadow-sm"
-      style={{ background: compat(`linear-gradient(145deg, color-mix(in oklab, ${tone} 85%, white), color-mix(in oklab, ${tone} 80%, #101522))`) }}
+      className="grid size-14 shrink-0 place-items-center rounded-full font-display text-[1.25rem] font-semibold text-white"
+      style={{ background: compat(`color-mix(in oklab, ${tone} 82%, #101522)`) }}
     >
       {letters}
     </span>
@@ -154,7 +154,7 @@ function PackageCard({ pkg, info, recommended, current, alternative }: { pkg: Em
   const done = progress?.stage === "done";
 
   return (
-    <div className={`relative overflow-hidden rounded-xl bg-white/75 p-5 ring-1 shadow-xs ${usedHere ? "ring-2 ring-[var(--tone-green)]/60" : "ring-ink/6"}`}>
+    <div className={`relative overflow-hidden rounded-xl bg-white p-5 shadow-[var(--shadow-slab)] ${usedHere ? "ring-2 ring-[color-mix(in_srgb,var(--tone-green)_60%,transparent)]" : ""}`}>
       <div className="flex items-start gap-4">
         <Monogram name={pkg.name} tone={tone} />
         <div className="min-w-0 flex-1">
@@ -466,8 +466,8 @@ function Success({ name, onDismiss }: { name: string; onDismiss: () => void }) {
 function Requirements({ info, items, onChange }: { info: ConsoleInfo; items: Requirement[]; onChange: () => void }) {
   const [msg, setMsg] = useState<Record<string, { ok: boolean; text: string }>>({});
   return (
-    <div className="rounded-xl bg-white/60 p-4 ring-1 ring-ink/6">
-      <div className="mb-2 text-[0.8rem] font-bold tracking-[0.12em] text-ink-soft uppercase">Avant de jouer</div>
+    <div className="rounded-xl bg-white p-4 shadow-[var(--shadow-slab)]">
+      <div className="mb-2 text-[0.8rem] font-bold text-ink-soft">Avant de jouer</div>
       <ul className="flex flex-col divide-y divide-ink/6">
         {items.map((r) => {
           const t = REQUIREMENT_TEXT[r.id];

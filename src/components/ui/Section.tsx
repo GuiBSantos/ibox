@@ -119,7 +119,7 @@ export function EmptyState({ icon, title, body, children }: { icon: ReactNode; t
       transition={{ ...SPRING.smooth, opacity: TWEEN.base }}
       className="mx-auto flex max-w-[34rem] flex-col items-center py-16 text-center"
     >
-      <div className="mb-6 grid h-32 w-32 place-items-center rounded-[2.5rem] bg-white text-accent-text shadow-md">
+      <div className="mb-6 grid h-32 w-32 place-items-center rounded-[2.5rem] bg-white text-accent-text shadow-[var(--shadow-slab)]">
         {icon}
       </div>
       <h2 className="text-[1.6rem] font-semibold text-ink">{title}</h2>

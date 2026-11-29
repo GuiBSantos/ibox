@@ -100,7 +100,7 @@ function ProfileCollectionStats() {
             <Icon name={t.icon} size={20} />
           </span>
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{t.label}</p>
+            <p className="text-[0.68rem] font-extrabold text-ink-soft">{t.label}</p>
             <p className="truncate text-[1.15rem] font-bold text-ink">{t.value}</p>
           </div>
         </motion.div>

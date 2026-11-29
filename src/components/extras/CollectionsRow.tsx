@@ -1,16 +1,15 @@
 import { compat } from "@/theme/cssCompat";
 import { saved } from "@/services/saved";
-import { SPRING, TWEEN } from "@/motion/tokens";
+import { TWEEN } from "@/motion/tokens";
 import type React from "react";
-import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent, useRef } from "react";
+import { useEffect, useMemo, useState, type FormEvent, useRef } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import type { Game } from "@/domain/types";
 import { ShelfView } from "@/three/lazy";
-import { ShelfRow } from "@/components/ui/Section";
+
 import { MODAL_ACTIONS, Modal } from "@/components/ui/Modal";
 import { Button, Segmented } from "@/components/ui/Button";
-import { IconBar, IconBarButton } from "@/components/ui/IconBar";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CoverImage } from "@/components/game/CoverImage";
 import { useLibrary } from "@/services/library";
@@ -24,24 +23,28 @@ import { input } from "@/input/InputController";
 import { PLATFORMS } from "@/domain/platforms";
 import { sound } from "@/services/sound";
 import { POKEMON, SHOWDOWN, pokemonImages } from "@/content/decorations";
-import { anchorFor, layoutGrid, moveInGrid, occupiedCells, type GridItem } from "./collectionGrid";
 import { platformOnDevice } from "@/services/capabilities";
 
-/** Grille de l'accueil : cases carrées d'au moins 12,5 rem, étirées sur toute la largeur. */
-const CELL = { min: 12.5, gap: 1.5 };
+/**
+ * Collections sur l'accueil en cases : chaque collection (ou décoration) est une case
+ * (`CollectionTile`), et un seul hôte (`CollectionsHost`, monté par l'accueil) ouvre son étagère,
+ * son éditeur ou celui d'une décoration. On les ouvre de partout par événement.
+ */
+const OPEN = "ibox:open-collection";
+const EDIT = "ibox:edit-collection";
+const DECOR = "ibox:edit-decor";
+export const openCollection = (id: number) => window.dispatchEvent(new CustomEvent(OPEN, { detail: id }));
+/** `null` : nouvelle collection. */
+export const editCollection = (id: number | null) => window.dispatchEvent(new CustomEvent(EDIT, { detail: id }));
+/** `null` : nouvelle décoration (image, GIF, Pokémon). */
+export const editDecor = (id: number | null) => window.dispatchEvent(new CustomEvent(DECOR, { detail: id }));
 
-/** Accueil : les collections personnelles, chacune ouvre son étagère 3D. */
-export function CollectionsRow() {
-  const { list, load } = useCollections();
+/** Jeux d'une collection, dans son ordre (règle automatique ou liste, puis ordre choisi). */
+export function useCollectionGames(): (c: Collection) => Game[] {
   const games = useLibrary((s) => s.realGames);
-  const [open, setOpen] = useState<Collection | null>(null);
-  const [editing, setEditing] = useState<Collection | "new" | null>(null);
-  const [decorating, setDecorating] = useState<Collection | "new" | null>(null);
-  useEffect(() => void load().catch(() => undefined), [load]);
-  const byDb = useMemo(() => new Map(games.map((g) => [g.dbId, g])), [games]);
   const styles = useCollectionStyles((s) => s.styles);
-  const setSlots = useCollectionStyles((s) => s.setSlots);
-  const gamesOf = (c: Collection) => {
+  const byDb = useMemo(() => new Map(games.map((g) => [g.dbId, g])), [games]);
+  return (c: Collection) => {
     const rule = styles[c.id]?.rule;
     const items = rule ? games.filter((g) => matchesSmartRule(rule, g)) : c.gameIds.map((id) => byDb.get(id)).filter((g): g is Game => !!g);
     const order = styles[c.id]?.gameOrder;
@@ -49,13 +52,48 @@ export function CollectionsRow() {
     const positions = new Map(order.map((id, index) => [id, index]));
     return [...items].sort((a, b) => (positions.get(a.dbId!) ?? Infinity) - (positions.get(b.dbId!) ?? Infinity));
   };
+}
+
+/** Une case collection ou décoration de l'accueil ; `editing` : mode personnalisation (pas d'ouverture). */
+export function CollectionTile({ collectionId, editing }: { collectionId: number; editing?: boolean }) {
+  const collection = useCollections((s) => s.list.find((c) => c.id === collectionId));
+  const decor = useCollectionStyles((s) => !!s.styles[collectionId]?.decor);
+  const gamesOf = useCollectionGames();
+  if (!collection) return null;
+  return decor ? (
+    <DecorCard fill collection={collection} onEdit={editing ? undefined : () => editDecor(collection.id)} />
+  ) : (
+    <CollectionCard
+      fill
+      collection={collection}
+      items={gamesOf(collection)}
+      onOpen={editing ? undefined : () => { sound.play("select"); openCollection(collection.id); }}
+      onEdit={editing ? undefined : () => editCollection(collection.id)}
+    />
+  );
+}
+
+/** Étagère d'une collection ouverte, éditeurs de collection et de décoration. */
+export function CollectionsHost() {
+  const { list, load } = useCollections();
+  const [open, setOpen] = useState<Collection | null>(null);
+  const [editing, setEditing] = useState<Collection | "new" | null>(null);
+  const [decorating, setDecorating] = useState<Collection | "new" | null>(null);
+  const gamesOf = useCollectionGames();
+  useEffect(() => void load().catch(() => undefined), [load]);
   useEffect(() => {
-    const listener = (event: Event) => {
-      const collection = useCollections.getState().list.find((c) => c.id === (event as CustomEvent<number>).detail);
-      if (collection) setOpen(collection);
+    const find = (id: unknown) => useCollections.getState().list.find((c) => c.id === id);
+    const onOpen = (e: Event) => { const c = find((e as CustomEvent<number>).detail); if (c) setOpen(c); };
+    const onEdit = (e: Event) => { const id = (e as CustomEvent<number | null>).detail; setEditing(id === null ? "new" : find(id) ?? null); };
+    const onDecor = (e: Event) => { const id = (e as CustomEvent<number | null>).detail; setDecorating(id === null ? "new" : find(id) ?? null); };
+    window.addEventListener(OPEN, onOpen);
+    window.addEventListener(EDIT, onEdit);
+    window.addEventListener(DECOR, onDecor);
+    return () => {
+      window.removeEventListener(OPEN, onOpen);
+      window.removeEventListener(EDIT, onEdit);
+      window.removeEventListener(DECOR, onDecor);
     };
-    window.addEventListener("ibox:open-collection", listener);
-    return () => window.removeEventListener("ibox:open-collection", listener);
   }, []);
   // retour (B, Échap) d'une fiche ouverte depuis une collection : la collection se rouvre et
   // son étagère ramène le boîtier du jeu
@@ -70,318 +108,16 @@ export function CollectionsRow() {
     setReturnGameId(back.gameId);
     setOpen(collection);
   }, [active]);
-
-  // Grille libre : cases carrées sur toute la largeur ; une carte carrée (icône, décoration)
-  // prend 1 case, une carte large 2. Des cases peuvent rester vides.
-  const grid = useRef<HTMLDivElement>(null);
-  const [geom, setGeom] = useState({ cols: 6, cell: 200, gap: 24 });
-  const cols = geom.cols;
-  useEffect(() => {
-    const el = grid.current;
-    if (!el) return;
-    const measure = () => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const gap = CELL.gap * rem;
-      const n = Math.max(2, Math.floor((el.clientWidth + gap) / (CELL.min * rem + gap)));
-      setGeom({ cols: n, cell: (el.clientWidth - gap * (n - 1)) / n, gap });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const gridItems = useMemo<GridItem[]>(() => list.map((c) => ({
-    id: c.id,
-    span: styles[c.id]?.decor || styles[c.id]?.iconStamp ? 1 : 2,
-    slot: styles[c.id]?.slot,
-  })), [list, styles]);
-  const spanOf = (id: number) => gridItems.find((g) => g.id === id)?.span ?? 1;
-  const at = useMemo(() => layoutGrid(gridItems, cols), [gridItems, cols]);
-  const last = Math.max(-1, ...gridItems.map((g) => at.get(g.id)! + g.span - 1));
-
-  // Mode « Organiser » : on attrape une carte (clic maintenu), elle suit la souris et se
-  // pose dans la case visée, vide ou non (les deux cartes échangent alors leur place).
-  const reorder = useCollections((s) => s.reorder);
-  const [organizing, setOrganizing] = useState(false);
-  const [dragId, setDragId] = useState<number | null>(null);
-  const [target, setTarget] = useState<number | null>(null);
-  const rows = Math.floor(last / cols) + 1 + (organizing ? 1 : 0);
-  const cellAt = (x: number, y: number) => {
-    const el = grid.current;
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const step = geom.cell + geom.gap;
-    const col = Math.floor((x - r.left + geom.gap / 2) / step);
-    const row = Math.floor((y - r.top + geom.gap / 2) / step);
-    if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
-    return row * cols + col;
-  };
-  const place = (id: number, cell: number) => {
-    if (cell < 0) return false;
-    const next = moveInGrid(gridItems, cols, at, id, cell);
-    if (next === at) return false;
-    setSlots(Object.fromEntries(next));
-    sound.play("move");
-    // l'ordre enregistré suit la lecture de la grille (clavier, recherche…)
-    const ids = [...next].sort((a, b) => a[1] - b[1]).map(([k]) => k);
-    if (ids.join() !== list.map((c) => c.id).join()) void reorder(ids).catch(() => sound.play("error"));
-    return true;
-  };
-  const shown = [...list].sort((a, b) => at.get(a.id)! - at.get(b.id)!);
-  const used = occupiedCells(gridItems, at);
-  const empty = organizing ? Array.from({ length: rows * cols }, (_, s) => s).filter((s) => !used.has(s)) : [];
-  // cases que recouvrirait la carte attrapée
-  const aimed = new Set(target !== null && dragId !== null ? Array.from({ length: spanOf(dragId) }, (_, k) => anchorFor(target, spanOf(dragId), cols) + k) : []);
-  const reduced = useReducedMotion();
-  // pendant le rangement, Retour (Échap, B) valide comme le bouton Valider
-  const finish = () => { sound.play("back"); setOrganizing(false); };
-  useEffect(() => {
-    if (!organizing) return;
-    return input.onBack(() => { finish(); return true; });
-  }, [organizing]);
-
-  // les boutons de la section (Organiser, Décoration, Nouvelle collection) : en haut de la
-  // section, puis en barre flottante en bas de l'écran quand on descend dans les collections
-  const actions = (
-        <IconBar>
-          {list.length > 1 && (
-            <IconBarButton
-              icon={organizing ? "check" : "grid"}
-              label={organizing ? "Terminé" : "Organiser"}
-              title={organizing ? "Terminé" : "Organiser : maintenez le clic sur une carte et posez-la dans la case de votre choix"}
-              active={organizing}
-              cue={organizing ? "back" : "open"}
-              tint={organizing ? "var(--tone-green-ink)" : "var(--tone-purple-ink)"}
-              onClick={() => setOrganizing((v) => !v)}
-            />
-          )}
-          {!organizing && <IconBarButton icon="sparkle" label="Décoration" title="Ajouter une décoration (image ou GIF)" cue="open" tint="var(--tone-pink-ink)" onClick={() => setDecorating("new")} />}
-          {!organizing && <IconBarButton icon="plus" label="Nouvelle collection" cue="open" tint="var(--tone-blue-ink)" onClick={() => setEditing("new")} />}
-        </IconBar>
-  );
-  const head = useRef<HTMLDivElement>(null);
-  const tail = useRef<HTMLDivElement>(null);
-  const [floating, setFloating] = useState(false);
-  useEffect(() => {
-    const check = () => {
-      const a = head.current?.getBoundingClientRect();
-      const b = tail.current?.getBoundingClientRect();
-      setFloating(!!a && !!b && a.top < 40 && b.top > window.innerHeight * 0.3);
-    };
-    check();
-    window.addEventListener("scroll", check, true);
-    window.addEventListener("resize", check);
-    return () => {
-      window.removeEventListener("scroll", check, true);
-      window.removeEventListener("resize", check);
-    };
-  }, [list.length]);
+  const current = open ? list.find((x) => x.id === open.id) ?? open : null;
   return (
-    <ShelfRow
-      title="Mes collections"
-      group="home-collections"
-      wrap
-      action={actions}
-    >
-      <div ref={head} aria-hidden className="absolute" />
-      {list.length === 0 && (
-        <div className="flex h-40 items-center gap-3 rounded-lg bg-white/60 px-6 text-[0.95rem] font-semibold text-ink-soft">
-          <Icon name="grid" /> Rangez vos jeux comme vous voulez : « À finir », « Coop »… depuis la fiche d'un jeu (bouton Collections).
-        </div>
-      )}
-      <motion.div
-        ref={grid}
-        className="grid w-full"
-        style={{
-          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gridAutoRows: `${geom.cell}px`,
-          gap: `${geom.gap}px`,
-          display: list.length ? undefined : "none",
-        }}
-      >
-        {empty.map((s) => (
-          // cases libres, visibles seulement pendant le rangement
-          <div
-            key={`empty-${s}`}
-            aria-hidden
-            className={`rounded-[1.6rem] border-2 border-dashed transition-colors ${aimed.has(s) ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-ink/15"}`}
-            style={{ gridRow: Math.floor(s / cols) + 1, gridColumn: (s % cols) + 1 }}
-          />
-        ))}
-        {shown.map((c, i) => {
-          const slot = at.get(c.id)!;
-          const decor = !!styles[c.id]?.decor;
-          const span = spanOf(c.id);
-          return (
-            <GridSlot
-              key={c.id}
-              id={c.id}
-              row={Math.floor(slot / cols) + 1}
-              col={(slot % cols) + 1}
-              span={span}
-              organizing={organizing}
-              dragging={dragId === c.id}
-              highlight={dragId !== c.id && Array.from({ length: span }, (_, k) => slot + k).some((k) => aimed.has(k))}
-              onStart={() => { setDragId(c.id); sound.play("open"); }}
-              onMove={(x, y) => setTarget(cellAt(x, y))}
-              onDrop={(x, y) => {
-                const to = cellAt(x, y);
-                setDragId(null);
-                setTarget(null);
-                return to !== null && place(c.id, to);
-              }}
-            >
-              <div
-                className={`h-full ${organizing ? "pointer-events-none" : ""} ${organizing && dragId !== c.id ? "ibox-organize-wiggle" : ""}`}
-                style={organizing ? { ["--wiggle-delay" as string]: `${(i % 4) * -0.17}s` } : undefined}
-              >
-                {decor ? (
-                  <DecorCard fill collection={c} onEdit={organizing ? undefined : () => setDecorating(c)} />
-                ) : (
-                  <CollectionCard
-                    fill
-                    collection={c}
-                    items={gamesOf(c)}
-                    onOpen={organizing ? undefined : () => {
-                      sound.play("select");
-                      setOpen(c);
-                    }}
-                    onEdit={organizing ? undefined : () => setEditing(c)}
-                  />
-                )}
-              </div>
-              {organizing && dragId === null && (
-                // clavier et manette : déplacer d'une case à gauche ou à droite
-                <div className="absolute inset-x-0 -bottom-4 flex justify-center gap-2" onPointerDownCapture={(e) => e.stopPropagation()}>
-                  <button
-                    data-focusable
-                    aria-label={`Déplacer ${c.name} vers la gauche`}
-                    disabled={slot === 0}
-                    onClick={() => place(c.id, slot - 1)}
-                    className="ibox-focusable ibox-chip grid size-9 place-items-center rounded-full disabled:opacity-35 [--ring-radius:999px]"
-                  >
-                    <Icon name="chevronRight" size="1em" className="rotate-180" />
-                  </button>
-                  <button
-                    data-focusable
-                    aria-label={`Déplacer ${c.name} vers la droite`}
-                    disabled={slot + span >= rows * cols}
-                    onClick={() => place(c.id, slot + 1)}
-                    className="ibox-focusable ibox-chip grid size-9 place-items-center rounded-full disabled:opacity-35 [--ring-radius:999px]"
-                  >
-                    <Icon name="chevronRight" size="1em" />
-                  </button>
-                </div>
-              )}
-            </GridSlot>
-          );
-        })}
-      </motion.div>
-      <div ref={tail} aria-hidden />
-      {createPortal(
-        <AnimatePresence>
-          {floating && active && !organizing && !open && !editing && !decorating && list.length > 0 && (
-            <motion.div
-              key="collections-bar"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduced ? { opacity: 0, transition: TWEEN.fast } : { opacity: 0, y: 16, scale: 0.97, transition: TWEEN.fast }}
-              transition={reduced ? TWEEN.fast : SPRING.smooth}
-              className="fixed bottom-[4.5rem] left-1/2 z-[120] -translate-x-1/2"
-            >
-              {actions}
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
-      {/* rangement : la barre suit l'écran (posée en bas, au-dessus des aides) avec un vrai bouton Valider */}
-      {createPortal(
-        <AnimatePresence>
-          {organizing && (
-            <motion.div
-              key="organize-bar"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduced ? { opacity: 0, transition: TWEEN.fast } : { opacity: 0, y: 16, scale: 0.97, transition: TWEEN.fast }}
-              transition={reduced ? TWEEN.fast : SPRING.smooth}
-              className="fixed bottom-[4.5rem] left-1/2 z-[120] -translate-x-1/2"
-            >
-              <div className="flex items-center gap-3 rounded-full bg-white/90 py-1.5 pr-1.5 pl-5 shadow-[0_18px_40px_-18px_rgba(20,30,60,0.6)] ring-1 ring-black/5 backdrop-blur" data-nav-group="home-organize">
-                <Icon name="grid" className="text-[var(--tone-purple-ink)]" />
-                <span className="text-[0.9rem] font-bold text-ink">Glissez les cartes pour ranger vos collections</span>
-                <Button variant="primary" icon="check" cue={null} onClick={finish}>Valider</Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
-        document.body,
-      )}
+    <>
       {editing && <CollectionEditor collection={editing === "new" ? null : editing} games={editing === "new" ? [] : gamesOf(editing)} onClose={() => setEditing(null)} />}
       {decorating && <DecorEditor decor={decorating === "new" ? null : decorating} onClose={() => setDecorating(null)} />}
-      <AnimatePresence>{open && <CollectionShelf key={open.id} collection={list.find((x) => x.id === open.id) ?? open} games={gamesOf(list.find((x) => x.id === open.id) ?? open)} returnGameId={returnGameId} onClose={() => { setOpen(null); setReturnGameId(undefined); }} />}</AnimatePresence>
-    </ShelfRow>
+      <AnimatePresence>{current && <CollectionShelf key={current.id} collection={current} games={gamesOf(current)} returnGameId={returnGameId} onClose={() => { setOpen(null); setReturnGameId(undefined); }} />}</AnimatePresence>
+    </>
   );
 }
 
-/** Une case de la grille : la carte elle-même suit la souris, puis atterrit en douceur dans sa nouvelle case. */
-function GridSlot({ id, row, col, span, organizing, dragging, highlight, onStart, onMove, onDrop, children }: {
-  id: number; row: number; col: number; span: number; organizing: boolean; dragging: boolean; highlight: boolean;
-  onStart: () => void; onMove: (x: number, y: number) => void; onDrop: (x: number, y: number) => boolean; children: React.ReactNode;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const from = useRef<{ left: number; top: number } | null>(null);
-  const [landing, setLanding] = useState(false);
-  const settle = () => {
-    // vitesse remise à zéro : la carte se pose sans reprendre l'élan du geste
-    const spring = { ...SPRING.snappy, velocity: 0 } as const;
-    x.jump(x.get());
-    y.jump(y.get());
-    void animate(x, 0, spring);
-    void animate(y, 0, spring).then(() => setLanding(false));
-  };
-  // nouvelle case : on repart de l'endroit exact où la carte a été lâchée
-  useLayoutEffect(() => {
-    const start = from.current;
-    const el = box.current;
-    if (!start || !el) return;
-    from.current = null;
-    const r = el.getBoundingClientRect();
-    x.jump(start.left - (r.left - x.get()));
-    y.jump(start.top - (r.top - y.get()));
-    settle();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row, col, span]);
-  return (
-    <motion.div
-      ref={box}
-      data-collection-id={id}
-      layout={dragging || landing ? false : "position"}
-      transition={{ layout: SPRING.snappy }}
-      variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}
-      drag={organizing}
-      dragMomentum={false}
-      dragElastic={0}
-      whileDrag={{ scale: 1.06, cursor: "grabbing" }}
-      onDragStart={() => { setLanding(true); onStart(); }}
-      onDrag={(e) => { const p = e as PointerEvent; onMove(p.clientX, p.clientY); }}
-      onDragEnd={(e) => {
-        const p = e as PointerEvent;
-        const r = box.current?.getBoundingClientRect();
-        if (r) from.current = { left: r.left, top: r.top };
-        if (!onDrop(p.clientX, p.clientY)) { from.current = null; settle(); }
-      }}
-      className={`${organizing ? "" : "group/collection"} relative ${organizing ? "cursor-grab touch-none select-none" : ""} ${dragging || landing ? "z-50" : ""} ${dragging ? "drop-shadow-[0_24px_30px_rgba(20,30,60,0.35)]" : ""} ${highlight ? "rounded-[1.6rem] outline-4 outline-offset-4 outline-[var(--accent)]" : ""}`}
-      style={{ gridRow: row, gridColumn: `${col} / span ${span}`, x, y }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/** Logo d'un jeu (fichier local), sinon rien. */
 function GameLogo({ game, className }: { game?: Game; className?: string }) {
   const url = useMediaUrl(game ?? ({ media: [] } as unknown as Game), "logo");
   if (!game || !url) return null;
@@ -591,44 +327,47 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
     { kind: "platform", label: "Par console", icon: "disc" },
   ];
   return (
-    <Modal title={collection ? "Modifier la collection" : "Nouvelle collection"} onClose={() => { if (!saving) onClose(); }} width="38rem">
-      <form onSubmit={save} className="flex flex-col gap-3">
-        <div className="flex gap-2">
-          <input
-            data-focusable
-            data-autofocus
-            value={name}
-            maxLength={40}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Nom (ex. À finir)"
-            aria-label="Nom de la collection"
-            className="ibox-focusable h-12 min-w-0 flex-1 rounded-full bg-cream-deep px-5 font-bold text-ink [--ring-radius:999px]"
-          />
-          <button type="button" data-focusable aria-pressed={!style.hideName} aria-label={style.hideName ? "Afficher le nom" : "Masquer le nom"} title={style.hideName ? "Afficher le nom" : "Masquer le nom"} onClick={() => setLocalStyle({ ...style, hideName: !style.hideName })} className="ibox-focusable grid size-12 place-items-center rounded-full bg-cream-deep text-ink [--ring-radius:999px]">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{style.hideName && <path d="M3 3l18 18"/>}</svg>
-          </button>
-        </div>
-        {/* aperçu toujours visible pendant les réglages */}
-        <div className="sticky top-0 z-20 -mx-1 grid justify-items-center gap-2.5 rounded-2xl bg-cream-deep px-1 pt-3 pb-2.5 shadow-md">
-          <div inert className="group/collection relative max-w-full">
-            <CollectionCard collection={{ id: collection?.id ?? 0, name: name || "Nouvelle collection", color, gameIds: [] }} items={displayedGames} draft={style} images={images} />
+    <Modal title={collection ? "Modifier la collection" : "Nouvelle collection"} onClose={() => { if (!saving) onClose(); }} width="62rem">
+      <form onSubmit={save} className="grid grid-cols-[20rem_minmax(0,1fr)] items-start gap-6">
+        {/* à gauche : l'aperçu en direct et le nom, toujours visibles pendant les réglages */}
+        <div className="sticky top-0 z-20 flex flex-col gap-3">
+          <div className="grid min-h-[14.5rem] place-items-center rounded-2xl bg-cream-deep p-3">
+            <div inert className="group/collection relative max-w-full">
+              <CollectionCard collection={{ id: collection?.id ?? 0, name: name || "Nouvelle collection", color, gameIds: [] }} items={displayedGames} draft={style} images={images} />
+            </div>
           </div>
-          <div className="flex justify-center">
-            <Segmented
-              label="Sections de la collection"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "look", label: "Apparence", icon: "sparkle" },
-                { value: "content", label: "Contenu", icon: "gamepad" },
-                { value: "icon", label: "Icône", icon: "star" },
-              ]}
+          <div className="flex gap-2">
+            <input
+              data-focusable
+              data-autofocus
+              value={name}
+              maxLength={40}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Nom (ex. À finir)"
+              aria-label="Nom de la collection"
+              className="ibox-focusable h-12 min-w-0 flex-1 rounded-full bg-cream-deep px-5 font-bold text-ink [--ring-radius:999px]"
             />
+            <button type="button" data-focusable aria-pressed={!style.hideName} aria-label={style.hideName ? "Afficher le nom" : "Masquer le nom"} title={style.hideName ? "Afficher le nom" : "Masquer le nom"} onClick={() => setLocalStyle({ ...style, hideName: !style.hideName })} className="ibox-focusable grid size-12 shrink-0 place-items-center rounded-full bg-cream-deep text-ink [--ring-radius:999px]">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>{style.hideName && <path d="M3 3l18 18"/>}</svg>
+            </button>
           </div>
         </div>
 
+        {/* à droite : les réglages */}
+        <div className="flex min-w-0 flex-col gap-5">
+          <Segmented
+            label="Sections de la collection"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "look", label: "Apparence", icon: "sparkle" },
+              { value: "content", label: "Contenu", icon: "gamepad" },
+              { value: "icon", label: "Icône", icon: "star" },
+            ]}
+          />
+
         {tab === "content" && (
-          <EditorSection icon="gamepad" tone="#98ddb6" label="Jeux">
+          <EditorSection label="Jeux">
             <ChipRow>
               {rules.map((r) => (
                 <Chip key={r.kind} active={(style.rule?.kind ?? "") === r.kind} onClick={() => setLocalStyle({ ...style, rule: r.kind ? { kind: r.kind, value: "" } : undefined })}>
@@ -657,15 +396,15 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
         )}
 
         {tab === "look" && iconMode && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-cream-deep/60 p-3.5">
-            <span className="flex items-center gap-2 font-bold text-ink"><ToneDot icon="star" tone="#f5d27a" />Icône de licence</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-bold text-ink"><Icon name="star" size="1.1em" />Icône de licence</span>
             <Button type="button" icon="x" onClick={clearIcon}>Retirer l’icône</Button>
           </div>
         )}
 
         {tab === "look" && !iconMode && (
           <>
-            <EditorSection icon="shelf" tone="#8ecdf0" label="Style">
+            <EditorSection label="Style">
               <ChipRow>
                 {(["fan", "hero", "grid", "plain"] as const).map((k) => (
                   <Chip key={k} active={(style.look ?? "fan") === k} onClick={() => setLocalStyle({ ...style, look: k })}>
@@ -674,7 +413,7 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
                 ))}
               </ChipRow>
             </EditorSection>
-            <EditorSection icon="sparkle" tone="#f3a5c8" label="Couleur">
+            <EditorSection label="Couleur">
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Couleur">
                 {COLLECTION_COLORS.map((c) => (
                   <button
@@ -694,7 +433,7 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
                 </label>
               </div>
             </EditorSection>
-            <EditorSection icon="star" tone="#f5d27a" label="Logo">
+            <EditorSection label="Logo">
               <ChipRow>
                 <Chip active={!hasLogo} onClick={() => { setImages((old) => ({ ...old, logo: null })); setLocalStyle({ ...style, logoGameId: undefined, logoStamp: undefined }); }}>Aucun</Chip>
                 {collection && style.logoStamp && !images.logo && <Chip active onClick={() => undefined}><CustomPreview id={collection.id} kind="logo" stamp={style.logoStamp} /></Chip>}
@@ -715,7 +454,7 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
                 </SubRow>
               )}
             </EditorSection>
-            <EditorSection icon="front" tone="#bba6ec" label="Fond">
+            <EditorSection label="Fond">
               <ChipRow>
                 <Chip active={!style.heroGameId && !style.heroStamp && !images.hero} onClick={() => { setImages((old) => ({ ...old, hero: null })); setLocalStyle({ ...style, heroGameId: undefined, heroStamp: undefined }); }}>Automatique</Chip>
                 {collection && style.heroStamp && !images.hero && <Chip active onClick={() => undefined}><CustomPreview id={collection.id} kind="hero" stamp={style.heroStamp} /></Chip>}
@@ -738,7 +477,7 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
         )}
 
         {tab === "icon" && (
-          <EditorSection icon="star" tone="#f5d27a" label="Icône de licence">
+          <EditorSection label="Icône de licence">
             <ChipRow>
               <Chip active={!iconMode} onClick={clearIcon}>Aucune</Chip>
               {collection && style.iconStamp && !images.icon && <Chip active onClick={() => undefined}><CustomPreview id={collection.id} kind="icon" stamp={style.iconStamp} /></Chip>}
@@ -783,19 +522,17 @@ function CollectionEditor({ collection, games, onClose }: { collection: Collecti
             Enregistrer
           </Button>
         </div>
+        </div>
       </form>
     </Modal>
   );
 }
 
-/** Pastille colorée qui identifie une section. */
-function ToneDot({ icon, tone }: { icon: IconName; tone: string }) {
-  return <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-[#1b2030]" style={{ background: tone }}><Icon name={icon} size={15} /></span>;
-}
-function EditorSection({ icon, tone, label, children }: { icon: IconName; tone: string; label: string; children: React.ReactNode }) {
+/** Un réglage de l'éditeur : un titre, puis ses choix (sans carte ni couleur propre). */
+function EditorSection({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2.5 rounded-2xl bg-cream-deep/60 p-3.5" style={{ boxShadow: `inset 3px 0 0 ${tone}` }}>
-      <h3 className="flex items-center gap-2 text-[0.95rem] font-extrabold text-ink"><ToneDot icon={icon} tone={tone} />{label}</h3>
+    <section className="flex flex-col gap-2.5">
+      <h3 className="font-display text-[1.05rem] font-semibold text-ink">{label}</h3>
       {children}
     </section>
   );
@@ -806,7 +543,7 @@ function ChipRow({ children }: { children: React.ReactNode }) {
 function SubRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="mr-1 text-[0.72rem] font-bold tracking-[0.12em] text-ink-soft uppercase">{label}</span>
+      <span className="mr-1 text-[0.72rem] font-bold text-ink-soft">{label}</span>
       {children}
     </div>
   );
@@ -850,42 +587,46 @@ function CollectionShelf({ collection, games, returnGameId, onClose }: { collect
   return createPortal(
     <motion.div
       data-nav-root
-      className="fixed inset-0 z-40 flex flex-col bg-[#07070c] p-6"
+      className="fixed inset-0 z-40 flex flex-col bg-cream p-6"
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={TWEEN.fast}
     >
-      <div className="flex items-center gap-4 pb-4 text-[#f3f5fb]">
+      <div className="flex items-center gap-4 pb-4 text-ink">
         <button
           data-focusable
           aria-label="Fermer"
           onClick={onClose}
-          className="ibox-focusable grid size-11 place-items-center rounded-full bg-white/10 [--ring-radius:999px]"
+          className="ibox-focusable ibox-key grid size-11 shrink-0 place-items-center"
         >
-          <Icon name="back" />
+          <Icon name="back" size="1.4em" />
         </button>
-        <span className="size-3 rounded-full" style={{ background: collection.color }} />
         <ShelfTitle collection={collection} games={games} />
-        <span className="text-[0.9rem] font-bold text-white/60">
+        <span className="text-[0.95rem] font-bold text-ink-soft">
           {`${games.length} jeu${games.length > 1 ? "x" : ""}`}
         </span>
         <span className="flex-1" />
-        {games.length > 1 && <button data-focusable onClick={() => setOrdering(true)} className="ibox-focusable flex h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-[0.92rem] font-bold [--ring-radius:999px] hover:bg-white/20">↕ Ordre des jeux</button>}
+        {games.length > 1 && (
+          <button data-focusable onClick={() => { sound.play("open"); setOrdering(true); }} className="ibox-focusable ibox-key flex h-11 items-center gap-2 px-4 text-[0.95rem] text-ink">
+            <Icon name="sortAlpha" size="1.1em" />
+            Ordre des jeux
+          </button>
+        )}
         {!smart && <button
           data-focusable
           onClick={() => { sound.play("open"); setEditing(true); }}
-          className="ibox-focusable flex h-11 items-center gap-2 rounded-full bg-white/12 px-4 text-[0.92rem] font-bold [--ring-radius:999px] hover:bg-white/20"
+          className="ibox-focusable ibox-key flex h-11 items-center gap-2 px-4 text-[0.95rem] text-ink"
         >
-          <Icon name="plus" size="1em" />
+          <Icon name="plus" size="1.1em" />
           Modifier les jeux
         </button>}
       </div>
       {editing && <GamesEditor collection={collection} onClose={() => setEditing(false)} />}
       {ordering && <OrderEditor collection={collection} games={games} onClose={() => setOrdering(false)} />}
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[1.75rem] bg-white shadow-[var(--shadow-slab)]">
         {games.length === 0 ? (
-          <div className="grid h-full place-items-center text-[1rem] font-bold text-white/60">{smart ? "Aucun jeu ne correspond au critère." : "Collection vide : ajoutez des jeux avec « Modifier les jeux »."}</div>
+          <div className="grid h-full place-items-center text-[1rem] font-bold text-ink-soft">{smart ? "Aucun jeu ne correspond au critère." : "Collection vide : ajoutez des jeux avec « Modifier les jeux »."}</div>
         ) : <ShelfView
           games={games}
           mixed
@@ -909,12 +650,12 @@ function ShelfTitle({ collection, games }: { collection: Collection; games: Game
   const style = useCollectionStyles((st) => st.styles[collection.id]);
   const { logo } = styleFor(style, games);
   return logo ? (
-    <span className="flex items-center gap-3">
+    <span className="flex min-w-0 items-center gap-3">
       <GameLogo game={logo} className="h-12 max-w-[14rem]" />
-      <h2 data-no-i18n className="font-display text-[1.4rem] text-white/80">{collection.name}</h2>
+      <h2 data-no-i18n className="truncate font-display text-[1.4rem] font-semibold text-ink-soft">{collection.name}</h2>
     </span>
   ) : (
-    <h2 data-no-i18n className="font-display text-[1.8rem] font-semibold">{collection.name}</h2>
+    <h2 data-no-i18n className="truncate font-display text-[1.8rem] font-semibold text-ink">{collection.name}</h2>
   );
 }
 
@@ -929,7 +670,7 @@ function CustomPreview({ id, kind, stamp }: { id: number; kind: "logo" | "hero" 
 
 interface Found { id: number; name: string; year?: number | null }
 interface Pic { url: string; thumb: string }
-/** Recherche d'un logo (iiDB ou SteamGridDB) ou d'un fond (SteamGridDB) pour une collection. */
+/** Recherche d'un logo (iiDB ou SteamGridDB) ou d'un fond (SteamGridDB) pour une collection ; à l'écran, jamais le nom du service. */
 function ArtSearch({ kind, onPicked }: { kind: "logo" | "hero"; onPicked: (image: Pic) => void }) {
   const [source, setSource] = useState<"iidb" | "sgdb">(kind === "logo" ? "iidb" : "sgdb");
   const [q, setQ] = useState("");
@@ -964,7 +705,7 @@ function ArtSearch({ kind, onPicked }: { kind: "logo" | "hero"; onPicked: (image
       {kind === "logo" && (
         <div className="mb-2 flex gap-2">
           {(["iidb", "sgdb"] as const).map((k) => (
-            <Chip key={k} active={source === k} onClick={() => { setSource(k); setFound(null); setPics(null); }}>{k === "iidb" ? "iiDB" : "SteamGridDB"}</Chip>
+            <Chip key={k} active={source === k} onClick={() => { setSource(k); setFound(null); setPics(null); }}>{k === "iidb" ? "Logos de licences" : "Logos de jeux"}</Chip>
           ))}
         </div>
       )}
@@ -1065,7 +806,7 @@ function IconSearch({ onPicked }: { onPicked: (image: Pic) => void }) {
         />
         <Button type="button" icon="search" disabled={busy || !q.trim()} onClick={search}>Chercher</Button>
         <Button type="button" icon="grid" disabled={busy} onClick={() => catalogue ? setCatalogue(null) : void browse(0)}>
-          {catalogue ? "Fermer le catalogue" : "Parcourir les icônes iiDB"}
+          {catalogue ? "Fermer le catalogue" : "Parcourir toutes les icônes"}
         </Button>
       </div>
       {busy && <p role="status" className="mt-2 text-[0.8rem] text-ink-soft">Chargement…</p>}
@@ -1205,7 +946,8 @@ type DecorSize = keyof typeof DECOR_SCALE;
 function DecorCard({ collection: c, onEdit, preview, fill, size }: { collection: Collection; onEdit?: () => void; preview?: string | null; fill?: boolean; size?: DecorSize }) {
   const stamp = useCollectionStyles((st) => st.styles[c.id]?.iconStamp);
   const savedSize = useCollectionStyles((st) => st.styles[c.id]?.decorSize);
-  const scale = `${DECOR_SCALE[size ?? savedSize ?? "m"] * 100}%`;
+  // dans une case de l'accueil, la taille de la case fait déjà la taille : l'image la remplit
+  const scale = fill ? "94%" : `${DECOR_SCALE[size ?? savedSize ?? "m"] * 100}%`;
   const saved = useCollectionArt(c.id, "icon", preview === undefined ? stamp : undefined);
   const url = preview === undefined ? saved : preview;
   const [pixel, setPixel] = useState(false);
@@ -1303,7 +1045,6 @@ function PokemonPicker({ onPicked }: { onPicked: (url: string) => void }) {
           ))}
         </div>
       )}
-      <p className="text-[0.75rem] text-ink-soft">Sprites animés (Pokémon Showdown), rendus 3D de Pokémon HOME et illustrations officielles, tous transparents.</p>
     </div>
   );
 }
@@ -1311,10 +1052,8 @@ function PokemonPicker({ onPicked }: { onPicked: (url: string) => void }) {
 /** Recherches proposées : des personnages de jeux qui rendent bien en sticker. */
 const GIPHY_IDEAS = ["Kirby", "Mario", "Yoshi", "Sonic", "Pac-Man", "Link Zelda", "Pikachu", "Donkey Kong", "Mega Man", "Minecraft", "Among Us", "Pixel art"];
 
-/** Stickers GIPHY : GIF animés détourés, tout public, avec la clé gratuite du joueur. */
+/** Stickers GIPHY : GIF animés détourés, tout public, avec la clé du joueur (Paramètres › Accueil). */
 function GiphyPicker({ onPicked }: { onPicked: (url: string) => void }) {
-  const [hasKey, setHasKey] = useState<boolean | null>(null);
-  const [key, setKey] = useState("");
   const [q, setQ] = useState("");
   const [found, setFound] = useState<{ url: string; thumb: string }[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
@@ -1322,7 +1061,6 @@ function GiphyPicker({ onPicked }: { onPicked: (url: string) => void }) {
   const asked = useRef("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { invoke<boolean>("giphy_key_status").then(setHasKey, () => setHasKey(false)); }, []);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -1354,32 +1092,6 @@ function GiphyPicker({ onPicked }: { onPicked: (url: string) => void }) {
       setNext(page.next);
     } catch { setNext(null); } finally { setMore(false); }
   };
-  const saveKey = () => run(async () => {
-    await invoke("provider_key_set", { provider: "giphy", key });
-    setKey("");
-    setHasKey(true);
-    saved();
-  });
-  if (hasKey === null) return <p role="status" className="text-[0.8rem] text-ink-soft">Chargement…</p>;
-  if (!hasKey) return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[0.85rem] font-semibold text-ink">Une clé GIPHY gratuite suffit, une seule fois.</p>
-      <p className="text-[0.8rem] text-ink-soft">Sur developers.giphy.com : connectez-vous, « Create an API Key », choisissez « API », puis collez la clé ici.</p>
-      <div className="flex gap-2">
-        <input
-          data-focusable
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void saveKey(); } }}
-          placeholder="Clé API GIPHY"
-          aria-label="Clé API GIPHY"
-          className="ibox-focusable h-10 min-w-0 flex-1 rounded-full bg-white px-4 font-bold text-ink [--ring-radius:999px]"
-        />
-        <Button type="button" icon="key" disabled={busy || key.trim().length < 16} onClick={() => void saveKey()}>Enregistrer</Button>
-      </div>
-      {error && <p role="alert" className="text-[0.8rem] font-bold text-peach-deep">{error}</p>}
-    </div>
-  );
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
@@ -1421,19 +1133,62 @@ function GiphyPicker({ onPicked }: { onPicked: (url: string) => void }) {
   );
 }
 
-type DecorPick = { kind: "url"; url: string; thumb: string } | { kind: "file"; file: File; thumb: string };
+export type DecorPick = { kind: "url"; url: string; thumb: string } | { kind: "file"; file: File; thumb: string };
+
+type ImageFamily = "pokemon" | "anime" | "icons" | "file";
+const FAMILIES: [ImageFamily, string, IconName][] = [["pokemon", "Pokémon", "sparkle"], ["anime", "Animés", "play"], ["icons", "Icônes de jeux", "gamepad"], ["file", "Depuis le PC", "folder"]];
+
+/**
+ * Le sélecteur d'images commun (décorations, cases de l'accueil) : des familles de visuels, jamais
+ * le nom d'un service. Seule exception : la mention exigée sous les stickers animés.
+ */
+export function ImagePicker({ onPicked }: { onPicked: (pick: DecorPick) => void }) {
+  const [family, setFamily] = useState<ImageFamily>("pokemon");
+  const fileInput = useRef<HTMLInputElement>(null);
+  // les stickers animés ne s'affichent qu'une fois la clé réglée (Paramètres › Accueil)
+  const [animated, setAnimated] = useState(false);
+  useEffect(() => { invoke<boolean>("giphy_key_status").then(setAnimated, () => setAnimated(false)); }, []);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Famille d'images">
+        {FAMILIES.filter(([k]) => k !== "anime" || animated).map(([k, label, icon]) => (
+          <Chip key={k} active={family === k} onClick={() => setFamily(k)}><Icon name={icon} size="1em" />{label}</Chip>
+        ))}
+      </div>
+      <div className="rounded-2xl bg-cream-deep/60 p-3">
+        {family === "pokemon" && <PokemonPicker onPicked={(url) => onPicked({ kind: "url", url, thumb: url })} />}
+        {family === "anime" && animated && (
+          <>
+            <GiphyPicker onPicked={(url) => onPicked({ kind: "url", url, thumb: url })} />
+            <p className="mt-2 text-right text-[0.68rem] font-bold text-ink-faint" data-no-i18n>Powered by GIPHY</p>
+          </>
+        )}
+        {family === "icons" && <IconSearch onPicked={(p) => onPicked({ kind: "url", url: p.url, thumb: p.thumb })} />}
+        {family === "file" && (
+          <div className="flex flex-col items-start gap-2">
+            <input ref={fileInput} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onPicked({ kind: "file", file, thumb: URL.createObjectURL(file) });
+            }} />
+            <Button type="button" icon="folder" onClick={() => fileInput.current?.click()}>Choisir une image ou un GIF…</Button>
+            <p className="text-[0.8rem] text-ink-soft">PNG ou WebP transparents et GIF animés rendent le mieux.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** Ajouter ou modifier une décoration : icône iiDB, Pokémon animé ou image / GIF du PC. */
 function DecorEditor({ decor, onClose }: { decor: Collection | null; onClose: () => void }) {
   const { create, remove, list } = useCollections();
   const setStyle = useCollectionStyles((s) => s.setStyle);
-  const [source, setSource] = useState<"pokemon" | "giphy" | "iidb" | "file">("pokemon");
   const [size, setSize] = useState<DecorSize>((decor && useCollectionStyles.getState().styles[decor.id]?.decorSize) || "m");
   const [pick, setPick] = useState<DecorPick | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (pick?.kind === "file") URL.revokeObjectURL(pick.thumb); }, [pick]);
   const preview = pick?.thumb ?? (decor ? undefined : null);
   const save = async () => {
@@ -1460,7 +1215,7 @@ function DecorEditor({ decor, onClose }: { decor: Collection | null; onClose: ()
     } finally { setSaving(false); }
   };
   return (
-    <Modal title={decor ? "Modifier la décoration" : "Ajouter une décoration"} subtitle="Une image ou un GIF pour embellir vos collections" onClose={() => { if (!saving) onClose(); }} width="38rem">
+    <Modal title={decor ? "Modifier le média" : "Ajouter un média"} onClose={() => { if (!saving) onClose(); }} width="38rem">
       <div className="flex flex-col gap-4">
         <div className="grid justify-items-center rounded-2xl bg-cream-deep p-3">
           <div inert className="group/collection relative">
@@ -1468,30 +1223,12 @@ function DecorEditor({ decor, onClose }: { decor: Collection | null; onClose: ()
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.72rem] font-bold tracking-[0.12em] text-ink-soft uppercase">Taille</span>
+          <span className="text-[0.72rem] font-bold text-ink-soft">Taille</span>
           {(["s", "m", "l"] as const).map((k) => (
             <Chip key={k} active={size === k} onClick={() => setSize(k)}>{k === "s" ? "Petite" : k === "m" ? "Moyenne" : "Grande"}</Chip>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Source de l'image">
-          {([["pokemon", "Pokémon"], ["giphy", "Stickers de jeux (GIPHY)"], ["iidb", "Icônes iiDB"], ["file", "Depuis le PC"]] as const).map(([k, label]) => (
-            <Chip key={k} active={source === k} onClick={() => setSource(k)}>{label}</Chip>
-          ))}
-        </div>
-        {source === "iidb" && <IconSearch onPicked={(p) => setPick({ kind: "url", url: p.url, thumb: p.thumb })} />}
-        {source === "pokemon" && <div className="rounded-2xl bg-cream-deep/60 p-3"><PokemonPicker onPicked={(url) => setPick({ kind: "url", url, thumb: url })} /></div>}
-        {source === "giphy" && <div className="rounded-2xl bg-cream-deep/60 p-3"><GiphyPicker onPicked={(url) => setPick({ kind: "url", url, thumb: url })} /></div>}
-        {source === "file" && (
-          <div className="flex flex-col items-start gap-2 rounded-2xl bg-cream-deep/60 p-3">
-            <input ref={fileInput} type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) setPick({ kind: "file", file, thumb: URL.createObjectURL(file) });
-            }} />
-            <Button type="button" icon="folder" onClick={() => fileInput.current?.click()}>Choisir une image ou un GIF…</Button>
-            <p className="text-[0.8rem] text-ink-soft">PNG ou WebP transparents et GIF animés rendent le mieux.</p>
-          </div>
-        )}
+        <ImagePicker onPicked={setPick} />
         {error && <p role="alert" className="text-[0.85rem] font-bold text-peach-deep">{error}</p>}
         <div className={MODAL_ACTIONS}>
           {decor ? (

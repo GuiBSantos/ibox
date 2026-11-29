@@ -93,7 +93,7 @@ export function LaunchOverlay() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.5 } }}
-          className="fixed inset-0 z-[60] grid place-items-center bg-[color-mix(in_oklab,var(--ibox-cream)_55%,transparent)] backdrop-blur-xl"
+          className="fixed inset-0 z-[60] grid place-items-center bg-[color-mix(in_oklab,var(--ibox-cream)_94%,transparent)]"
         >
           <div className="relative flex flex-col items-center">
             <div className="relative h-[22rem] w-[30rem]">
@@ -136,13 +136,13 @@ export function LaunchOverlay() {
           exit={{ opacity: 0 }}
           role="alertdialog"
           aria-label="Lancement impossible"
-          className="fixed inset-0 z-[60] grid place-items-center bg-[color-mix(in_oklab,var(--ibox-ink)_25%,transparent)] p-8 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[60] grid place-items-center bg-[color-mix(in_oklab,var(--ibox-ink)_35%,transparent)] p-8"
         >
           <motion.div
             data-nav-root
             initial={{ y: 20, scale: 0.96 }}
             animate={{ y: 0, scale: 1 }}
-            className="w-[34rem] rounded-xl bg-white p-7 shadow-lg"
+            className="w-[34rem] rounded-xl bg-white p-7 shadow-[var(--shadow-slab)]"
           >
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-peach-soft text-peach-deep">

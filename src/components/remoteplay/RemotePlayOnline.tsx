@@ -42,7 +42,7 @@ const fmt = (v: number | null | undefined, digits = 1, unit = "") => (v === null
 
 /** Étiquette « Expérimental » de la fonction. */
 export function ExperimentalBadge() {
-  return <span className="rounded-full bg-peach-soft px-2 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-ink uppercase">Expérimental</span>;
+  return <span className="rounded-full bg-peach-soft px-2 py-0.5 text-[0.7rem] font-extrabold text-ink">Expérimental</span>;
 }
 
 /** Avertissement unique avant la première session P2P. */
@@ -239,7 +239,7 @@ function InviteForm({
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <p className="text-[0.8rem] font-extrabold tracking-wide text-ink-soft uppercase">{many ? "Droits de vos amis" : "Droits de votre ami"}</p>
+        <p className="text-[0.8rem] font-extrabold text-ink-soft">{many ? "Droits de vos amis" : "Droits de votre ami"}</p>
         <div className="flex flex-wrap gap-2">
           {PROFILES.map((p) => (
             <Button key={p.id} aria-pressed={profile === p.id} variant={profile === p.id ? "primary" : "soft"} onClick={() => setProfile(p.id)} autoFocus={p.id === defaultProfile}>
@@ -269,7 +269,7 @@ function InviteForm({
         )}
       </div>
       <div className="space-y-2">
-        <p className="text-[0.8rem] font-extrabold tracking-wide text-ink-soft uppercase">Ce qui est partagé</p>
+        <p className="text-[0.8rem] font-extrabold text-ink-soft">Ce qui est partagé</p>
         <select className="ibox-focusable w-full rounded-xl bg-white px-3 py-2 text-ink" value={source} onChange={(e) => setSource(e.target.value)} data-focusable>
           <option value="primary">Écran principal</option>
           {sources?.items.map((s) =>
@@ -434,7 +434,7 @@ export function RemotePlayGameDialog({ gameTitle, onLaunch, onClose }: { gameTit
       ) : (
         <div className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[0.8rem] font-extrabold tracking-wide text-ink-soft uppercase">Inviter des amis</p>
+            <p className="text-[0.8rem] font-extrabold text-ink-soft">Inviter des amis</p>
             <p className="text-[0.78rem] font-semibold text-ink-soft">
               {room > 1 ? `Jusqu'à ${room} amis à la fois` : room === 1 ? "Encore 1 place dans la partie" : "La partie est complète"}
             </p>
@@ -905,7 +905,7 @@ function GuestView({ join, onLeave }: { join: GuestJoin; onLeave: () => void }) 
                 <Icon name="gamepad" size="1.5em" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[0.75rem] font-bold tracking-wider uppercase opacity-55">Remote Play</p>
+                <p className="text-[0.75rem] font-bold opacity-55">Remote Play</p>
                 <p className="truncate text-[1.25rem] font-extrabold">
                   Session de <span data-no-i18n>{join.hostName}</span>
                 </p>

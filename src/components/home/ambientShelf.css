@@ -1,0 +1,68 @@
+/* Vitrine légère de « Ma collection » (`AmbientShelf.tsx`) : composition seule (transform, opacity). */
+.ibox-ambient-shelf {
+  container-type: size;
+}
+.ibox-ambient-ledge {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 21%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--vitrine-ledge) 30%, var(--vitrine-ledge) 70%, transparent);
+}
+.ibox-ambient-slot {
+  position: absolute;
+  left: 50%;
+  bottom: 22%;
+  height: 56cqh;
+  /* écart entre jaquettes : à peu près une demi-largeur de boîtier, en unités de la case */
+  transform: translateX(-50%) translateX(calc(var(--o) * 34cqh + var(--o) * 3cqw)) scale(calc(1 - min(var(--a), 1) * 0.2));
+  transform-origin: 50% 100%;
+  opacity: calc(1 - var(--a) * 0.16);
+  transition:
+    transform 0.7s cubic-bezier(0.22, 0.9, 0.25, 1),
+    opacity 0.5s ease;
+}
+.ibox-ambient-slot > div {
+  height: 100%;
+}
+/* emplacements extrêmes : invisibles, la jaquette qui entre ou sort s'y fond */
+.ibox-ambient-slot[data-edge] {
+  opacity: 0;
+}
+.ibox-ambient-slot[data-centre] {
+  z-index: 1;
+}
+.ibox-ambient-hop {
+  animation: ibox-ambient-hop 0.62s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  transform-origin: 50% 100%;
+}
+.ibox-ambient-wiggle {
+  animation: ibox-ambient-wiggle 0.8s ease-in-out both;
+  transform-origin: 50% 100%;
+}
+.ibox-ambient-turn {
+  animation: ibox-ambient-turn 0.9s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes ibox-ambient-hop {
+  0% { transform: translateY(0) scale(1, 1); }
+  18% { transform: translateY(0) scale(1.04, 0.94); }
+  48% { transform: translateY(-14%) scale(0.98, 1.03); }
+  78% { transform: translateY(0) scale(1.03, 0.96); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes ibox-ambient-wiggle {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-5deg); }
+  45% { transform: rotate(4deg); }
+  70% { transform: rotate(-2deg); }
+}
+@keyframes ibox-ambient-turn {
+  0% { transform: perspective(600px) rotateY(0); }
+  50% { transform: perspective(600px) rotateY(180deg) scale(0.96); }
+  100% { transform: perspective(600px) rotateY(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-ambient-slot { transition: none; }
+}

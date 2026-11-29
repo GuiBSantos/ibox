@@ -52,7 +52,7 @@ export function VersionPicker({ game, value, onChange }: { game: Game; value: Ga
   if (family.length < 2) return null;
   return (
     <div className="mb-3">
-      <div className="mb-1.5 text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Version</div>
+      <div className="mb-1.5 text-[0.72rem] font-extrabold text-ink-soft">Version</div>
       <div role="radiogroup" aria-label="Version à lancer" className="flex flex-wrap gap-1.5">
         {family.map((v) => {
           const active = v.id === value.id;
@@ -65,7 +65,7 @@ export function VersionPicker({ game, value, onChange }: { game: Game; value: Ga
               title={v.filePath}
               onClick={() => { if (!active) { sound.play("toggle"); onChange(v); } }}
               className={`ibox-focusable inline-flex h-9 max-w-[16rem] items-center gap-1.5 truncate rounded-full px-3.5 text-[0.84rem] font-bold [--ring-radius:999px] ${
-                active ? "bg-[var(--accent-deep)] text-on-accent shadow-sm" : "bg-white/70 text-ink-soft hover:text-ink"
+                active ? "bg-[var(--accent-key)] text-[var(--accent-key-on)] ring-2 ring-[var(--key-line)]" : "bg-white text-ink-soft ring-1 ring-[var(--ibox-line)] hover:text-ink"
               } ${v.missing ? "line-through opacity-60" : ""}`}
             >
               {versionLabel(v)}
@@ -123,7 +123,7 @@ export function VersionsModal({ game, onClose }: { game: Game; onClose: () => vo
               <Icon name={i === 0 ? "star" : "disc"} size="0.95em" filled={i === 0} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[0.92rem] font-bold text-ink">{versionLabel(v)}{i === 0 && <span className="ml-2 text-[0.72rem] font-extrabold text-[var(--accent-deep)] uppercase">principale</span>}</div>
+              <div className="truncate text-[0.92rem] font-bold text-ink">{versionLabel(v)}{i === 0 && <span className="ml-2 text-[0.72rem] font-extrabold text-[var(--accent-text)]">principale</span>}</div>
               <div className="truncate text-[0.75rem] font-semibold text-ink-faint" title={v.filePath}>
                 {v.filePath.split(/[\\/]/).pop()}{(v.playSeconds ?? 0) > 0 ? ` · ${formatPlayTime(v.playSeconds!)}` : ""}{v.missing ? " · introuvable" : ""}
               </div>
@@ -138,7 +138,7 @@ export function VersionsModal({ game, onClose }: { game: Game; onClose: () => vo
         ))}
       </div>
 
-      <div className="mt-5 mb-2 text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Ajouter une version</div>
+      <div className="mt-5 mb-2 text-[0.72rem] font-extrabold text-ink-soft">Ajouter une version</div>
       <input
         data-focusable
         aria-label={`Chercher un jeu ${getPlatform(game.platformId)?.shortName ?? ""}`}
@@ -162,7 +162,7 @@ export function VersionsModal({ game, onClose }: { game: Game; onClose: () => vo
               <span className="block truncate text-[0.9rem] font-bold text-ink">{g.title}{g.variants?.length ? ` (+${g.variants.length})` : ""}</span>
               <span className="block truncate text-[0.74rem] font-semibold text-ink-faint">{g.filePath.split(/[\\/]/).pop()}</span>
             </span>
-            {(variantKey(g.title) === key || g.duplicate) && <span className="rounded-full bg-[var(--ibox-sky)]/40 px-2 py-0.5 text-[0.7rem] font-extrabold text-[#2F7FB0]">Doublon probable</span>}
+            {(variantKey(g.title) === key || g.duplicate) && <span className="rounded-full bg-cream-deep px-2 py-0.5 text-[0.72rem] font-bold text-ink-soft">Doublon probable</span>}
           </button>
         ))}
         {!candidates.length && <p className="px-1 py-3 text-[0.86rem] text-ink-soft">{query ? "Aucun jeu correspondant sur cette console." : "Aucun doublon probable. Cherchez un jeu pour l’ajouter."}</p>}

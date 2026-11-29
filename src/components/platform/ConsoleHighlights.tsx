@@ -75,7 +75,7 @@ export function ConsoleHighlights({ platform, games }: { platform: Platform; gam
               sound.play(open === g.id ? "close" : "open");
               setOpen(open === g.id ? null : g.id);
             }}
-            className={`ibox-focusable inline-flex h-10 items-center gap-2 rounded-full px-4 text-[0.82rem] font-bold shadow-xs transition-colors duration-200 [--ring-radius:999px] ${open === g.id ? "bg-[var(--accent-deep)] text-on-accent" : "bg-white/70 text-ink-soft hover:bg-white hover:text-ink"}`}
+            className={`ibox-focusable inline-flex h-10 items-center gap-2 rounded-full px-4 text-[0.82rem] font-bold shadow-[var(--shadow-slab-sm)] transition-colors duration-200 [--ring-radius:999px] ${open === g.id ? "bg-[var(--accent-key)] text-[var(--accent-key-on)]" : "bg-white text-ink-soft hover:text-ink"}`}
           >
             <Icon name={g.icon} size="1.05em" />
             {g.label}
@@ -95,7 +95,7 @@ export function ConsoleHighlights({ platform, games }: { platform: Platform; gam
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: reduced ? 0 : -4, transition: { duration: reduced ? 0 : 0.12 } }}
             transition={{ duration: reduced ? 0 : 0.24, ease: EASE.out }}
-            className="absolute top-full left-0 mt-2 w-max max-w-full origin-top-left rounded-xl bg-white p-3 shadow-lg"
+            className="absolute top-full left-0 mt-2 w-max max-w-full origin-top-left rounded-xl bg-white p-3 shadow-[var(--shadow-slab)]"
           >
             <div className="flex gap-3 overflow-x-auto p-2">
               {active.list.map((game) => <MiniCover key={game.id} game={game} />)}

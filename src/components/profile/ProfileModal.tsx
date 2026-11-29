@@ -66,7 +66,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <label className="block text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase" htmlFor="profile-name">
+          <label className="block text-[0.75rem] font-extrabold text-ink-soft" htmlFor="profile-name">
             Nom affiché
           </label>
           <input
@@ -131,7 +131,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         <span className="mr-2 text-sm font-bold">Accent</span>
         {COLORS.map((color, i) => <button key={color} data-focusable aria-label={["Bleu", "Lavande", "Menthe", "Corail", "Jaune"][i]}
           aria-pressed={color === accent} onClick={() => setAccent(color)} style={{ background: color }}
-          className="ibox-focusable h-8 w-8 rounded-full aria-pressed:ring-2 aria-pressed:ring-ink" />)}
+          className="ibox-focusable h-9 w-9 rounded-full shadow-[inset_0_0_0_2.5px_var(--key-line),inset_0_-5px_0_rgba(74,46,55,0.14)] [--ring-radius:999px] aria-pressed:outline-[3.5px] aria-pressed:outline-offset-[3px] aria-pressed:outline-solid aria-pressed:outline-[var(--brand)]" />)}
       </div>
       </div>
 
@@ -171,25 +171,27 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
 export function ProfilePreview({ name, avatar, bio, accent = COLORS[0], game, banner }: {
   name: string; avatar: AvatarChoice | null; bio?: string; accent?: string; game?: string; banner?: string | null;
 }) {
-  const background = `radial-gradient(ellipse at 88% 15%, ${accent}, transparent 70%), linear-gradient(135deg, #fff3e4, #e8dcfa)`;
+  // sans image : un aplat de votre couleur, rien de plus
+  const background = `color-mix(in srgb, ${accent} 30%, #fff4f1)`;
   const featured = useLibrary((s) => s.realGames.find((g) => g.id === game));
   // sans jeu mis en avant, la bannière reprend l'illustration du dernier jeu lancé
   const recent = useLastPlayed();
   const scenery = featured ?? recent;
+  const sceneryHero = useMediaUrl(scenery, "hero");
+  const pictured = !!banner || !!sceneryHero;
   return (
-    <div className="relative isolate flex min-h-44 items-center gap-5 overflow-hidden rounded-xl px-6 py-5 text-[#344459]" style={{ background }}>
+    <div className="relative isolate flex min-h-44 items-center gap-5 overflow-hidden rounded-[1.75rem] px-6 py-5 text-[#4a2e37]" style={{ background }}>
       {banner ? (
         <>
           <img src={banner} alt="" aria-hidden draggable={false} className="absolute inset-0 -z-10 h-full w-full object-cover" />
-          {/* voiles : pseudo lisible à gauche, logo lisible à droite */}
-          <div aria-hidden className="absolute inset-0 -z-10" style={{ background: `linear-gradient(90deg, rgba(255,250,244,0.95) 0%, rgba(255,250,244,0.8) 38%, rgba(255,250,244,0.1) 62%, rgba(15,20,35,0.45) 100%), radial-gradient(ellipse at 90% 110%, ${accent}66, transparent 60%)` }} />
         </>
-      ) : scenery && <BannerScenery key={scenery.id} game={scenery} accent={accent} />}
-      <div className="rounded-full p-1.5 shadow-[0_10px_28px_rgba(30,40,70,0.22)]" style={{ background: `linear-gradient(140deg, #ffffff, ${accent})` }}>
+      ) : scenery && <BannerScenery key={scenery.id} game={scenery} />}
+      <div className="rounded-full bg-white p-1 shadow-[inset_0_0_0_3px_#4a2e37,0_4px_0_#4a2e37]">
         <Avatar size={90} name={name} choice={avatar} />
       </div>
-      <div className="min-w-0">
-        <h2 className="break-words font-display text-3xl font-semibold drop-shadow-[0_1px_0_rgba(255,255,255,0.6)]">{name.trim() || "Joueur"}</h2>
+      {/* sur une image, le nom se pose sur une étiquette guimauve pleine : lisible sans voile */}
+      <div className={`min-w-0 ${pictured ? "rounded-2xl bg-[#fff4f1] px-4 py-3 shadow-[inset_0_0_0_2.5px_#4a2e37,0_4px_0_#4a2e37]" : ""}`}>
+        <h2 className="break-words font-display text-3xl font-semibold">{name.trim() || "Joueur"}</h2>
         {bio && <p className="mt-1 break-words text-sm font-semibold">{bio}</p>}
         {recent && (
           <div className="ibox-light-surface mt-3 inline-flex max-w-full">
@@ -202,20 +204,11 @@ export function ProfilePreview({ name, avatar, bio, accent = COLORS[0], game, ba
   );
 }
 
-/** Illustration du jeu en fond de bannière, fondue vers la gauche pour garder le nom lisible. */
-function BannerScenery({ game, accent }: { game: Game; accent: string }) {
+/** Illustration du jeu en fond de bannière, nette, sans voile. */
+function BannerScenery({ game }: { game: Game }) {
   const hero = useMediaUrl(game, "hero");
   if (!hero) return null;
-  return (
-    <>
-      <img src={hero} alt="" aria-hidden draggable={false} className="ibox-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10"
-        style={{ background: `linear-gradient(90deg, rgba(255,250,244,0.96) 0%, rgba(255,250,244,0.82) 34%, rgba(255,250,244,0.15) 72%), radial-gradient(ellipse at 90% 110%, ${accent}66, transparent 60%)` }}
-      />
-    </>
-  );
+  return <img src={hero} alt="" aria-hidden draggable={false} className="ibox-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />;
 }
 
 function FeaturedLogo({ game }: { game: Game }) {

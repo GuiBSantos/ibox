@@ -23,10 +23,11 @@ import {
 export const INTRO_CLASS = "ibox-intro";
 const PLAYED_KEY = "ibox.introPlayed";
 const NS = "http://www.w3.org/2000/svg";
-const INK = "#48262C";
-const RIM = "M239 77 Q256 68 273 77 L445 167 Q462 176 455 190 Q452 196 444 200 L273 290 Q256 299 239 290 L68 200 Q51 191 57 177 Q60 171 68 167 Z";
-const BODY = "M57 181 L455 181 L437 331 Q436 347 421 356 L273 436 Q256 445 239 436 L91 356 Q76 347 75 331 Z";
-const OPENING = "M246 106 Q256 101 266 106 L408 180 Q416 184 408 188 L266 263 Q256 268 246 263 L104 188 Q96 184 104 180 Z";
+// logo arrondi (public/logo.svg) : rebord en coussin, corps dodu, creux aux coins ronds
+const INK = "#4A2E37";
+const RIM = "M300.7 102.4 L411.3 157.6 Q456 180 411.3 202.4 L300.7 257.6 Q256 280 211.3 257.6 L100.7 202.4 Q56 180 100.7 157.6 L211.3 102.4 Q256 80 300.7 102.4 Z";
+const BODY = "M84 188 L428 188 L422 326 Q419 354 396 367 L284 431 Q256 445 228 431 L116 367 Q93 354 90 326 Z";
+const OPENING = "M282.8 121.4 L373.2 166.6 Q400 180 373.2 193.4 L282.8 238.6 Q256 252 229.2 238.6 L138.8 193.4 Q112 180 138.8 166.6 L229.2 121.4 Q256 108 282.8 121.4 Z";
 /** Échelle du logo dans la scène (1600 × 900). */
 const S = 0.8;
 /** Hauteur du centre de la scène (sur 900) : la boîte et le mot au milieu de l'écran. */
@@ -108,29 +109,29 @@ const SCENE = `
     <ellipse data-k="shadow" cx="0" cy="98" rx="185" ry="22" fill="url(#ibox-intro-shadow)"/>
     <g data-k="logo">
       <g clip-path="url(#ibox-intro-body)">
-        <path fill="#F2695D" d="M45 170 H256 V450 H45 Z"/>
-        <path fill="#D94A48" d="M256 170 H467 V450 H256 Z"/>
-        <path d="M256 276 V440" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/>
+        <path fill="#FF7A6B" d="M40 170 H256 V460 H40 Z"/>
+        <path fill="#E5524E" d="M256 170 H472 V460 H256 Z"/>
+        <path d="M256 284 V434" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/>
+        <path d="M104 236 Q106 290 118 330" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".35"/>
       </g>
-      <path d="${BODY}" fill="none" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>
-      <use href="#ibox-intro-rim" fill="#FF8876" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>
+      <path d="${BODY}" fill="none" stroke="${INK}" stroke-width="15" stroke-linejoin="round"/>
+      <use href="#ibox-intro-rim" fill="#FF9484" stroke="${INK}" stroke-width="15" stroke-linejoin="round"/>
       <g clip-path="url(#ibox-intro-open)">
-        <path fill="#C64643" d="M90 97 H256 V280 H90 Z"/>
-        <path fill="#A33538" d="M256 97 H425 V280 H256 Z"/>
-        <path d="M91 270 L256 190 L421 270 L256 350 Z" fill="#E65A51"/>
-        <path d="M256 106 V190" stroke="#873134" stroke-width="5" stroke-linecap="round"/>
+        <path fill="#CC4A47" d="M100 100 H256 V270 H100 Z"/>
+        <path fill="#AE3B3E" d="M256 100 H412 V270 H256 Z"/>
+        <path d="M104 262 Q256 160 408 262 Q256 364 104 262 Z" fill="#EE625A"/>
         <rect data-k="floor" x="60" y="80" width="400" height="220" fill="url(#ibox-intro-floor)" opacity="0"/>
       </g>
-      <path d="${OPENING}" fill="none" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>
+      <path d="${OPENING}" fill="none" stroke="${INK}" stroke-width="11" stroke-linejoin="round"/>
       <image data-k="seam" x="0" y="20" width="512" height="330" opacity="0"/>
       <g data-k="lid">
         <g transform="translate(0 22)">
-          <use href="#ibox-intro-rim" fill="#EE6257" clip-path="url(#ibox-intro-left)"/>
-          <use href="#ibox-intro-rim" fill="#C8403E" clip-path="url(#ibox-intro-right)"/>
-          <use href="#ibox-intro-rim" fill="none" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>
+          <use href="#ibox-intro-rim" fill="#FF7A6B" clip-path="url(#ibox-intro-left)"/>
+          <use href="#ibox-intro-rim" fill="#E5524E" clip-path="url(#ibox-intro-right)"/>
+          <use href="#ibox-intro-rim" fill="none" stroke="${INK}" stroke-width="15" stroke-linejoin="round"/>
           <path d="M256 280 V296" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
         </g>
-        <use href="#ibox-intro-rim" fill="url(#ibox-intro-lid)" stroke="${INK}" stroke-width="12" stroke-linejoin="round"/>
+        <use href="#ibox-intro-rim" fill="url(#ibox-intro-lid)" stroke="${INK}" stroke-width="15" stroke-linejoin="round"/>
         <use href="#ibox-intro-rim" fill="url(#ibox-intro-panel)" transform="translate(256 184) scale(.72) translate(-256 -184)"/>
       </g>
       <circle data-k="anchor" cx="256" cy="186" r="1" fill="none"/>

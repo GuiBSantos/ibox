@@ -1,4 +1,5 @@
 import { compat } from "@/theme/cssCompat";
+import { useCssVar } from "@/theme/useCssVar";
 import { SPRING, TWEEN } from "@/motion/tokens";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { FrameCap } from "../FrameCap";
@@ -57,8 +58,29 @@ const WINDOW = 10;
 const TRACK_Y = 0.34;
 /** Hauteur d'un boîtier rangé, en fraction de la hauteur de la vue. */
 const CASE_SHARE = 0.46;
+/**
+ * Vitrine de l'accueil : sans titre ni actions dessous, la rangée se pose un peu au-dessus du
+ * milieu de la case (place pour le reflet au sol) et les boîtiers y sont plus grands.
+ */
+const AMBIENT_TRACK_Y = 0.46;
+const AMBIENT_SHARE = 0.66;
 /** Durée du tour que fait le boîtier tiré au hasard. */
 const CHEER_MS = 820;
+/** Figures de la vitrine de l'accueil, jouées par le boîtier du milieu. */
+export type Trick =
+  | "hop" | "frontflip" | "backflip" | "halfflip" | "flipflop" | "wiggle" | "spin" | "cartwheel" | "nod" | "peek"
+  | "pop" | "heartbeat" | "drop" | "moonwalk" | "dizzy" | "shake"
+  // figures de groupe : toute la rangée, en vague depuis la gauche
+  | "wave" | "domino";
+const TRICK_MS: Record<Trick, number> = {
+  hop: 760, frontflip: 900, backflip: 950, halfflip: 1500, flipflop: 1400, wiggle: 700, spin: 950, cartwheel: 1000,
+  nod: 900, peek: 1600, pop: 650, heartbeat: 900, drop: 900, moonwalk: 1300, dizzy: 1300, shake: 800, wave: 700, domino: 900,
+};
+/** Figures jouées par toute la rangée, chaque boîtier avec ce décalage (ms) par place. */
+const GROUP_TRICKS: ReadonlySet<Trick> = new Set(["wave", "domino"]);
+const GROUP_STEP_MS = 85;
+/** Toutes les figures, pour le tirage de la vitrine. */
+export const TRICKS = Object.keys(TRICK_MS) as Trick[];
 /** Délai avant de charger le décor d'une sélection stabilisée. */
 const DECOR_SETTLE_MS = 300;
 /** Distance de la caméra, en largeurs de boîtier (perspective du carrousel). */
@@ -202,6 +224,7 @@ function FlowCase({
   spin,
   bump,
   cheer,
+  trick,
   leaving,
   flown,
   returning,
@@ -222,6 +245,8 @@ function FlowCase({
   bump: { current: { dir: number; at: number } };
   /** Instant où le tirage au hasard s'est posé sur le boîtier choisi : il fait un tour sur lui-même. */
   cheer: { current: number };
+  /** Figure de la vitrine (saut, salto, demi-tour, dandinement, toupie) et son instant de départ. */
+  trick?: { current: { kind: Trick; at: number } };
   leaving: boolean;
   flown: boolean;
   returning: boolean;
@@ -306,10 +331,116 @@ function FlowCase({
     b.position.x = kb >= 0 && kb < 1 ? bump.current.dir * Math.sin(Math.PI * kb) * bw * 0.045 : 0;
     // tirage au hasard : le boîtier tiré se soulève et fait un tour complet, puis se repose de face
     const kc = selected && !reduced && cheer.current >= 0 ? (performance.now() - cheer.current) / CHEER_MS : 1;
+    b.rotation.x = 0;
+    b.rotation.z = 0;
     if (kc >= 0 && kc < 1) {
       b.rotation.y += SLIDE(kc) * Math.PI * 2;
       b.position.y = Math.sin(Math.PI * kc) * spec.height * 0.07;
     } else b.position.y = 0;
+    // figures de la vitrine (le boîtier du milieu, ou toute la rangée en vague)
+    b.scale.setScalar(1);
+    const tk = trick?.current;
+    if (tk && tk.at >= 0 && !reduced && (selected || GROUP_TRICKS.has(tk.kind))) {
+      // vague : part du boîtier visible le plus à gauche (environ quatre places avant le milieu)
+      const delay = GROUP_TRICKS.has(tk.kind) ? Math.max(0, offset + 4) * GROUP_STEP_MS : 0;
+      const kt = (performance.now() - tk.at - delay) / TRICK_MS[tk.kind];
+      if (kt >= 0 && kt < 1) {
+        const h = spec.height;
+        const arc = Math.sin(Math.PI * kt);
+        switch (tk.kind) {
+          case "hop": {
+            // deux bonds, le second plus petit
+            const bounce = kt < 0.6 ? Math.sin(Math.PI * (kt / 0.6)) : Math.sin(Math.PI * ((kt - 0.6) / 0.4)) * 0.45;
+            b.position.y = bounce * h * 0.16;
+            break;
+          }
+          case "frontflip":
+            b.position.y = arc * h * 0.32;
+            b.rotation.x = SLIDE(kt) * Math.PI * 2;
+            break;
+          case "backflip":
+            b.position.y = arc * h * 0.34;
+            b.rotation.x = -SLIDE(kt) * Math.PI * 2;
+            break;
+          case "halfflip": {
+            // demi-tour en l'air : montre son dos, s'y attarde, puis revient de face
+            const go = Math.min(1, kt / 0.35), back = Math.max(0, (kt - 0.65) / 0.35);
+            b.rotation.y += (SLIDE(go) - SLIDE(back)) * Math.PI;
+            b.position.y = (kt < 0.35 ? Math.sin(Math.PI * go) : kt > 0.65 ? Math.sin(Math.PI * back) : 0) * h * 0.06;
+            break;
+          }
+          case "flipflop": {
+            // deux demi-tours d'affilée, comme une page qu'on tourne et qu'on retourne
+            const k1 = Math.min(1, kt / 0.45), k2 = Math.max(0, (kt - 0.55) / 0.45);
+            b.rotation.y += (SLIDE(k1) + SLIDE(k2)) * Math.PI;
+            b.position.y = (kt < 0.45 ? Math.sin(Math.PI * k1) : kt > 0.55 ? Math.sin(Math.PI * k2) : 0) * h * 0.08;
+            break;
+          }
+          case "wiggle":
+            b.rotation.z = Math.sin(kt * Math.PI * 4) * 0.16 * (1 - kt);
+            break;
+          case "spin":
+            // toupie : deux tours rapides sur place
+            b.rotation.y += SLIDE(kt) * Math.PI * 4;
+            b.position.y = arc * h * 0.06;
+            break;
+          case "cartwheel":
+            // roue sur le côté
+            b.rotation.z = -SLIDE(kt) * Math.PI * 2;
+            b.position.y = arc * h * 0.22;
+            break;
+          case "nod":
+            // salut : deux petites révérences vers l'avant
+            b.rotation.x = Math.abs(Math.sin(kt * Math.PI * 2)) * 0.32;
+            break;
+          case "peek": {
+            // se hisse, regarde à gauche puis à droite, et redescend
+            const up = Math.min(1, kt / 0.2) * Math.min(1, (1 - kt) / 0.2);
+            b.position.y = SLIDE(up) * h * 0.1;
+            b.rotation.y += Math.sin(Math.max(0, kt - 0.15) / 0.7 * Math.PI * 2) * 0.55 * up;
+            break;
+          }
+          case "pop":
+            // gonfle d'un coup puis reprend sa taille, avec un petit rebond
+            b.scale.setScalar(1 + Math.sin(Math.PI * kt) * 0.16 * (1 - kt * 0.4));
+            break;
+          case "heartbeat": {
+            // deux battements, le second plus fort
+            const beat = (c: number, w: number) => Math.max(0, 1 - Math.abs(kt - c) / w);
+            b.scale.setScalar(1 + beat(0.25, 0.14) * 0.08 + beat(0.55, 0.16) * 0.13);
+            break;
+          }
+          case "drop":
+            // s'enfonce, puis rebondit plus haut que sa place
+            b.position.y = (kt < 0.3 ? -Math.sin((kt / 0.3) * Math.PI / 2) * 0.09 : Math.sin(((kt - 0.3) / 0.7) * Math.PI) * 0.22 - (1 - Math.min(1, (kt - 0.3) / 0.15)) * 0.09) * h;
+            break;
+          case "moonwalk":
+            // glisse en arrière et en avant, penché
+            b.position.x += Math.sin(kt * Math.PI * 2) * bw * 0.14;
+            b.rotation.z = Math.sin(kt * Math.PI * 2) * -0.12;
+            break;
+          case "dizzy":
+            // tourne lentement en titubant
+            b.rotation.y += SLIDE(kt) * Math.PI * 2;
+            b.rotation.z = Math.sin(kt * Math.PI * 6) * 0.14 * arc;
+            b.position.y = arc * h * 0.04;
+            break;
+          case "shake":
+            // fait « non » de la tête
+            b.rotation.y += Math.sin(kt * Math.PI * 6) * 0.35 * (1 - kt);
+            break;
+          case "wave":
+            // la ola : chaque boîtier saute à son tour
+            b.position.y = arc * h * 0.12;
+            break;
+          case "domino":
+            // chaque boîtier se penche à son tour puis se redresse
+            b.rotation.z = -arc * 0.22;
+            b.position.x += arc * bw * 0.06;
+            break;
+        }
+      }
+    }
 
     // reflet qui suit l'angle, voile sur les boîtiers de côté, éclat à l'arrivée
     if (selected && !wasSelected.current) sheenAt.current = time + 0.5;
@@ -368,16 +499,16 @@ function FlowCase({
  * de boîtier ; le champ s'ajuste pour qu'un boîtier rangé occupe toujours la
  * même part de la hauteur, et le centre de la rangée est placé à 42 % du haut.
  */
-function FlowCamera({ spec, reduced }: { spec: CaseSpec; reduced: boolean }) {
+function FlowCamera({ spec, reduced, trackY = TRACK_Y, share = CASE_SHARE }: { spec: CaseSpec; reduced: boolean; trackY?: number; share?: number }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const pointer = useThree((s) => s.pointer);
   const dist = PERSPECTIVE * spec.width;
   useLayoutEffect(() => {
-    camera.fov = (2 * Math.atan(spec.height / (CASE_SHARE * 2 * dist))) / DEG;
-    camera.setViewOffset(size.width, size.height, 0, (0.5 - TRACK_Y) * size.height, size.width, size.height);
+    camera.fov = (2 * Math.atan(spec.height / (share * 2 * dist))) / DEG;
+    camera.setViewOffset(size.width, size.height, 0, (0.5 - trackY) * size.height, size.width, size.height);
     camera.updateProjectionMatrix();
-  }, [camera, size.width, size.height, spec.height, dist]);
+  }, [camera, size.width, size.height, spec.height, dist, trackY, share]);
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);
     // parallaxe très légère avec le pointeur
@@ -467,7 +598,15 @@ function backdropOf(game: Game): Promise<{ url: string; wide: boolean }> {
   return p;
 }
 
-function Backdrop({ game, tint }: { game: Game; tint: string }) {
+function Backdrop({ game, tint, trackY = TRACK_Y, base = "#07070c", veil = "5 6 12", vignette = "rgba(0,0,0,.55)" }: {
+  game: Game;
+  tint: string;
+  trackY?: number;
+  /** vitrine : couleurs du thème (fond sous les illustrations, voile en « r g b », vignette) */
+  base?: string;
+  veil?: string;
+  vignette?: string;
+}) {
   const [layer, setLayer] = useState<{ key: string; url: string; wide: boolean }>();
   useEffect(() => {
     let live = true;
@@ -483,7 +622,7 @@ function Backdrop({ game, tint }: { game: Game; tint: string }) {
     };
   }, [game]);
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: compat(`color-mix(in oklab, ${tint} 18%, #07070c)`), transition: "background .6s" }}>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: compat(`color-mix(in oklab, ${tint} 18%, ${base})`), transition: "background .6s" }}>
       <AnimatePresence initial={false} mode="wait">
         {layer && (
           <motion.div
@@ -498,10 +637,10 @@ function Backdrop({ game, tint }: { game: Game; tint: string }) {
         )}
       </AnimatePresence>
       {/* voile teinté et vignette : les boîtiers et le texte restent lisibles */}
-      <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, rgba(5,6,12,.7), rgba(5,6,12,.52) 30%, rgba(5,6,12,.62) 62%, rgba(5,6,12,.88))` }} />
+      <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, rgb(${veil} / .7), rgb(${veil} / .52) 30%, rgb(${veil} / .62) 62%, rgb(${veil} / .88))` }} />
       <div
         className="absolute inset-0"
-        style={{ background: `radial-gradient(ellipse 80% 70% at 50% ${TRACK_Y * 100}%, transparent 35%, rgba(0,0,0,.55) 100%)` }}
+        style={{ background: `radial-gradient(ellipse 80% 70% at 50% ${trackY * 100}%, transparent 35%, ${vignette} 100%)` }}
       />
     </div>
   );
@@ -520,8 +659,22 @@ export function ShelfView({
   reduced,
   onOpen,
   mixed = false,
+  ambient = false,
+  paused = false,
 }: {
   games: Game[];
+  /**
+   * Vitrine (case « Ma collection » de l'accueil) : ni clavier, ni onglets, ni titre ; la rangée
+   * vit seule, avec de temps en temps une petite scène tirée au hasard.
+   */
+  ambient?: boolean;
+  /**
+   * Vitrine hors de vue (case sortie de l'écran, accueil en personnalisation) : ni figure ni
+   * cadence d'images ; une image n'est redessinée que si la case change de taille ou qu'une
+   * jaquette arrive (rendu « à la demande », sinon le canevas redimensionné resterait vide). Le
+   * contexte WebGL est gardé pour repartir sans attente.
+   */
+  paused?: boolean;
   /** Résultats d'une recherche : toutes les consoles sur une même rangée. */
   mixed?: boolean;
   returnGameId?: string;
@@ -534,7 +687,16 @@ export function ShelfView({
   const asleep = useInterfaceSleep((s) => s.asleep);
   const scenePaused = useScenePause((s) => s.paused) || asleep;
   // profil graphique : définition et rythme d'images (Steam Deck, économie d'énergie)
-  const graphics = useGraphics();
+  const budget = useGraphics();
+  // vitrine : couleurs du thème (nuit cacao d'iBox par défaut), relues quand le thème change
+  const vitrineBase = useCssVar("--vitrine-base", "#07070c");
+  const vitrineFog = useCssVar("--vitrine-fog", "#090a12");
+  const vitrineFloor = useCssVar("--vitrine-floor", "rgba(0,0,0,.45)");
+  const vitrineVeil = useCssVar("--vitrine-veil", "5 6 12");
+  const vitrineVignette = useCssVar("--vitrine-vignette", "rgba(0,0,0,.55)");
+  // vitrine : dessinée seulement quand elle bouge (un pas toutes les 3 s environ), même au palier
+  // fort où l'étagère principale dessine en continu
+  const graphics = ambient && !budget.idle ? { ...budget, idle: true } : budget;
   // paliers modestes et consoles à 3 ou 4 Go : moins de boîtiers gardés hors de l'écran que le
   // plafond de `useCaseTextures` ; Android qui manque de mémoire (jeu lancé) : tout l'inutilisé part
   const keep = graphics.keep;
@@ -553,7 +715,17 @@ export function ShelfView({
   /** Chaque retour d'une fiche (étagère gardée en vie) repose la rangée comme un montage. */
   const [visit, setVisit] = useState(0);
   const [shelfIndex, setShelfIndex] = useState(returnAt?.row ?? 0);
-  const [picks, setPicks] = useState<Record<string, number>>(() => (returnAt ? { [shelves[returnAt.row].id]: returnAt.index } : {}));
+  const [picks, setPicks] = useState<Record<string, number>>(() => {
+    if (returnAt) return { [shelves[returnAt.row].id]: returnAt.index };
+    // vitrine : part d'un des premiers jeux de la rangée (leurs jaquettes arrivent tout de suite),
+    // assez loin du bord pour avoir des boîtiers des deux côtés
+    const first = shelves[0];
+    if (ambient && first && first.games.length > 7) {
+      const hi = Math.min(first.games.length - 4, 18);
+      return { [first.id]: 4 + Math.floor(Math.random() * Math.max(1, hi - 4)) };
+    }
+    return {};
+  });
   const [leaving, setLeaving] = useState(false);
   const [flown, setFlown] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -568,6 +740,7 @@ export function ShelfView({
   // tirage au hasard en cours : la rangée défile seule jusqu'au jeu tiré
   const [drawing, setDrawing] = useState(false);
   const cheer = useRef(-1);
+  const trick = useRef<{ kind: Trick; at: number }>({ kind: "hop", at: -1 });
   const groups = useRef(new Map<string, Group>());
   const three = useRef<{ camera: Camera; gl: WebGLRenderer } | null>(null);
   const register = (id: string, g: Group | null) => {
@@ -583,6 +756,7 @@ export function ShelfView({
   useEffect(wakeScenes);
 
   const shelf = shelves[Math.min(shelfIndex, shelves.length - 1)];
+  const trackY = ambient ? AMBIENT_TRACK_Y : TRACK_Y;
   const pickOf = (s: Shelf) => Math.min(picks[s.id] ?? 0, s.games.length - 1);
   const index = shelf ? pickOf(shelf) : 0;
   const sel = shelf?.games[index];
@@ -651,7 +825,7 @@ export function ShelfView({
     // halo aux couleurs de la vraie jaquette
     let live = true;
     const timer = window.setTimeout(() => {
-      focusAmbientGame(sel);
+      if (!ambient) focusAmbientGame(sel);
       void loadAssets(sel).then((a) => live && setGlow(a.hasCover ? a.palette[1] : null));
     }, DECOR_SETTLE_MS);
     return () => {
@@ -705,7 +879,7 @@ export function ShelfView({
       wakeScenes();
       return;
     }
-    sound.play("move");
+    if (!ambient) sound.play("move");
     setPicks((p) => ({ ...p, [shelf.id]: next }));
   };
 
@@ -826,7 +1000,8 @@ export function ShelfView({
   const drawRef = useRef(draw);
   drawRef.current = draw;
   useEffect(() => {
-    if (!active) return;
+    // la vitrine de l'accueil ne joue pas le tirage : il revient à la vraie étagère
+    if (!active || ambient) return;
     const run = () => drawRef.current();
     // la demande n'est consommée qu'au moment de tirer : un montage annulé (mode strict) ne la perd pas
     const waiting = drawPending() ? window.setTimeout(() => takeDraw() && run(), reduced ? 0 : 900) : undefined;
@@ -838,9 +1013,52 @@ export function ShelfView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
+  // vitrine : la rangée défile seule à un pas tranquille (un boîtier toutes les 2,8 à 3,6 s), avec
+  // de temps en temps une courte course ; le boîtier qui arrive au milieu fait souvent une figure (saut,
+  // salto, demi-tour, dandinement, toupie, coup d'épaule), jamais deux fois la même de suite
+  const lastTrick = useRef<Trick | "bump" | null>(null);
+  useEffect(() => {
+    if (!ambient || reduced || paused || !active || !shelf || shelf.games.length < 2) return;
+    let timer = 0;
+    let at = pickOf(shelf);
+    const n = shelf.games.length;
+    const go = (to: number) => { at = ((to % n) + n) % n; setPicks((p) => ({ ...p, [shelf.id]: at })); wakeScenes(); };
+    const play = () => {
+      const kinds: (Trick | "bump")[] = [...TRICKS, "bump"];
+      let kind = kinds[Math.floor(Math.random() * kinds.length)];
+      if (kind === lastTrick.current) kind = kinds[(kinds.indexOf(kind) + 1) % kinds.length];
+      lastTrick.current = kind;
+      if (kind === "bump") bump.current = { dir: Math.random() < 0.5 ? -1 : 1, at: performance.now() };
+      else trick.current = { kind, at: performance.now() };
+      wakeScenes();
+    };
+    const next = () => {
+      timer = window.setTimeout(() => {
+        if (!document.hidden && !useInterfaceSleep.getState().asleep) {
+          const roll = Math.random();
+          if (roll < 0.1) {
+            // course : deux à quatre boîtiers d'affilée, puis le dernier arrivé fait une figure
+            const steps = 2 + Math.floor(Math.random() * 3);
+            for (let s = 1; s <= steps; s++) later(() => go(at + 1), s * 260);
+            later(play, steps * 260 + 450);
+          } else {
+            go(at + 1);
+            // le boîtier vient de se poser au milieu : une figure, un peu plus d'une fois sur deux
+            if (roll < 0.65) later(play, 600);
+          }
+        }
+        next();
+      }, 2800 + Math.random() * 800);
+    };
+    next();
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ambient, reduced, paused, active, shelf?.id, shelf?.games.length]);
+
   const flip = () => {
     if (leaving || drawing || !sel) return;
-    sound.play(flipped ? "close" : "open");
+    // un petit son doux : on retourne le boîtier, on n'ouvre rien
+    sound.play("tap");
     setFlipped((f) => !f);
   };
 
@@ -877,14 +1095,18 @@ export function ShelfView({
   const meta = [sel.year, sel.genre, sel.publisher].filter(Boolean).join(" · ");
 
   return (
-    <div className="relative h-full overflow-hidden bg-[#07070c] text-[#f3f5fb] select-none">
-      <Backdrop game={sel} tint={theme.deep} />
+    <div
+      className="relative h-full overflow-hidden bg-[#07070c] text-[#f3f5fb] select-none"
+      // vitrine : nuit cacao d'iBox (ou fond du thème), éclairée doucement derrière le boîtier du milieu
+      style={ambient ? { background: `radial-gradient(ellipse 55% 70% at 50% ${trackY * 100}%, var(--vitrine-glow) 0%, var(--vitrine-mid) 55%, var(--vitrine-deep) 100%)` } : undefined}
+    >
+      <Backdrop game={sel} tint={theme.deep} trackY={trackY} {...(ambient ? { base: vitrineBase, veil: vitrineVeil, vignette: vitrineVignette } : {})} />
 
       {/* halo qui respire derrière le jeu choisi, et lueur au sol */}
       <div
         className="ibox-shelf-soft pointer-events-none absolute left-1/2 aspect-[4/3] w-[44%] -translate-x-1/2 -translate-y-1/2"
         style={{
-          top: `${TRACK_Y * 100}%`,
+          top: `${trackY * 100}%`,
           background: compat(`radial-gradient(closest-side, color-mix(in srgb, ${halo} 55%, transparent), transparent)`),
           filter: "blur(26px)",
           opacity: leaving ? 0 : 1,
@@ -895,34 +1117,38 @@ export function ShelfView({
       <div
         className="pointer-events-none absolute left-1/2 h-[18%] w-[min(1400px,140%)] -translate-x-1/2"
         style={{
-          top: `calc(${TRACK_Y * 100}% + 26%)`,
-          background: compat(`radial-gradient(ellipse 14% 22% at 50% 18%, color-mix(in srgb, ${halo} 45%, transparent), transparent 75%), radial-gradient(ellipse 50% 30% at 50% 30%, rgba(0,0,0,.45), transparent 70%)`),
+          top: `calc(${trackY * 100}% + 26%)`,
+          background: compat(`radial-gradient(ellipse 14% 22% at 50% 18%, color-mix(in srgb, ${halo} 45%, transparent), transparent 75%), radial-gradient(ellipse 50% 30% at 50% 30%, ${ambient ? vitrineFloor : "rgba(0,0,0,.45)"}, transparent 70%)`),
           transition: "background .6s",
         }}
       />
 
       <div
-        data-focusable
-        data-nav-capture="xy"
-        data-autofocus
-        data-focus-id="shelf"
-        tabIndex={0}
-        role="listbox"
-        aria-label="Étagère de jeux. Gauche et droite pour parcourir, haut et bas pour changer de console, Entrée pour ouvrir, F pour retourner le boîtier."
-        aria-activedescendant={`shelf-${sel.id}`}
-        onKeyDown={onKeyDown}
-        onPointerDown={onSwipeDown}
-        onPointerMove={onSwipeMove}
-        onPointerUp={onSwipeUp}
-        onPointerCancel={onSwipeUp}
-        onWheel={(e) => {
+        {...(ambient
+          ? { "aria-hidden": true, tabIndex: -1 }
+          : {
+              "data-focusable": true,
+              "data-nav-capture": "xy",
+              "data-autofocus": true,
+              "data-focus-id": "shelf",
+              tabIndex: 0,
+              role: "listbox",
+              "aria-label": "Étagère de jeux. Gauche et droite pour parcourir, haut et bas pour changer de console, Entrée pour ouvrir, F pour retourner le boîtier.",
+              "aria-activedescendant": `shelf-${sel.id}`,
+              onKeyDown,
+              onPointerDown: onSwipeDown,
+              onPointerMove: onSwipeMove,
+              onPointerUp: onSwipeUp,
+              onPointerCancel: onSwipeUp,
+            })}
+        onWheel={ambient ? undefined : (e) => {
           const now = performance.now();
           if (now - lastWheel.current < 140 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 4) return;
           lastWheel.current = now;
           if (e.shiftKey && shelves.length > 1) changeShelf(shelfIndex + (e.deltaY > 0 ? 1 : -1));
           else select(index + (e.deltaY > 0 || e.deltaX > 0 ? 1 : -1));
         }}
-        className="ibox-focusable absolute inset-0 touch-none rounded-xl outline-none [--ring-radius:var(--radius-xl)]"
+        className={`ibox-focusable absolute inset-0 touch-none rounded-xl outline-none [--ring-radius:var(--radius-xl)] ${ambient ? "pointer-events-none" : ""}`}
         style={{
           opacity: swap === "out" ? 0 : 1,
           transform: swap === "out" ? "translateY(18px)" : "none",
@@ -933,16 +1159,16 @@ export function ShelfView({
           // l'anticrénelage se choisit à la création du contexte : un changement de palier remonte la scène
           key={graphics.antialias ? "msaa" : "no-msaa"}
           flat
-          frameloop={scenePaused || !active ? "never" : graphics.fps || graphics.idle ? "demand" : "always"}
+          frameloop={scenePaused || !active ? "never" : paused || graphics.fps || graphics.idle ? "demand" : "always"}
           dpr={graphics.dpr}
           camera={{ fov: 32, position: [0, 0, PERSPECTIVE * ref.width], near: 0.1, far: 60 }}
           gl={{ antialias: graphics.antialias, alpha: true, powerPreference: "high-performance" }}
           style={{ borderRadius: "inherit" }}
           onCreated={({ gl }) => tuneRenderer(gl)}
         >
-          {(graphics.fps || graphics.idle) && !scenePaused && active && <FrameCap fps={graphics.fps} idle={graphics.idle} />}
-          <fog attach="fog" args={["#090a12", PERSPECTIVE * ref.width + 1.5, PERSPECTIVE * ref.width + 9]} />
-          <FlowCamera spec={ref} reduced={reduced} />
+          {(graphics.fps || graphics.idle) && !scenePaused && !paused && active && <FrameCap fps={graphics.fps} idle={graphics.idle} />}
+          <fog attach="fog" args={[ambient ? vitrineFog : "#090a12", PERSPECTIVE * ref.width + 1.5, PERSPECTIVE * ref.width + 9]} />
+          <FlowCamera spec={ref} reduced={reduced} trackY={trackY} share={ambient ? AMBIENT_SHARE : CASE_SHARE} />
           <FlowLights tint={theme.primary} on={!leaving} spec={ref} />
           <CaptureThree target={three} />
           <group key={`${shelf.id}:${visit}`}>
@@ -960,6 +1186,7 @@ export function ShelfView({
                   spin={spin}
                   bump={bump}
                   cheer={cheer}
+                  trick={trick}
                   leaving={leaving}
                   flown={flown}
                   returning={!!returnAt && shelfIndex === returnAt.row && i === returnAt.index && !reduced}
@@ -974,6 +1201,7 @@ export function ShelfView({
         </Canvas>
       </div>
 
+      {!ambient && (<>
       {/* en-tête : la console et ses jeux, onglets des consoles, position */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-end gap-4 px-7 pt-4">
         <div className="flex flex-col items-end gap-2.5">
@@ -1006,15 +1234,19 @@ export function ShelfView({
           </div>
         </div>
       </div>
+      </>)}
 
+      {!ambient && (<>
       {/* logo de la console qui arrive en flottant au changement de rangée, puis repart vers le bas */}
       <AnimatePresence>
         {banner && <ConsoleLogoBanner key={banner.key} platform={banner.platform} />}
       </AnimatePresence>
+      </>)}
 
       {/* images du jeu (jaquette, dos, tranche, fond) : sur le dos si le boîtier est retourné */}
       {editing && <MediaModal game={sel} initialKind={flipped ? "back" : "front"} onClose={() => setEditing(false)} />}
 
+      {!ambient && (<>
       {/* titre du jeu choisi, sous la rangée */}
       <div
         // ibox-shelf-caption : ancré en bas sur les écrans bas d'Android (styles/android.css)
@@ -1033,7 +1265,7 @@ export function ShelfView({
             transition={{ duration: 0.45, ease: [0.22, 0.9, 0.25, 1] }}
             className="max-w-[min(64rem,90%)]"
           >
-            <div className="text-[clamp(1.2rem,2vw,1.9rem)] leading-tight font-medium text-balance [text-shadow:0_2px_20px_rgba(0,0,0,.45)]">{sel.title}</div>
+            <div className="font-game text-[clamp(1.2rem,2vw,1.9rem)] leading-tight text-balance [text-shadow:0_2px_20px_rgba(0,0,0,.45)]">{sel.title}</div>
             <div className="mt-1.5 truncate text-[0.9rem] font-medium text-[rgba(243,245,251,.62)]">
               {meta || platform.name}
               {sel.lastPlayedAt && <span> · joué {relativeDay(sel.lastPlayedAt)}</span>}
@@ -1050,6 +1282,7 @@ export function ShelfView({
           )}
         </div>
       </div>
+      </>)}
     </div>
   );
 }
@@ -1085,7 +1318,7 @@ function ConsoleLogoBanner({ platform }: { platform: Platform }) {
       style={{ top: `${TRACK_Y * 100}%` }}
       initial={{ opacity: 0, y: -90, scale: 0.85 }}
       animate={{ opacity: 1, y: -30, scale: 1 }}
-      exit={{ opacity: 0, y: 70, scale: 0.92, filter: "blur(6px)" }}
+      exit={{ opacity: 0, y: 60, scale: 0.92, transition: { duration: 0.24, ease: TWEEN.exit.ease } }}
       transition={SPRING.gentle}
     >
       <motion.div

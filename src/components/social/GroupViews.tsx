@@ -144,7 +144,7 @@ export function NewGroupView({ onCreated }: { onCreated: (id: string) => void })
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
-        <label className="block text-[0.75rem] font-extrabold tracking-wide text-ink-soft uppercase">Nom du groupe</label>
+        <label className="block text-[0.75rem] font-extrabold text-ink-soft">Nom du groupe</label>
         <input
           data-focusable
           data-autofocus
@@ -155,7 +155,7 @@ export function NewGroupView({ onCreated }: { onCreated: (id: string) => void })
           className="ibox-focusable mt-1.5 h-11 w-full rounded-full bg-cream-deep px-4 text-[0.92rem] font-semibold text-ink [--ring-radius:999px] placeholder:text-ink-faint"
         />
         <div className="mt-4 mb-2 flex items-baseline justify-between">
-          <span className="text-[0.75rem] font-extrabold tracking-wide text-ink-soft uppercase">Membres</span>
+          <span className="text-[0.75rem] font-extrabold text-ink-soft">Membres</span>
           <span className="text-[0.75rem] font-bold text-ink-faint">{`${picked.length} / ${room}`}</span>
         </div>
         <FriendPicker friends={friends} picked={picked} room={room} onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} />

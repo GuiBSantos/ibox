@@ -135,7 +135,7 @@ export function AndroidAppSheet({ game }: { game: Game }) {
         <motion.div {...enter(0.1)} className="mt-4 flex items-center gap-4">
           {icon && <img src={icon} alt="" className="size-[4.5rem] shrink-0 rounded-[1.2rem] shadow-[0_8px_18px_rgba(20,30,50,0.22)]" />}
           <div className="min-w-0">
-            <h1 className="text-[2.6rem] leading-[1.04] font-semibold text-ink">{game.title}</h1>
+            <h1 className="font-game text-[2.6rem] leading-[1.04] text-ink">{game.title}</h1>
             {pkg && <p data-no-i18n className="mt-1 truncate font-mono text-[0.8rem] text-ink-soft">{pkg}</p>}
           </div>
         </motion.div>
@@ -155,11 +155,6 @@ export function AndroidAppSheet({ game }: { game: Game }) {
           <PlayJournalChip game={game} className="mt-3" />
         </motion.div>
 
-        {game.description && (
-          <motion.p {...enter(0.2)} data-no-i18n className="mt-5 max-w-[46rem] text-[1.02rem] leading-relaxed font-semibold text-ink-soft">
-            {game.description}
-          </motion.p>
-        )}
 
         {game.missing && (
           <Notice icon="lock" tone="warn">

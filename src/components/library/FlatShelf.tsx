@@ -9,6 +9,7 @@ import { flatGrid, flatMove } from "@/domain/flatGrid";
 import { DRAW_EVENT, drawPending, takeDraw } from "@/app/draw";
 import { focusAmbientGame, useScreenActive } from "@/app/shellState";
 import { CoverImage } from "@/components/game/CoverImage";
+import { noteCoverOrigin } from "@/components/game/CoverFlight";
 import { usePlayState } from "@/components/library/PlayControls";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { input } from "@/input/InputController";
@@ -167,6 +168,8 @@ export function FlatShelf({
   const open = (g: Game | undefined) => {
     if (!g || drawing) return;
     sound.play("select");
+    // la jaquette s'envole jusqu'au boîtier de la fiche (souris, manette ou clavier)
+    noteCoverOrigin(g.id, document.getElementById(`flat-${g.id}`));
     onOpen(g);
   };
 
@@ -360,7 +363,7 @@ export function FlatShelf({
       {/* jeu choisi et actions, sous la grille comme sous l'étagère */}
       <div className="ibox-shelf-caption flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[rgba(255,255,255,.08)] bg-[rgba(8,10,20,.55)] px-5 py-3">
         <motion.div key={sel.id} initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={SPRING.smooth} className="min-w-0 flex-1">
-          <div className="truncate text-[1.15rem] leading-tight font-semibold">{sel.title}</div>
+          <div className="font-game truncate text-[1.15rem] leading-tight">{sel.title}</div>
           <div className="mt-0.5 truncate text-[0.85rem] font-medium text-[rgba(243,245,251,.62)]">
             {meta || platform.name}
             {sel.lastPlayedAt && <span> · joué {relativeDay(sel.lastPlayedAt)}</span>}

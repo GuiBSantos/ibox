@@ -176,7 +176,7 @@ export function Comments({ shareId, onCount }: { shareId: string; onCount: (n: n
         </motion.div>
         <div className="mt-0.5 flex items-center gap-1 pl-2">
           <button type="button" data-focusable onClick={() => reply(c)}
-            className="ibox-focusable rounded-full px-2 py-0.5 text-[0.74rem] font-extrabold text-ink-soft hover:bg-white hover:text-[#4A5BEA] [--ring-radius:999px]">
+            className="ibox-focusable rounded-full px-2 py-0.5 text-[0.74rem] font-extrabold text-ink-soft hover:bg-white hover:text-[var(--accent-text)] [--ring-radius:999px]">
             Répondre
           </button>
           {c.canDelete && (
@@ -229,7 +229,7 @@ export function Comments({ shareId, onCount }: { shareId: string; onCount: (n: n
         {replyTo && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden">
-            <div className="mt-3 flex items-center gap-2 rounded-full bg-[#4A5BEA]/10 py-1 pr-1 pl-3 text-[0.8rem] font-bold text-[#3A48C9]">
+            <div className="mt-3 flex items-center gap-2 rounded-full bg-[var(--accent-soft)] py-1 pr-1 pl-3 text-[0.8rem] font-bold text-[var(--accent-text)]">
               <Icon name="chat" size="0.95rem" />
               <span className="min-w-0 flex-1 truncate">Réponse à <span data-no-i18n>{replyTo.name}</span></span>
               <button type="button" onClick={() => setReplyTo(null)} aria-label="Annuler la réponse" className="grid size-6 place-items-center rounded-full hover:bg-white">
@@ -250,7 +250,7 @@ export function Comments({ shareId, onCount }: { shareId: string; onCount: (n: n
         <motion.button key={sent} type="submit" data-focusable disabled={busy || !text.trim()} aria-label="Envoyer"
           initial={sent ? { scale: 1.25, rotate: -25 } : false} animate={{ scale: 1, rotate: 0 }} whileTap={{ scale: 0.88 }}
           transition={SPRING.pop}
-          className="ibox-focusable grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#4A5BEA] to-[#8A4FE0] text-white shadow-md transition-opacity disabled:opacity-40 [--ring-radius:999px]">
+          className="ibox-focusable grid size-11 shrink-0 place-items-center rounded-full bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)] transition-[opacity,transform] active:translate-y-[3px] active:shadow-[inset_0_0_0_2.5px_var(--key-line)] disabled:opacity-40 [--ring-radius:999px]">
           <Icon name="chevronRight" size="1.2rem" />
         </motion.button>
       </form>

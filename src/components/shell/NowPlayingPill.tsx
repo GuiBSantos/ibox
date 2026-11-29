@@ -28,7 +28,7 @@ export function NowPlayingPill() {
           transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
           role="group"
           aria-label="Musique en cours"
-          className="flex h-12 items-center gap-0.5 rounded-full bg-white/60 p-1 pr-1.5 shadow-xs ring-1 ring-black/5 backdrop-blur"
+          className="flex h-12 items-center gap-0.5 rounded-full bg-[var(--ibox-white)] p-1 pr-1.5 shadow-[0_4px_0_light-dark(rgba(74,46,55,0.16),rgba(0,0,0,0.35))]"
         >
           <button
             data-focusable
@@ -38,7 +38,7 @@ export function NowPlayingPill() {
             }}
             aria-label={`Ouvrir Music in the Box : ${now.title}`}
             title="Ouvrir Music in the Box"
-            className="ibox-focusable group flex h-10 min-w-0 items-center gap-2.5 rounded-full pr-2.5 text-left [--ring-radius:999px] hover:bg-white/70"
+            className="ibox-focusable group flex h-11 min-w-0 items-center gap-2.5 rounded-full pr-2.5 text-left [--ring-radius:999px] hover:bg-cream-deep"
           >
             <span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-cream-deep text-ink-soft ring-1 ring-black/5">
               <AnimatePresence initial={false}>

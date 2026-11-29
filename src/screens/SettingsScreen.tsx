@@ -82,6 +82,15 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
 
   // Q / E (LB / RB) : catégorie précédente / suivante, sans quitter l'endroit où l'on est
   const pageRef = useRef<HTMLElement>(null);
+  // une nouvelle catégorie s'ouvre en haut de sa page (pas au défilement de la précédente)
+  // (pas au montage : la page est déjà en haut, et la lire forçait une mise en page complète)
+  const shownCat = useRef(cat);
+  useEffect(() => {
+    if (shownCat.current === cat) return;
+    shownCat.current = cat;
+    const el = pageRef.current;
+    if (el && el.scrollTop > 0) el.scrollTop = 0;
+  }, [cat]);
   useEffect(
     () =>
       input.onTab((d) => {
@@ -119,7 +128,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
     // ibox-settings : rail et en-tête resserrés sur les petits écrans Android (styles/android.css)
     <div className="ibox-settings grid h-full grid-cols-[17.5rem_minmax(0,1fr)] gap-7 px-[3rem] pb-6">
       <nav
-        className="flex min-h-0 flex-col overflow-y-auto rounded-[1.8rem] bg-white/55 p-3 shadow-[0_14px_40px_-24px_rgba(30,40,70,0.4)] ring-1 ring-white/70 backdrop-blur-md"
+        className="flex min-h-0 flex-col overflow-y-auto rounded-[1.8rem] bg-white p-3 shadow-[0_6px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]"
         data-nav-group="settings-nav"
         // droite : on entre dans la page affichée ; en bas de la liste, on y reste
         data-nav-right={`[data-nav-group="settings-${cat}"] [data-focusable]`}
@@ -129,13 +138,13 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
         <div className="mb-2 flex items-center gap-3 rounded-2xl px-2 py-2">
           <Avatar size={44} name={name} choice={avatar} />
           <div className="min-w-0">
-            <div className="text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Paramètres</div>
-            <div className="truncate text-[1.05rem] font-bold text-ink">{name}</div>
+            <div className="font-display text-[1.2rem] font-semibold text-ink">Paramètres</div>
+            <div className="truncate text-[0.85rem] font-bold text-ink-soft">{name}</div>
           </div>
         </div>
         {groups.map((g) => (
           <div key={g} className="mt-2">
-            <div className="px-3 pt-1 pb-1.5 text-[0.68rem] font-extrabold tracking-[0.16em] text-ink-faint uppercase">{g}</div>
+            <div className="px-3 pt-1 pb-1 text-[0.8rem] font-bold text-ink-faint">{g}</div>
             {CATEGORIES.filter((c) => c.group === g).map((c) => {
               const active = c.id === cat;
               return (
@@ -147,22 +156,22 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => choose(c.id)}
                   onFocus={() => document.documentElement.dataset.input !== "pointer" && choose(c.id)}
-                  className="ibox-focusable relative flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left [--ring-radius:1rem]"
+                  className="ibox-focusable relative flex w-full items-center gap-3 rounded-full px-1.5 py-1.5 text-left [--ring-radius:999px]"
                 >
                   {active && (
                     <motion.span
                       layoutId={reduced ? undefined : "settings-pill"}
-                      className="absolute inset-0 rounded-2xl bg-white shadow-[0_8px_20px_-12px_rgba(30,40,70,0.45)]"
+                      className="absolute inset-0 rounded-full bg-[var(--accent-soft)]"
                       transition={SPRING.snappy}
                     />
                   )}
+                  {/* une seule couleur : la catégorie ouverte devient un bonbon fraise cerclé de prune */}
                   <span
-                    className={`tone-${c.hue} relative grid size-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,color-mix(in_srgb,var(--tone)_78%,#ffffff),var(--tone))] text-[var(--tone-on)] shadow-[inset_0_-2px_0_rgba(0,0,0,0.18),0_4px_10px_-4px_var(--tone)] transition-transform duration-300 ease-[var(--ease-bounce)] ${active ? "scale-110" : ""}`}
+                    className={`relative grid size-9 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-300 ease-[var(--ease-spring)] ${active ? "scale-110 bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)] [--icon-facet:#ffffff99]" : "bg-cream-deep text-ink"}`}
                   >
-                    <Icon name={c.icon} size="1.1em" />
+                    <Icon name={c.icon} size="1.15em" />
                   </span>
-                  <span className={`relative text-[0.95rem] font-bold ${active ? "text-ink" : "text-ink-soft"}`}>{c.label}</span>
-                  {active && <Icon name="chevronRight" size="1em" className="relative ml-auto text-ink-soft" />}
+                  <span className={`relative text-[0.98rem] font-bold transition-colors duration-200 ${active ? "text-ink" : "text-ink-soft"}`}>{c.label}</span>
                 </button>
               );
             })}
@@ -174,7 +183,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
           changeait de catégorie) ; gauche revient à la catégorie affichée */}
       <section
         ref={pageRef}
-        className={`tone-${current.hue} min-h-0 overflow-y-auto pr-1 pb-8`}
+        className="min-h-0 overflow-y-auto pr-1 pb-8"
         data-nav-group={`settings-${cat}`}
         data-nav-contain="up down"
         data-nav-left={`[data-category="${cat}"]`}
@@ -184,9 +193,10 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
           key={cat}
           initial={{ opacity: 0, x: reduced ? 0 : 24 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={SPRING.smooth}
+          // le mouvement est un ressort, l'opacité une courbe brève : la page est lisible tout de suite
+          transition={{ ...SPRING.smooth, opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } }}
         >
-          <PageHeader category={current} />
+          <PageHeader category={current} reduced={reduced} />
           <CategoryPage id={cat} />
         </motion.div>
       </section>
@@ -194,21 +204,21 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
   );
 }
 
-/** Bandeau de la page : grande pastille, titre, description, formes douces. */
-function PageHeader({ category }: { category: Category }) {
-  const [a, b] = category.tone;
+/** En-tête de la page : l'icône de la catégorie dans un bonbon blanc, le titre et une phrase. Pas de bandeau. */
+function PageHeader({ category, reduced }: { category: Category; reduced: boolean }) {
   return (
-    <div
-      className="ibox-settings-head ibox-light-surface relative mb-5 flex items-center gap-5 overflow-hidden rounded-[1.8rem] px-7 py-6 shadow-[0_14px_36px_-24px_rgba(30,40,70,0.45)] ring-1 ring-white/70"
-      style={{ background: `linear-gradient(120deg, ${a} 0%, ${b} 70%)` }}
-    >
-      <span aria-hidden className="ibox-drift-a absolute -top-16 right-24 size-48 rounded-full bg-white/40 blur-2xl" />
-      <span aria-hidden className="absolute -right-6 -bottom-10 size-40 rounded-full border-[18px] border-white/35" />
-      <span className={`tone-${category.hue} relative grid size-16 place-items-center rounded-[1.3rem] bg-[linear-gradient(160deg,color-mix(in_srgb,var(--tone)_78%,#ffffff),var(--tone))] text-[var(--tone-on)] shadow-[inset_0_-3px_0_rgba(0,0,0,0.18),0_10px_22px_-10px_var(--tone)]`}>
-        <Icon name={category.icon} size="1.8em" />
-      </span>
-      <div className="relative">
-        <h1 className="text-[1.9rem] leading-tight font-semibold text-ink">{category.label}</h1>
+    <div className="ibox-settings-head relative mb-4 flex items-center gap-4 px-2 pt-1">
+      {/* l'icône de la catégorie se pose avec un petit rebond à chaque page */}
+      <motion.span
+        initial={reduced ? false : { scale: 0.7, rotate: -8 }}
+        animate={{ scale: 1, rotate: 0 }}
+        transition={SPRING.pop}
+        className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)]"
+      >
+        <Icon name={category.icon} size="1.7em" />
+      </motion.span>
+      <div className="min-w-0">
+        <h1 className="font-display text-[2rem] leading-tight font-semibold text-ink">{category.label}</h1>
         <p className="mt-0.5 text-[0.95rem] font-semibold text-ink-soft">{category.id === "remoteplay" && !capabilities().remotePlayHost ? "Rejoindre la partie d'un ami sur un PC iBox" : category.hint}</p>
       </div>
     </div>

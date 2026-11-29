@@ -135,7 +135,7 @@ function KeyboardPanel({ field, onClose }: { field: Field; onClose: () => void }
         className="w-[min(46rem,100%)] rounded-[1.6rem] bg-cream p-4 shadow-lg ring-1 ring-white/70"
       >
         <div className="mb-3 flex items-center gap-3 rounded-2xl bg-white px-4 py-3">
-          <span className="shrink-0 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{label}</span>
+          <span className="shrink-0 text-[0.75rem] font-extrabold text-ink-soft">{label}</span>
           <span data-no-i18n className="min-w-0 flex-1 truncate text-right text-[1.15rem] font-semibold text-ink">
             {field instanceof HTMLInputElement && field.type === "password" ? "•".repeat(value.length) : value}
             <span className="ml-0.5 inline-block h-5 w-0.5 translate-y-0.5 animate-pulse bg-ink" />

@@ -1,4 +1,4 @@
-import { SPRING } from "@/motion/tokens";
+import { SPRING, TWEEN } from "@/motion/tokens";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
@@ -21,7 +21,7 @@ import { useMediaUrl } from "@/art/useMediaUrl";
 import { Button, Segmented } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Avatar } from "@/components/profile/Avatar";
-import { AchievementTile, AwardRibbon, GOLD, GOLD_SOFT, ProgressRing, SKY, StripeBar, formatDate } from "@/components/achievements/RaParts";
+import { AchievementTile, AwardRibbon, GOLD, ProgressRing, SKY, StripeBar, formatDate } from "@/components/achievements/RaParts";
 import type { Game } from "@/domain/types";
 import { useCapability } from "@/services/capabilities";
 
@@ -103,8 +103,8 @@ export function AchievementsScreen({ gameId }: { gameId?: string }) {
           key={view.kind === "game" ? `${view.source}${view.id}` : view.kind}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          transition={SPRING.smooth}
+          exit={{ opacity: 0, y: -12, transition: TWEEN.exit }}
+          transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
         >
           {view.kind === "hub" && <Hub user={user} steamGames={steamGames} onGame={openEntry} />}
           {view.kind === "game" && <GamePage user={user} source={view.source} id={view.id} onBack={() => setView({ kind: "hub" })} />}
@@ -120,11 +120,11 @@ function Onboarding() {
   const pcGames = useCapability("pcGames");
   return (
     <div className="grid h-full place-items-center px-[3rem]">
-      <div className="max-w-[36rem] rounded-[2.2rem] bg-white p-9 text-center shadow-lg">
+      <div className="max-w-[36rem] rounded-[2.2rem] bg-white p-9 text-center shadow-[var(--shadow-slab)]">
         <motion.span
           initial={{ scale: 0.4, rotate: -14 }} animate={{ scale: 1, rotate: 0 }} transition={SPRING.pop}
-          className="ibox-shine-loop mx-auto grid size-24 place-items-center rounded-[1.8rem] text-[#6B4700] shadow-md"
-          style={{ background: `linear-gradient(140deg, ${GOLD_SOFT}, ${GOLD})` }}
+          className="mx-auto grid size-24 place-items-center rounded-full text-[var(--brand-outline)]"
+          style={{ background: GOLD }}
         >
           <Icon name="trophy" size="3rem" />
         </motion.span>
@@ -175,7 +175,7 @@ function Section({ title, icon, action, children }: { title: string; icon: IconN
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 font-display text-[1.3rem] font-semibold text-ink">
-          <span className="grid size-9 place-items-center rounded-[0.9rem] text-[#6B4700] shadow-xs" style={{ background: `linear-gradient(140deg, ${GOLD_SOFT}, ${GOLD})` }}>
+          <span className="grid size-9 place-items-center rounded-full text-[var(--brand-outline)]" style={{ background: GOLD }}>
             <Icon name={icon} size="1.05em" />
           </span>
           {title}
@@ -242,47 +242,37 @@ function TrophyRoomHero({ user, profile, entries, awards, error, onRefresh }: {
   ]).size;
   const { level, progress, next } = playerLevel(earned);
   return (
-    <div className="relative mt-3 overflow-hidden rounded-[2.2rem] bg-white shadow-[0_22px_48px_-26px_rgba(30,40,70,0.5)]">
-      <div className="absolute inset-x-0 top-0 h-[2.6rem]" style={{ background: `linear-gradient(115deg, ${GOLD_SOFT} 0%, ${GOLD} 45%, #FF9F6B 100%)` }}>
-        <div className="absolute inset-0 opacity-45 [background-image:radial-gradient(rgba(255,255,255,0.95)_2px,transparent_2.5px)] [background-size:22px_22px]" />
-        <motion.span aria-hidden className="absolute top-1 right-[18%] text-white/80" animate={{ rotate: [0, 18, 0], scale: [1, 1.15, 1] }} transition={{ duration: 3, repeat: Infinity }}>
-          <Icon name="star" filled size="1.6rem" />
-        </motion.span>
-        <motion.span aria-hidden className="absolute top-2 right-[30%] text-white/70" animate={{ rotate: [0, -20, 0], scale: [1, 1.2, 1] }} transition={{ duration: 2.4, repeat: Infinity, delay: 0.6 }}>
-          <Icon name="star" filled size="1rem" />
-        </motion.span>
-      </div>
-      <div className="relative flex flex-wrap items-end gap-5 px-7 pt-[3.8rem] pb-5">
+    <div className="relative mt-3 overflow-hidden rounded-[2.2rem] bg-white shadow-[var(--shadow-slab)]">
+      <div className="relative flex flex-wrap items-end gap-5 px-7 pt-7 pb-5">
         <span className="relative">
           {/* toujours la photo du profil iBox, quel que soit le compte de succès relié */}
-          <span className="-mt-8 block rounded-[1.8rem] bg-white p-1 shadow-lg"><Avatar size={104} choice={avatar} name={name} /></span>
+          <span className="block rounded-[1.8rem] bg-white p-1"><Avatar size={104} choice={avatar} name={name} /></span>
           <motion.span
             initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...SPRING.pop, delay: 0.3 }}
-            className="absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full font-display text-white shadow-md ring-[3px] ring-white"
-            style={{ background: "linear-gradient(140deg, #FF7A59, #E8433A)" }}
+            className="absolute -right-2 -bottom-2 grid size-10 place-items-center rounded-full bg-[var(--brand)] font-display text-[var(--brand-on)] ring-[3px] ring-white"
             title={`Niveau ${level}`}
           >
-            <span className="text-center leading-none"><span className="block text-[0.45rem] font-extrabold tracking-wider uppercase">Niv.</span><b className="text-[0.95rem]">{level}</b></span>
+            <span className="text-center leading-none"><span className="block text-[0.45rem] font-extrabold">Niv.</span><b className="text-[0.95rem]">{level}</b></span>
           </motion.span>
         </span>
         <div className="min-w-0 flex-1 pb-1">
           <div data-no-i18n className="truncate font-display text-[2rem] leading-tight font-semibold text-ink">{name}{profile?.user && profile.user !== name && <span className="ml-2 align-middle text-[0.9rem] font-bold text-ink-soft">@{profile.user}</span>}</div>
           {profile?.motto && <div data-no-i18n className="truncate text-[0.92rem] font-semibold text-ink-soft italic">« {profile.motto} »</div>}
-          {profile?.richPresence && <div data-no-i18n className="mt-0.5 truncate text-[0.84rem] font-bold text-[#2F7A57]">▶ {profile.richPresence}</div>}
+          {profile?.richPresence && <div data-no-i18n className="mt-0.5 truncate text-[0.84rem] font-bold text-[var(--tone-green-ink)]">▶ {profile.richPresence}</div>}
           <div className="mt-2.5 max-w-[30rem]">
             <div className="mb-1 flex justify-between gap-3 text-[0.76rem] font-extrabold text-ink-soft">
               <span>Niveau {level}</span>
               <span>{`Encore ${next} succès pour le niveau ${level + 1}`}</span>
             </div>
-            <StripeBar value={progress} color="#FF7A59" height={14} label="Progression du niveau" />
+            <StripeBar value={progress} color="var(--brand)" height={14} label="Progression du niveau" />
           </div>
           {error && <div className="mt-1 text-[0.82rem] font-bold text-peach-deep">{error}</div>}
         </div>
         <Button size="md" icon="reset" onClick={onRefresh}>Actualiser</Button>
       </div>
       <div className="relative grid grid-cols-2 gap-3 px-7 pb-7 md:grid-cols-4">
-        <Kpi icon="trophy" label="Succès obtenus" value={earned} accent="#B07A00" />
-        <Kpi icon="star" label="Jeux à 100 %" value={mastered} accent="#B07A00" />
+        <Kpi icon="trophy" label="Succès obtenus" value={earned} accent="var(--tone-yellow-ink)" />
+        <Kpi icon="star" label="Jeux à 100 %" value={mastered} accent="var(--tone-yellow-ink)" />
         {user ? <Kpi icon="sparkle" label="Points RetroAchievements" value={profile?.points} /> : <Kpi icon="gamepad" label="Jeux Steam suivis" value={entries.filter((e) => e.source === "steam").length} />}
         {user ? <Kpi icon="globe" label="Rang mondial" value={profile?.rank} prefix="#" note={profile?.ranked ? `sur ${profile.ranked.toLocaleString("fr-FR")}` : undefined} /> : <Kpi icon="clock" label="Jeux commencés" value={entries.filter((e) => e.earned > 0).length} />}
       </div>
@@ -293,9 +283,9 @@ function TrophyRoomHero({ user, profile, entries, awards, error, onRefresh }: {
 function Kpi({ icon, label, value, accent, prefix = "", note }: { icon: IconName; label: string; value?: number; accent?: string; prefix?: string; note?: string }) {
   return (
     <div className="flex items-center gap-3 rounded-[1.3rem] bg-cream-deep/70 px-4 py-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-[#B07A00] shadow-xs"><Icon name={icon} size="1.15em" /></span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[var(--tone-yellow-ink)]"><Icon name={icon} size="1.15em" /></span>
       <span className="min-w-0">
-        <span className="block truncate text-[0.66rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{label}</span>
+        <span className="block truncate text-[0.66rem] font-extrabold text-ink-soft">{label}</span>
         <span className="block font-display text-[1.55rem] leading-tight font-semibold" style={{ color: accent ?? "var(--color-ink)" }}>
           {value === undefined ? "…" : `${prefix}${value.toLocaleString("fr-FR")}`}
         </span>
@@ -324,9 +314,8 @@ function NextGoals({ entries, onGame }: { entries: Entry[]; onGame: (source: Sou
               initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
               whileHover={{ y: -4 }}
               onClick={() => onGame(g.source, g.id)}
-              className="ibox-focusable relative overflow-hidden rounded-[1.6rem] bg-white p-4 text-left shadow-sm [--ring-radius:26px]"
+              className="ibox-focusable relative overflow-hidden rounded-[1.6rem] bg-white p-4 text-left shadow-[var(--shadow-slab)] [--ring-radius:26px]"
             >
-              <span aria-hidden className="absolute -top-8 -right-8 size-28 rounded-full opacity-40 blur-2xl" style={{ background: GOLD }} />
               <span className="relative flex items-center gap-3">
                 <GameIcon entry={g} />
                 <span className="min-w-0 flex-1">
@@ -336,7 +325,7 @@ function NextGoals({ entries, onGame }: { entries: Entry[]; onGame: (source: Sou
                 <SourceChip source={g.source} />
               </span>
               <span className="relative mt-3 block font-display text-[1.15rem] font-semibold text-ink">
-                Plus que <span style={{ color: "#E8433A" }}>{left}</span> succès pour le 100 % !
+                Plus que <span className="text-accent-text">{left}</span> succès pour le 100 % !
               </span>
               <span className="relative mt-2 block"><StripeBar value={g.earned / g.total} color={GOLD} height={12} label={`Progression de ${g.title}`} /></span>
               <span className="relative mt-1 block text-right text-[0.74rem] font-extrabold text-ink-soft">{g.earned} / {g.total}</span>
@@ -350,8 +339,8 @@ function NextGoals({ entries, onGame }: { entries: Entry[]; onGame: (source: Sou
 
 function SourceChip({ source }: { source: Source }) {
   return source === "steam"
-    ? <span className="shrink-0 rounded-full bg-[#1B2838] px-2 py-0.5 text-[0.62rem] font-extrabold tracking-wide text-white uppercase">Steam</span>
-    : <span className="shrink-0 rounded-full bg-[#FFE7B0] px-2 py-0.5 text-[0.62rem] font-extrabold tracking-wide text-[#7A5000] uppercase">Rétro</span>;
+    ? <span className="shrink-0 rounded-full bg-ink px-2 py-0.5 text-[0.62rem] font-extrabold text-cream">Steam</span>
+    : <span className="shrink-0 rounded-full bg-cream-deep px-2 py-0.5 text-[0.62rem] font-extrabold text-ink">Rétro</span>;
 }
 
 function GameIcon({ entry, size = 56 }: { entry: Entry; size?: number }) {
@@ -384,16 +373,16 @@ function RecentRow({ recent, live, loading, onGame }: { recent?: RaRecent[]; liv
                 whileHover={{ y: -3 }}
                 transition={{ delay: i * 0.03 }}
                 onClick={() => onGame(a.gameId)}
-                className="ibox-focusable relative flex w-[10.5rem] shrink-0 snap-start flex-col items-center rounded-[1.5rem] bg-white px-3 pt-4 pb-3 text-center shadow-sm [--ring-radius:24px]"
+                className="ibox-focusable relative flex w-[10.5rem] shrink-0 snap-start flex-col items-center rounded-[1.5rem] bg-white px-3 pt-4 pb-3 text-center shadow-[var(--shadow-slab)] [--ring-radius:24px]"
               >
-                {fresh && <span className="absolute -top-2 rounded-full bg-[#E8433A] px-2.5 py-0.5 text-[0.6rem] font-extrabold tracking-wider text-white uppercase shadow-sm">Nouveau !</span>}
-                <span className={`grid size-[4.6rem] place-items-center rounded-full p-1.5 ${fresh ? "ibox-shine-loop" : ""}`} style={{ background: `conic-gradient(from 210deg, ${GOLD_SOFT}, ${GOLD}, #FFF6CF, ${GOLD})` }}>
+                {fresh && <span className="absolute -top-2 rounded-full bg-[var(--brand)] px-2.5 py-0.5 text-[0.6rem] font-extrabold text-[var(--brand-on)]">Nouveau !</span>}
+                <span className={`grid size-[4.6rem] place-items-center rounded-full p-1.5 ${fresh ? "ibox-shine-loop" : ""}`} style={{ background: GOLD }}>
                   <img src={raBadge(a.badge)} alt="" className={`size-full rounded-full ${fresh ? "ibox-badge-pop" : ""}`} />
                 </span>
                 <span data-no-i18n className="mt-2 line-clamp-2 text-[0.82rem] leading-tight font-bold text-ink">{a.title}</span>
                 <span data-no-i18n className="mt-0.5 block w-full truncate text-[0.7rem] font-semibold text-ink-soft">{a.gameTitle}</span>
                 <span className="mt-1 flex items-center gap-1 text-[0.64rem] font-extrabold text-ink-faint">
-                  <span className="rounded-full bg-[#FFF3C4] px-1.5 py-px text-[#7A5000]">{a.points} pts</span>
+                  <span className="rounded-full bg-cream-deep px-1.5 py-px text-[var(--tone-yellow-ink)]">{a.points} pts</span>
                   {relativeDay(a.date.includes("T") ? a.date : a.date.replace(" ", "T") + "Z")}
                 </span>
               </motion.button>
@@ -447,7 +436,7 @@ function GameCard({ g, index, onClick }: { g: Entry; index: number; onClick: () 
       whileHover={{ y: -3 }}
       transition={{ delay: Math.min(index, 18) * 0.025 }}
       onClick={onClick}
-      className="ibox-focusable flex items-center gap-3 rounded-[1.4rem] bg-white p-3 text-left shadow-sm [--ring-radius:22px]"
+      className="ibox-focusable flex items-center gap-3 rounded-[1.4rem] bg-white p-3 text-left shadow-[var(--shadow-slab)] [--ring-radius:22px]"
     >
       <GameIcon entry={g} />
       <span className="min-w-0 flex-1">
@@ -474,15 +463,15 @@ function Showcase({ awards, entries, onGame }: { awards?: RaAward[]; entries: En
   if (!shown.length) return null;
   return (
     <Section title="Vitrine des récompenses" icon="trophy">
-      <div className="relative overflow-hidden rounded-[1.8rem] bg-white bg-[linear-gradient(180deg,transparent,rgba(245,183,0,0.16))] p-5 shadow-sm">
+      <div className="relative overflow-hidden rounded-[1.8rem] bg-white p-5 shadow-[var(--shadow-slab)]">
         <div className="flex flex-wrap gap-3">
           {shown.slice(0, 48).map((a, i) => (
             <motion.button key={a.key} data-focusable
               initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.02, ...SPRING.pop }}
               whileHover={{ y: -4, rotate: -3 }}
               onClick={() => onGame(a.source, a.id)} title={`${a.title} · ${formatDate(a.at)}`}
-              className={`ibox-focusable relative rounded-[1.2rem] p-1 [--ring-radius:20px] ${a.gold ? "ibox-shine-loop" : ""}`}
-              style={{ background: a.gold ? `conic-gradient(from 210deg, ${GOLD_SOFT}, ${GOLD}, #FFF6CF, ${GOLD})` : "linear-gradient(140deg,#D6F5E5,#4CC48A)" }}>
+              className={`ibox-focusable relative rounded-[1.2rem] p-1 [--ring-radius:20px] `}
+              style={{ background: a.gold ? GOLD : "var(--tone-green)" }}>
               {a.icon ? <img src={a.icon} alt={a.title} loading="lazy" className={`rounded-[0.9rem] object-cover ${a.source === "steam" ? "h-14 w-[7.4rem]" : "size-14"}`} /> : <span className="grid size-14 place-items-center rounded-[0.9rem] bg-white"><Icon name="trophy" /></span>}
             </motion.button>
           ))}
@@ -495,7 +484,7 @@ function Showcase({ awards, entries, onGame }: { awards?: RaAward[]; entries: En
 function LinkRaCard() {
   return (
     <Section title="Classement entre amis" icon="user">
-      <div className="flex flex-wrap items-center gap-4 rounded-[1.6rem] bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-4 rounded-[1.6rem] bg-white p-5 shadow-[var(--shadow-slab)]">
         <span className="min-w-0 flex-1 text-[0.92rem] font-semibold text-ink-soft">Reliez RetroAchievements pour vos jeux rétro, votre rang mondial et le classement avec les joueurs que vous suivez.</span>
         <Button icon="key" onClick={() => openLink({ kind: "settings", category: "system" })}>Relier RetroAchievements</Button>
       </div>
@@ -517,17 +506,17 @@ function Following({ me }: { me?: RaProfile }) {
       {follows.loading ? <Skeleton h="10rem" /> : (follows.data ?? []).length === 0 ? (
         <Empty text="Suivez des joueurs sur retroachievements.org : ils apparaîtront ici, classés avec vous par points." />
       ) : (
-        <div className="overflow-hidden rounded-[1.6rem] bg-white shadow-sm">
+        <div className="overflow-hidden rounded-[1.6rem] bg-white shadow-[var(--shadow-slab)]">
           {rows.slice(0, 20).map((f, i) => (
-            <div key={f.user} data-focusable tabIndex={0} className={`ibox-focusable flex items-center gap-3 px-4 py-2.5 outline-none ${f.me ? "bg-[#F5B700]/20" : i % 2 ? "bg-black/[0.03]" : ""}`}>
+            <div key={f.user} data-focusable tabIndex={0} className={`ibox-focusable flex items-center gap-3 px-4 py-2.5 outline-none ${f.me ? "bg-[var(--accent-soft)]" : i % 2 ? "bg-cream-deep/50" : ""}`}>
               <span className="grid size-9 shrink-0 place-items-center rounded-full font-display text-[1rem] font-semibold shadow-xs"
                 style={i < 3 ? { background: podium[i], color: "white" } : { background: "var(--color-cream-deep)", color: "var(--color-ink-soft)" }}>
                 {i < 3 ? <Icon name="trophy" size="1em" /> : i + 1}
               </span>
               <img src={`https://media.retroachievements.org/UserPic/${encodeURIComponent(f.user)}.png`} alt="" loading="lazy" className="size-9 rounded-xl" />
               <span className="min-w-0 flex-1">
-                <span data-no-i18n className="block truncate text-[0.92rem] font-bold text-ink">{f.user}{f.me && <span className="ml-1.5 text-[0.72rem] font-extrabold text-[#B07A00]">vous</span>}{f.followsMe && !f.me && <span className="ml-1.5 text-[0.7rem] font-bold text-ink-faint">vous suit</span>}</span>
-                <span className="mt-1 block"><StripeBar value={f.points / top} color={f.me ? "#FF7A59" : GOLD} height={7} label={`Points de ${f.user}`} /></span>
+                <span data-no-i18n className="block truncate text-[0.92rem] font-bold text-ink">{f.user}{f.me && <span className="ml-1.5 text-[0.72rem] font-extrabold text-accent-text">vous</span>}{f.followsMe && !f.me && <span className="ml-1.5 text-[0.7rem] font-bold text-ink-faint">vous suit</span>}</span>
+                <span className="mt-1 block"><StripeBar value={f.points / top} color={f.me ? "var(--brand)" : GOLD} height={7} label={`Points de ${f.user}`} /></span>
               </span>
               <span className="text-right font-display text-[1.02rem] font-semibold text-ink">{f.points.toLocaleString("fr-FR")}<span className="ml-1 text-[0.7rem] font-bold text-ink-faint">pts</span></span>
             </div>
@@ -623,15 +612,14 @@ function GameHeader({ d, libGame, source }: { d: RaGameDetail; libGame?: Game; s
   const { user, act, busy } = useInetbox();
   const [shared, setShared] = useState("");
   return (
-    <div className="relative mt-4 overflow-hidden rounded-[2.2rem] bg-white shadow-[0_22px_48px_-26px_rgba(30,40,70,0.5)]">
-      {(d.boxArt || cover) && <img src={cover ?? d.boxArt} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-2xl" />}
+    <div className="relative mt-4 overflow-hidden rounded-[2.2rem] bg-white shadow-[var(--shadow-slab)]">
       {done && <Confetti />}
       <div className="relative flex flex-wrap items-center gap-6 p-6">
-        <img src={cover ?? d.boxArt ?? d.icon} alt="" className="h-44 w-auto max-w-[10rem] rounded-[1.2rem] object-cover shadow-lg ring-4 ring-white" />
+        <img src={cover ?? d.boxArt ?? d.icon} alt="" className="h-44 w-auto max-w-[10rem] rounded-[1.2rem] object-cover" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <SourceChip source={source} />
-            <span className="text-[0.8rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{d.console}</span>
+            <span className="text-[0.8rem] font-extrabold text-ink-soft">{d.console}</span>
             <AwardRibbon award={d.award} />
           </div>
           <h1 data-no-i18n className="mt-1 font-display text-[2.1rem] leading-tight font-semibold text-ink">{d.title}</h1>
@@ -643,10 +631,10 @@ function GameHeader({ d, libGame, source }: { d: RaGameDetail; libGame?: Game; s
             <StripeBar value={ratio} color={done ? GOLD : SKY} height={14} label="Progression du jeu" />
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[0.82rem] font-bold text-ink-soft">
-            {source === "ra" && <span className="rounded-full bg-white/85 px-3 py-1">{d.pointsEarned} / {d.points} points</span>}
-            {source === "ra" && <span className="rounded-full bg-white/85 px-3 py-1">Hardcore : {d.earnedHardcore} / {total}</span>}
-            {source === "ra" && <span className="rounded-full bg-white/85 px-3 py-1">{`${d.players.toLocaleString("fr-FR")} joueurs`}</span>}
-            {source === "steam" && <span className="rounded-full bg-white/85 px-3 py-1">Rareté mondiale Steam</span>}
+            {source === "ra" && <span className="rounded-full bg-cream-deep px-3 py-1">{d.pointsEarned} / {d.points} points</span>}
+            {source === "ra" && <span className="rounded-full bg-cream-deep px-3 py-1">Hardcore : {d.earnedHardcore} / {total}</span>}
+            {source === "ra" && <span className="rounded-full bg-cream-deep px-3 py-1">{`${d.players.toLocaleString("fr-FR")} joueurs`}</span>}
+            {source === "steam" && <span className="rounded-full bg-cream-deep px-3 py-1">Rareté mondiale Steam</span>}
           </div>
           {user && d.earned > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -654,7 +642,7 @@ function GameHeader({ d, libGame, source }: { d: RaGameDetail; libGame?: Game; s
                 const ok = await act("profile", { achievementHighlight: { source: source === "steam" ? "Steam" : "RetroAchievements", title: d.title.slice(0, 160), earned: d.earned, total } });
                 setShared(ok ? "Votre progression est visible par vos amis iNetbox." : "Partage indisponible. Réessayez dans un instant.");
               }}>Montrer à mes amis</Button>
-              {shared && <span role="status" className="text-[0.82rem] font-bold text-[#2F7A57]">{shared}</span>}
+              {shared && <span role="status" className="text-[0.82rem] font-bold text-[var(--tone-green-ink)]">{shared}</span>}
             </div>
           )}
         </div>
@@ -683,7 +671,7 @@ function GameRanking({ raId, me }: { raId: number; me: string }) {
             const mine = r.user.toLowerCase() === me.toLowerCase();
             const friend = friends.has(r.user.toLowerCase());
             return (
-              <div key={r.user} className={`flex items-center gap-3 rounded-2xl px-3 py-2 shadow-xs ${mine ? "bg-[#F5B700]/20" : friend ? "bg-[#6FB8F0]/20" : "bg-white"}`}>
+              <div key={r.user} className={`flex items-center gap-3 rounded-2xl px-3 py-2 shadow-xs ${mine ? "bg-[var(--accent-soft)]" : friend ? "bg-cream-deep" : "bg-white"}`}>
                 <span className="w-6 text-center font-display text-[1rem] font-semibold text-ink-soft">{i + 1}</span>
                 <img src={`https://media.retroachievements.org/UserPic/${encodeURIComponent(r.user)}.png`} alt="" loading="lazy" className="size-9 rounded-xl" />
                 <span className="min-w-0 flex-1">
@@ -716,7 +704,7 @@ function LinkGame({ game, onLinked, onBack }: { game: Game; onLinked: (raId: num
   };
   useEffect(() => { void search(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mx-auto mt-6 max-w-[42rem] rounded-[2rem] bg-white p-7 shadow-lg">
+    <div className="mx-auto mt-6 max-w-[42rem] rounded-[2rem] bg-white p-7 shadow-[var(--shadow-slab)]">
       <Button size="md" icon="back" onClick={onBack}>Tous mes succès</Button>
       <h1 className="mt-4 font-display text-[1.5rem] font-semibold text-ink">Associer « {game.title} »</h1>
       <p className="mt-1 text-[0.92rem] font-semibold text-ink-soft">Choisissez le jeu correspondant sur RetroAchievements. iBox s’en souviendra.</p>

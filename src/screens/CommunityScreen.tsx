@@ -30,7 +30,6 @@ export function CommunityScreen() {
   const [tab, setTab] = useState<Tab>("feed");
   // Android : rien n'est capturé sur l'appareil, seul le fil des amis reste
   const local = useCapability("localCaptures");
-  const reduced = useReducedMotion();
   useScreenChrome({
     title: "Communauté",
     hints: [
@@ -42,34 +41,16 @@ export function CommunityScreen() {
   });
   return (
     <div className="h-full overflow-y-auto px-[3rem] pb-10">
-      <div className="relative mt-2 overflow-hidden rounded-[2rem] p-7 text-white shadow-[0_22px_48px_-26px_rgba(30,40,70,0.6)]" style={{ background: "linear-gradient(120deg, #4A5BEA 0%, #8A4FE0 55%, #E8509A 100%)" }}>
-        <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(rgba(255,255,255,0.9)_1.5px,transparent_2px)] [background-size:26px_26px]" />
-        {/* halos qui dérivent lentement : le bandeau respire */}
-        {!reduced && (
-          <>
-            <motion.div aria-hidden className="pointer-events-none absolute -top-24 -left-16 size-72 rounded-full bg-[#7FD3FF]/40 blur-3xl"
-              animate={{ x: [0, 60, 0], y: [0, 30, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }} />
-            <motion.div aria-hidden className="pointer-events-none absolute -right-10 -bottom-28 size-80 rounded-full bg-[#FFC36B]/35 blur-3xl"
-              animate={{ x: [0, -50, 0], y: [0, -24, 0] }} transition={{ duration: 17, repeat: Infinity, ease: "easeInOut" }} />
-            {["🎮", "✨", "📸", "🏆"].map((e, i) => (
-              <motion.span key={e} aria-hidden className="pointer-events-none absolute text-[1.6rem] opacity-70"
-                style={{ right: `${8 + i * 9}%`, top: `${14 + (i % 2) * 38}%` }}
-                animate={{ y: [0, -10, 0], rotate: [0, i % 2 ? 8 : -8, 0] }} transition={{ duration: 4 + i, repeat: Infinity, ease: "easeInOut", delay: i * 0.6 }}>
-                {e}
-              </motion.span>
-            ))}
-          </>
-        )}
-        <div className="relative flex flex-wrap items-end justify-between gap-5">
+      <div className="mt-2">
+        <div className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <div className="text-[0.75rem] font-extrabold tracking-[0.18em] text-white/75 uppercase">Hub de la communauté</div>
             <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING.smooth}
-              className="mt-1 font-display text-[2.3rem] leading-tight font-semibold">Vos meilleurs moments</motion.h1>
+              className="font-display text-ink text-[2.3rem] leading-tight font-semibold">Vos meilleurs moments</motion.h1>
             {!local && (
-              <p className="mt-1 max-w-[36rem] text-[0.95rem] font-semibold text-white/85">Les captures et clips partagés par vos amis, et leurs profils publics.</p>
+              <p className="mt-1 max-w-[36rem] text-[0.95rem] font-semibold text-ink-soft">Les captures et clips partagés par vos amis, et leurs profils publics.</p>
             )}
-            {local && <p className="mt-1 max-w-[36rem] text-[0.95rem] font-semibold text-white/85">
-              À tout moment, appuyez sur <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-extrabold">Alt</kbd> + <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-extrabold">E</kbd>: l’overlay iBox fige l’écran ; en pleine partie, il garde aussi les 12 dernières secondes en clip.
+            {local && <p className="mt-1 max-w-[36rem] text-[0.95rem] font-semibold text-ink-soft">
+              À tout moment, appuyez sur <kbd className="rounded-md bg-cream-deep px-1.5 py-0.5 font-extrabold text-ink">Alt</kbd> + <kbd className="rounded-md bg-cream-deep px-1.5 py-0.5 font-extrabold text-ink">E</kbd>: l’overlay iBox fige l’écran ; en pleine partie, il garde aussi les 12 dernières secondes en clip.
             </p>}
           </div>
           {local && <Segmented<Tab>
@@ -331,7 +312,7 @@ function LocalCard({ item, index, onOpen }: { item: LocalCapture; index: number;
       <div className="relative aspect-video bg-ink/10">
         {url && <img src={url} alt="" loading="lazy" className="size-full object-cover" />}
         {video && (
-          <div className="grid size-full place-items-center bg-[linear-gradient(145deg,#1d2340,#0e1222)] text-white/85">
+          <div className="grid size-full place-items-center bg-[var(--ibox-night)] text-white/85">
             <span className="grid size-12 place-items-center rounded-full bg-white/15"><Icon name="play" size="1.4rem" /></span>
           </div>
         )}
@@ -396,8 +377,8 @@ function Burst() {
 
 function Empty({ icon, title, body, children }: { icon: Parameters<typeof Icon>[0]["name"]; title: string; body: string; children?: React.ReactNode }) {
   return (
-    <div className="mt-8 flex flex-col items-center rounded-[1.8rem] bg-white/60 px-6 py-12 text-center">
-      <span className="grid size-16 place-items-center rounded-full bg-white shadow-sm text-ink-soft"><Icon name={icon} size="1.8rem" /></span>
+    <div className="mt-8 flex flex-col items-center rounded-[1.8rem] bg-white px-6 py-12 text-center shadow-[var(--shadow-slab)]">
+      <span className="grid size-16 place-items-center rounded-full bg-cream-deep text-ink-soft"><Icon name={icon} size="1.8rem" /></span>
       <h3 className="mt-4 font-display text-[1.35rem] font-semibold text-ink">{title}</h3>
       <p className="mt-1 max-w-[30rem] text-[0.92rem] font-semibold text-ink-soft">{body}</p>
       {children && <div className="mt-5 flex gap-2">{children}</div>}

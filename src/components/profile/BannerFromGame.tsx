@@ -43,7 +43,7 @@ export function BannerFromGame({ onPick, onClose }: { onPick: (data: string) => 
             className="ibox-focusable h-11 rounded-full bg-cream-deep px-5 font-bold text-ink [--ring-radius:999px]" />
           <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto p-1">
             <CatalogHits query={q} {...catalog} onPick={(hit) => setGame({ title: hit.name, sgdbId: hit.id })} />
-            {list.length > 0 && <h3 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Ma collection</h3>}
+            {list.length > 0 && <h3 className="text-[0.75rem] font-extrabold text-ink-soft">Ma collection</h3>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-3">
               {list.map((g) => (
                 <button key={g.id} type="button" data-focusable onClick={() => setGame({ title: g.title, game: g })} title={g.title}
@@ -67,7 +67,7 @@ export function CatalogHits({ query, hits, searching, error, onPick }: {
   if (query.trim().length < 2) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Tous les jeux</h3>
+      <h3 className="text-[0.75rem] font-extrabold text-ink-soft">Tous les jeux</h3>
       <div data-nav-group="catalog-hits" className="flex flex-wrap gap-2">
         {hits.map((hit) => (
           <button key={hit.id} type="button" data-focusable onClick={() => onPick(hit)}

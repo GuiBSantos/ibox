@@ -34,7 +34,7 @@ export function PlatformPicker({
     <div className="flex flex-col gap-5">
       {(allowAuto || suggestions.length > 0) && (
         <div>
-          <div className="mb-2 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+          <div className="mb-2 text-[0.75rem] font-extrabold text-ink-soft">
             {suggestions.length > 0 ? "Suggestions" : "Automatique"}
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -48,7 +48,7 @@ export function PlatformPicker({
         </div>
       )}
       <div>
-        <div className="mb-2 text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+        <div className="mb-2 text-[0.75rem] font-extrabold text-ink-soft">
           {!only ? "Toutes les consoles" : suggestions.length > 0 ? "Autres consoles" : "Consoles possibles"}
         </div>
         <div className="grid grid-cols-2 gap-2">

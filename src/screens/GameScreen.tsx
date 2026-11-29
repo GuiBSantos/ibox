@@ -6,7 +6,8 @@ import { PlayJournalChip } from "@/components/game/PlayJournal";
 import { VersionPicker, VersionsModal, familyOf, preferredVersion } from "@/components/game/Versions";
 import { playJingle, stopJingle } from "@/services/jingles";
 import { FriendsWithGame } from "@/components/social/FriendViews";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CoverFlight } from "@/components/game/CoverFlight";
 import { motion } from "motion/react";
 import { useGame, useIsFavorite, useLibrary } from "@/services/library";
 import { stageAmbientGame, useIsDark, useScreenChrome, useReducedMotion } from "@/app/shellState";
@@ -82,6 +83,8 @@ function GameSheet({ game }: { game: Game }) {
 
   const controller = useMemo(() => new InspectController(), []);
   const [open, setOpen] = useState(false);
+  // zone du boîtier : la jaquette cliquée y vole à l'ouverture de la fiche
+  const caseZone = useRef<HTMLElement>(null);
   const [discOut, setDiscOut] = useState(false);
   const [view, setView] = useState<ShownSide>("front");
   const [correcting, setCorrecting] = useState(false);
@@ -91,6 +94,7 @@ function GameSheet({ game }: { game: Game }) {
   const [uninstalling, setUninstalling] = useState(false);
   const [versioning, setVersioning] = useState(false);
   const [versionId, setVersionId] = useState<string>();
+  const [details, setDetails] = useState(false);
   const version = familyOf(game).find((v) => v.id === versionId) ?? preferredVersion(game);
   const manual = useGameManual(game);
 
@@ -211,12 +215,12 @@ function GameSheet({ game }: { game: Game }) {
         initial={{ opacity: 0, x: -24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ ...SPRING.smooth, delay: 0.05 }}
-        className="-mx-3 flex min-h-0 flex-col overflow-y-auto px-3 pt-2 pb-3"
+        className={`${SHEET_SURFACE} mt-2 mb-3 flex min-h-0 flex-col overflow-y-auto px-6 pt-5 pb-5`}
       >
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[0.82rem] font-bold text-accent-text">
+        <span className="inline-flex w-fit items-center gap-1.5 text-[0.88rem] font-bold text-ink-soft">
           <PlatformGlyph glyph={platform.glyph} size={16} strokeWidth={3} />
           {platform.name}
-          {game.isDemo && <span className="font-semibold opacity-75">· démo</span>}
+          {game.isDemo && <span className="font-semibold">· démo</span>}
         </span>
 
         {game.missing && <MissingNotice game={game} />}
@@ -246,7 +250,7 @@ function GameSheet({ game }: { game: Game }) {
 
         {/* votre activité, seulement si vous y avez joué */}
         {((game.playSeconds ?? 0) > 0 || game.lastPlayedAt) && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
             {(game.playSeconds ?? 0) > 0 && <Stat icon="clock" label={formatPlayTime(game.playSeconds!)} />}
             {game.lastPlayedAt && <Stat icon="play" label={`Joué ${relativeDay(game.lastPlayedAt)}`} />}
             {/* le détail, partie par partie */}
@@ -257,7 +261,6 @@ function GameSheet({ game }: { game: Game }) {
         <FriendsWithGame title={game.title} platformId={game.platformId} />
         <JinglePicker dbId={game.dbId} title={game.title} />
 
-        {game.description && <Synopsis text={game.description} />}
 
         {/* actions : jouer d'abord, le reste en petit */}
         <div className="mt-auto pt-6">
@@ -266,65 +269,65 @@ function GameSheet({ game }: { game: Game }) {
           <VersionPicker game={game} value={version} onChange={(v) => setVersionId(v.id)} />
           {/* version d'émulateur faite pour ce jeu (Fritchii pour Ocarina of Time…) */}
           <GameEmulatorOffer game={version} />
-          <PlayControls
-            game={version}
-            beforeLaunch={() => {
-              // le boîtier se referme pendant l'animation de lancement
-              setDiscOut(false);
-              setOpen(false);
-              controller.setView("front");
-              setView("front");
-            }}
-          />
-          {/* outils du jeu : une couleur par action, en grille régulière */}
-          <div className="mt-4 grid grid-cols-3 gap-2 [&>button]:w-full [&>button]:px-3 [&>button]:text-[0.9rem]">
-            <Button tone="yellow" cue={favorite ? "unfavorite" : "favorite"} aria-pressed={favorite} onClick={() => void toggleFavorite(game)}>
-              <Icon name="star" filled={favorite} />
-              {favorite ? "Favori" : "Favoris"}
-            </Button>
-            {game.dbId !== undefined && (
-              <>
-                <Button tone="purple" icon="grid" cue="select" onClick={() => setCollecting(true)}>
-                  Collections
-                </Button>
-                <Button tone="green" icon="disc" cue="select" onClick={() => setSaving(true)}>
-                  Sauvegardes
-                </Button>
-                <Button tone="pink" icon="front" cue="select" onClick={() => setEditingMedia(true)}>
-                  Images
-                </Button>
-                <Button tone="teal" icon="copy" cue="select" onClick={() => setVersioning(true)}>
-                  {game.variants?.length ? `Versions (${game.variants.length + 1})` : "Versions"}
-                </Button>
-                <Button tone="orange" icon="gear" cue="select" onClick={() => setCorrecting(true)}>
-                  Corriger
-                </Button>
-              </>
-            )}
+          {/* Jouer, et le favori toujours juste à côté (même place que sur la fiche PC) */}
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <PlayControls
+                game={version}
+                beforeLaunch={() => {
+                  // le boîtier se referme pendant l'animation de lancement
+                  setDiscOut(false);
+                  setOpen(false);
+                  controller.setView("front");
+                  setView("front");
+                }}
+              />
+            </div>
+            <FavoriteKey favorite={favorite} onToggle={() => void toggleFavorite(game)} />
           </div>
-          {/* détails techniques repliés : utiles en cas de souci, invisibles sinon */}
+          {/* outils du jeu : touches à l'encre, en grille régulière */}
           {game.dbId !== undefined && (
-            <div className="mt-3 flex items-start gap-2">
-            <details className="group min-w-0 flex-1 rounded-lg bg-white/70 px-4 py-2.5 text-[0.82rem] text-ink-soft ring-1 ring-[var(--ibox-line)]">
-              <summary data-focusable className="ibox-focusable cursor-pointer list-none font-bold [--ring-radius:8px]">
-                <span className="inline-block transition-transform group-open:rotate-90">›</span> Détails du fichier
-              </summary>
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                {game.developer && <Tech label="Développeur" value={game.developer} />}
-                {game.serial && <Tech label="Identifiant" value={game.serial} />}
-                {game.region && <Tech label="Région" value={game.region} />}
-                {game.fileSize !== undefined && <Tech label="Taille" value={formatSize(game.fileSize)} />}
-                {(game.discCount ?? 0) > 1 && <Tech label="Disques" value={String(game.discCount)} />}
-                {game.idMethod && <Tech label="Reconnu par" value={ID_METHODS[game.idMethod]} />}
-                <Tech label="Fichier" value={game.filePath} mono />
-              </dl>
-            </details>
-            {/* action destructive à part, en rouge, loin de « Jouer » */}
-            {!version.missing && version.dbId !== undefined && (
-              <Button tone="red" variant="ghost" icon="trash" cue="select" className="!h-10 !px-4" onClick={() => setUninstalling(true)}>
+            <div className="mt-4 grid grid-cols-3 gap-2 [&>button]:w-full [&>button]:px-3 [&>button]:text-[0.9rem]">
+              <Button icon="grid" onClick={() => setCollecting(true)}>
+                Collections
+              </Button>
+              <Button icon="disc" onClick={() => setSaving(true)}>
+                Sauvegardes
+              </Button>
+              <Button icon="front" onClick={() => setEditingMedia(true)}>
+                Images
+              </Button>
+              <Button icon="copy" onClick={() => setVersioning(true)}>
+                {game.variants?.length ? `Versions (${game.variants.length + 1})` : "Versions"}
+              </Button>
+              <Button icon="gear" onClick={() => setCorrecting(true)}>
+                Corriger
+              </Button>
+              <Button icon="database" cue="toggle" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+                Détails
+              </Button>
+            </div>
+          )}
+          {/* détails techniques : utiles en cas de souci, cachés sinon */}
+          {details && game.dbId !== undefined && (
+            <FileDetails
+              rows={[
+                ["Développeur", game.developer],
+                ["Identifiant", game.serial],
+                ["Région", game.region],
+                ["Taille", game.fileSize !== undefined ? formatSize(game.fileSize) : undefined],
+                ["Disques", (game.discCount ?? 0) > 1 ? String(game.discCount) : undefined],
+                ["Reconnu par", game.idMethod ? ID_METHODS[game.idMethod] : undefined],
+              ]}
+              file={game.filePath}
+            />
+          )}
+          {/* action destructive à part, en rouge, loin de « Jouer » */}
+          {!version.missing && version.dbId !== undefined && (
+            <div className="mt-3 flex justify-end">
+              <Button tone="red" variant="ghost" icon="trash" className="!h-10 !px-4" onClick={() => setUninstalling(true)}>
                 Désinstaller
               </Button>
-            )}
             </div>
           )}
         </div>
@@ -338,16 +341,14 @@ function GameSheet({ game }: { game: Game }) {
       </motion.aside>
 
       {/* ——— Boîtier 3D ——— */}
+      <CoverFlight gameId={game.id} target={caseZone} />
       <motion.section
+        ref={caseZone}
         initial={{ opacity: 0, scale: 0.97 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={SPRING.gentle}
+        // le boîtier se pose directement sur l'illustration du jeu, sans voile
         className="relative min-h-0 overflow-hidden rounded-xl"
-        style={{
-          // verre : le fond d'écran du jeu reste visible, à peine voilé
-          background: "linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03) 45%, rgba(10,14,28,0.10))",
-          boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16), inset 0 1px 0 0 rgba(255,255,255,0.28), 0 18px 40px -28px rgba(10,14,28,0.5)",
-        }}
       >
         <>
             <InspectViewer
@@ -366,7 +367,7 @@ function GameSheet({ game }: { game: Game }) {
             <div className="absolute top-4 left-5 z-20">
               <Achievements key={game.id} game={game} compact ringOnly={ringOnly} />
             </div>
-            <div className="pointer-events-none absolute top-5 right-6 flex items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-[0.78rem] font-bold text-ink-soft">
+            <div className={`${HINT_PILL} top-5 right-6`}>
               <Icon name="reset" size="1em" /> {padActive ? "Stick droit pour tourner · gâchettes pour zoomer" : keyboard ? "Glisser pour tourner · molette pour zoomer" : "Glisser pour tourner"}
             </div>
             <Dock>
@@ -452,12 +453,40 @@ function MissingNotice({ game }: { game: Game }) {
   );
 }
 
+/** Surface de la fiche : papier blanc posé sur une ombre pleine, lisible sur n'importe quelle illustration. */
+export const SHEET_SURFACE = "rounded-[1.75rem] bg-white shadow-[var(--shadow-slab)] ring-1 ring-[var(--ibox-line)]";
+/** Rappel des gestes sur la visionneuse 3D : petite pastille pleine. */
+export const HINT_PILL = "pointer-events-none absolute z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-bold text-ink-soft shadow-[var(--shadow-slab-sm)]";
+
+/** Favori : la touche étoile, toujours juste à droite de « Jouer » (jaune : c'est son sens). */
+export function FavoriteKey({ favorite, onToggle }: { favorite: boolean; onToggle: () => void }) {
+  const label = favorite ? "Retirer des favoris" : "Ajouter aux favoris";
+  return (
+    <Button size="lg" tone="yellow" cue={favorite ? "unfavorite" : "favorite"} aria-pressed={favorite} aria-label={label} title={label} onClick={onToggle} className="!w-14 !px-0">
+      <Icon name="star" filled={favorite} size="1.4em" />
+    </Button>
+  );
+}
+
 function Stat({ icon, label }: { icon: IconName; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 text-[0.85rem] font-bold text-ink shadow-xs">
-      <Icon name={icon} size="1em" className="text-accent-text" />
+    <span className="inline-flex items-center gap-1.5 text-[0.92rem] font-bold text-ink">
+      <Icon name={icon} size="1.05em" />
       {label}
     </span>
+  );
+}
+
+/** Détails techniques d'une fiche : une liste sobre sous un filet, rien pour ce qui manque. */
+export function FileDetails({ rows, file }: { rows: [string, string | undefined][]; file?: string }) {
+  const known = rows.filter((r): r is [string, string] => !!r[1]);
+  return (
+    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-[var(--ibox-line)] pt-3 text-[0.84rem] text-ink-soft">
+      {known.map(([label, value]) => (
+        <Tech key={label} label={label} value={value} />
+      ))}
+      {file && <Tech label="Fichier" value={file} mono />}
+    </dl>
   );
 }
 
@@ -465,24 +494,8 @@ function Tech({ label, value, mono }: { label: string; value: string; mono?: boo
   return (
     <>
       <dt className="font-bold">{label}</dt>
-      <dd className={`min-w-0 break-all text-ink ${mono ? "font-mono text-[0.76rem]" : "font-semibold"}`}>{value}</dd>
+      <dd data-no-i18n className={`min-w-0 break-all text-ink ${mono ? "font-mono text-[0.76rem]" : "font-semibold"}`}>{value}</dd>
     </>
-  );
-}
-
-/** Synopsis replié sur quelques lignes, à déplier. */
-function Synopsis({ text }: { text: string }) {
-  const [full, setFull] = useState(false);
-  const long = text.length > 260;
-  return (
-    <div className="mt-5">
-      <p data-no-i18n className={`text-[0.98rem] leading-relaxed font-semibold text-ink-soft ${full || !long ? "" : "line-clamp-4"}`}>{text}</p>
-      {long && (
-        <button data-focusable onClick={() => setFull((f) => !f)} className="ibox-focusable mt-1 text-[0.85rem] font-extrabold text-accent-text [--ring-radius:8px]">
-          {full ? "Réduire" : "Lire la suite"}
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -491,11 +504,11 @@ function Synopsis({ text }: { text: string }) {
  * respectées, marges vides ignorées, jamais recoloré), avec le nom en texte
  * dessous pour la lisibilité ; sinon le nom en grand.
  */
-function GameTitle({ game }: { game: Game }) {
+export function GameTitle({ game }: { game: Game }) {
   const logo = useMediaUrl(game, "logo");
   const info = useImageInfo(logo);
   const reduced = useReducedMotion();
-  if (!logo) return <h1 className="mt-4 text-[2.9rem] leading-[1.04] font-semibold text-ink">{game.title}</h1>;
+  if (!logo) return <h1 data-no-i18n className="font-game mt-3 text-[2.7rem] leading-[1.04] text-ink">{game.title}</h1>;
   return (
     <div className="mt-4">
       <motion.img
@@ -509,7 +522,7 @@ function GameTitle({ game }: { game: Game }) {
         transition={{ ...SPRING.gentle, delay: 0.08 }}
         className={`block max-h-[7rem] max-w-[90%] object-contain object-left [@media(max-height:860px)]:max-h-[3.6rem] ${info.tone === "light" ? "drop-shadow-[0_3px_12px_rgba(20,28,45,0.55)]" : "drop-shadow-[0_6px_16px_rgba(20,30,50,0.2)]"}`}
       />
-      <h1 className="mt-2 text-[1.55rem] leading-tight font-semibold text-ink [@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:text-[1.15rem]">{game.title}</h1>
+      <h1 data-no-i18n className="font-game mt-2 text-[1.5rem] leading-tight text-ink [@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:text-[1.15rem]">{game.title}</h1>
     </div>
   );
 }
@@ -522,7 +535,7 @@ const ID_METHODS: Record<NonNullable<Game["idMethod"]>, string> = {
   manual: "Correction manuelle",
 };
 
-function formatSize(bytes: number): string {
+export function formatSize(bytes: number): string {
   const units = ["o", "Ko", "Mo", "Go", "To"];
   let v = bytes;
   let u = 0;
@@ -580,7 +593,7 @@ export function CorrectionModal({ game, onClose }: { game: Game; onClose: () => 
       width="44rem"
     >
       <label className="block">
-        <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Titre</span>
+        <span className="text-[0.75rem] font-extrabold text-ink-soft">Titre</span>
         <input
           data-focusable
           value={title}
@@ -591,7 +604,7 @@ export function CorrectionModal({ game, onClose }: { game: Game; onClose: () => 
       </label>
 
       <div className="mt-5">
-        <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Région</span>
+        <span className="text-[0.75rem] font-extrabold text-ink-soft">Région</span>
         <div className="mt-2">
           <Segmented<string>
             label="Région"
@@ -608,7 +621,7 @@ export function CorrectionModal({ game, onClose }: { game: Game; onClose: () => 
       </div>
 
       <div className="mt-5">
-        <span className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Console</span>
+        <span className="text-[0.75rem] font-extrabold text-ink-soft">Console</span>
         <div className="mt-2">
           <PlatformPicker value={platformId} suggested={suggested} onChange={(id) => id && setPlatformId(id)} />
         </div>
@@ -635,7 +648,7 @@ export function CorrectionModal({ game, onClose }: { game: Game; onClose: () => 
 export function Meta({ label, value }: { label: string; value?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.72rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{label}</dt>
+      <dt className="text-[0.72rem] font-extrabold text-ink-soft">{label}</dt>
       <dd className="truncate text-[0.98rem] font-bold text-ink">{value ?? "—"}</dd>
     </div>
   );
@@ -648,7 +661,7 @@ export function Dock({ children }: { children: ReactNode }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...SPRING.smooth, delay: 0.25 }}
       data-nav-group="inspect-dock"
-      className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 p-1.5 shadow-lg backdrop-blur-sm"
+      className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white p-1.5 shadow-[var(--shadow-slab)] ring-1 ring-[var(--ibox-line)]"
     >
       {children}
     </motion.div>
@@ -685,12 +698,13 @@ export function DockButton({
         sound.play("toggle");
         onClick();
       }}
-      className={`ibox-focusable flex h-12 items-center gap-2 rounded-full text-[0.88rem] font-bold [--ring-radius:999px] ${compact ? "w-12 justify-center" : "px-4"} ${
+      // la touche principale (Ouvrir) est un bonbon fraise ; les faces, des touches à l'encre
+      className={`ibox-focusable ibox-btn flex h-11 items-center gap-2 text-[0.9rem] [--radius-key:999px] ${compact ? "w-11 justify-center" : "px-4"} ${
         primary
-          ? "bg-[var(--accent-deep)] text-on-accent"
+          ? "ibox-btn-primary"
           : active
-            ? "bg-[var(--accent-soft)] text-accent-text"
-            : "text-ink hover:bg-ink/5"
+            ? "bg-[var(--accent-soft)] text-ink"
+            : "text-ink hover:bg-[color-mix(in_srgb,var(--ibox-ink)_8%,transparent)]"
       }`}
     >
       <Icon name={icon} size="1.2em" />

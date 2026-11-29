@@ -21,7 +21,7 @@ import { IsoConsoleHost } from "@/components/library/IsoConsoleModal";
 import { PlayerJoinedOverlay } from "@/components/shell/Players";
 import { attachInetbox } from "@/services/inetbox";
 import { InetboxModal } from "@/components/social/InetboxPanel";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react";
 import { EASE, SPRING, TWEEN } from "@/motion/tokens";
 import { rememberedFocus, routeKey, useNav, useRoute, type Route } from "./navigation";
 import { clearAmbientGame, ScreenActive, useIsDark, useReducedMotion } from "./shellState";
@@ -45,10 +45,12 @@ import { scheduleManualFetch } from "@/services/manuals";
 import { useLauncher } from "@/services/launcher";
 import { usePlatformArtStore } from "@/services/platformArt";
 import { applyAppTheme } from "@/theme/appThemes";
+import { loadThemePack } from "@/services/themePack";
 import { Backdrop } from "@/components/shell/Backdrop";
 import { TopBar } from "@/components/shell/TopBar";
 import { HintBar } from "@/components/shell/HintBar";
 import { CommandsHost } from "@/components/shell/QuickMenu";
+import { ControlCenterHost } from "@/components/shell/ControlCenter";
 import { PlayerSheetHost } from "@/components/social/PlayerProfile";
 import { BackgroundJobs } from "@/components/library/MetaStatus";
 import { LaunchOverlay } from "@/components/library/LaunchOverlay";
@@ -64,6 +66,7 @@ import { usePlatform } from "@/services/platform";
 import { capabilities, useCapability } from "@/services/capabilities";
 import { forgetPcStoreNotices } from "@/services/notifications";
 import { handheldTextScale } from "@/services/device";
+import { applyInteractionMode, useConsoleMode } from "@/services/interactionMode";
 
 // Écrans secondaires chargés à la demande (préchargés pendant un temps mort, voir
 // `preloadScreens`) : le démarrage ne lit que l'accueil, la bibliothèque et la fiche.
@@ -148,20 +151,42 @@ function ScreenHost({ route, active = true }: { route: Route; active?: boolean }
 
 // Transitions d'écran : une seule idée de profondeur. Avancer, c'est entrer dans l'écran
 // suivant (il arrive de la droite, légèrement en retrait, et se pose) ; revenir, c'est
-// reculer (l'écran précédent revient de la gauche, à peine agrandi). La sortie est très
-// brève pour que la navigation rapide reste immédiate ; l'entrée est un ressort, donc une
+// reculer (l'écran précédent revient de la gauche, à peine agrandi). Fondu enchaîné : le
+// nouvel écran arrive pendant que l'ancien s'efface (plus d'instant vide entre les deux, même
+// quand l'écran qui arrive met un moment à se monter) ; l'ancien est inerte dès qu'il part,
+// la manette et le clavier ne visent que le nouveau. L'entrée est un ressort, donc une
 // nouvelle navigation l'interrompt sans à-coup. Uniquement opacité et transformations
 // (calculées par la carte graphique) : pas de flou plein écran.
 const screenVariants = {
-  enter: (dir: number) => (dir < 0 ? { opacity: 0, x: -18, scale: 1.012 } : { opacity: 0, x: 30, scale: 0.988 }),
-  center: { opacity: 1, x: 0, scale: 1, transition: { ...SPRING.smooth, opacity: TWEEN.fast } },
+  enter: (dir: number) => (dir < 0 ? { opacity: 0, x: -22, scale: 1.01 } : { opacity: 0, x: 34, scale: 0.985 }),
+  center: { opacity: 1, x: 0, scale: 1, transition: { ...SPRING.smooth, opacity: { duration: 0.24, ease: EASE.out } } },
   exit: (dir: number) => ({
     opacity: 0,
-    x: dir < 0 ? 12 : -16,
-    scale: dir < 0 ? 0.992 : 1.006,
-    transition: { duration: dir < 0 ? 0.09 : 0.12, ease: EASE.in },
+    x: dir < 0 ? 16 : -22,
+    scale: dir < 0 ? 0.99 : 1.008,
+    transition: { duration: 0.2, ease: EASE.out },
   }),
 };
+
+/** Écran posé dans la pile des transitions : inerte et dessous dès qu'il commence à partir. */
+function ScreenFrame({ direction, children }: { direction: number; children: React.ReactNode }) {
+  const present = useIsPresent();
+  return (
+    <motion.div
+      custom={direction}
+      variants={screenVariants}
+      initial="enter"
+      animate="center"
+      exit="exit"
+      className="absolute inset-0"
+      style={{ zIndex: present ? 1 : 0, pointerEvents: present ? undefined : "none" }}
+      inert={!present}
+      aria-hidden={present ? undefined : true}
+    >
+      <ScreenActive.Provider value={present}>{children}</ScreenActive.Provider>
+    </motion.div>
+  );
+}
 
 /**
  * Écran Bibliothèque à afficher : celui du dessus, ou l'étagère 3D gardée en vie
@@ -184,6 +209,8 @@ function LibraryLayer({ route, active, direction }: { route: Route; active: bool
   if (active && gone) setGone(false);
   const activeRef = useRef(active);
   activeRef.current = active;
+  const present = useIsPresent();
+  const live = active && present;
   return (
     <motion.div
       custom={direction}
@@ -193,9 +220,9 @@ function LibraryLayer({ route, active, direction }: { route: Route; active: bool
       exit="exit"
       onAnimationComplete={(def) => def === "exit" && !activeRef.current && setGone(true)}
       className="absolute inset-0"
-      style={gone ? { display: "none" } : undefined}
-      inert={!active}
-      aria-hidden={active ? undefined : true}
+      style={gone ? { display: "none" } : { zIndex: live ? 1 : 0, pointerEvents: live ? undefined : "none" }}
+      inert={!live}
+      aria-hidden={live ? undefined : true}
     >
       <ScreenActive.Provider value={active}>
         <ScreenHost route={route} active={active} />
@@ -238,8 +265,12 @@ export function App() {
     void shellApi.visible().then((v) => setBackground(v === false), () => undefined);
     void shellApi.onVisibility((v) => setBackground(!v)).then((f) => (alive ? (off = f) : f()));
     // Linux (Steam Deck) : jamais de démarrage automatique (il lancerait iBox à chaque Mode Bureau)
+    // seul le vrai iBox (app.ibox.desktop) s'inscrit : une copie d'essai ou de vitrine réécrirait
+    // sinon l'entrée « iBox » du démarrage de Windows vers elle
     if (!import.meta.env.DEV && capabilities().autostart && !useSettings.getState().autostartOffered) {
-      void shellApi.autostartSet(true).then(() => useSettings.getState().set("autostartOffered", true), () => undefined);
+      void import("@tauri-apps/api/app").then((a) => a.getIdentifier()).then((id) => {
+        if (id === "app.ibox.desktop") return shellApi.autostartSet(true).then(() => useSettings.getState().set("autostartOffered", true));
+      }).catch(() => undefined);
     }
     return () => {
       alive = false;
@@ -412,20 +443,27 @@ export function App() {
   const uiScale = useSettings((s) => s.uiScale ?? 1);
   // `dark` : sur une WebView ancienne, les light-dark() du thème sont résolus à l'application
   useEffect(() => applyAppTheme(appTheme), [appTheme, dark]);
+  // pack de thème local (services/themePack.ts) : appliqué seulement avec le thème qu'il déclare
+  const themePack = useSettings((s) => s.themePack ?? null);
+  useEffect(() => void loadThemePack(), [appTheme, themePack]);
   // console portable : texte agrandi d'office selon l'écran (services/device.ts), en plus du réglage
   const device = usePlatform((p) => p.device);
+  // mode Console (services/interactionMode.ts) : `--mode-scale` agrandit tout (styles/tokens.css),
+  // l'agrandissement d'office de la console portable ne s'y ajoute pas
+  const consoleMode = useConsoleMode();
+  useEffect(() => applyInteractionMode(consoleMode ? "console" : "desktop"), [consoleMode]);
   useEffect(() => {
     const apply = () => {
       const dpr = window.devicePixelRatio || 1;
       // télévision ou moniteur (dock du Deck, Ally en HDMI) : pas d'agrandissement pour 7 pouces
-      const k = handheldTextScale(device, window.innerWidth, dpr, { width: Math.round(screen.width * dpr), height: Math.round(screen.height * dpr) });
+      const k = consoleMode ? 1 : handheldTextScale(device, window.innerWidth, dpr, { width: Math.round(screen.width * dpr), height: Math.round(screen.height * dpr) });
       document.documentElement.style.setProperty("--ui-scale", String(Math.round(uiScale * k * 1000) / 1000));
     };
     apply();
     if (!device) return;
     window.addEventListener("resize", apply);
     return () => window.removeEventListener("resize", apply);
-  }, [uiScale, device]);
+  }, [uiScale, device, consoleMode]);
 
   // Plein écran : appliqué au démarrage et à chaque changement ; F11 bascule
   const fullscreen = useSettings((s) => s.fullscreen);
@@ -470,19 +508,13 @@ export function App() {
           <AnimatePresence mode="wait" custom={direction} initial={false}>
             {library && <LibraryLayer key={routeKey(library.route)} route={library.route} active={library.active} direction={direction} />}
           </AnimatePresence>
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
+          {/* les écrans se croisent en fondu ; la bibliothèque (scène 3D) garde « wait » au-dessus :
+              deux étagères montées ensemble coûteraient trop cher */}
+          <AnimatePresence custom={direction} initial={false}>
             {route.name !== "library" && (
-              <motion.div
-                key={routeKey(route)}
-                custom={direction}
-                variants={screenVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                className="absolute inset-0"
-              >
+              <ScreenFrame key={routeKey(route)} direction={direction}>
                 <ScreenHost route={route} />
-              </motion.div>
+              </ScreenFrame>
             )}
           </AnimatePresence>
         </main>
@@ -496,6 +528,7 @@ export function App() {
       <DuplicatesHost />
       <IsoConsoleHost />
       <CommandsHost />
+      <ControlCenterHost />
       <PlayerSheetHost />
       <DeviceDiagnosticHost />
       {/* Android : sélecteur de dossier à la manette (services/android.ts) */}

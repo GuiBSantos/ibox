@@ -407,7 +407,8 @@ export function CoverGrid({
   // qui apparaissent ensuite en faisant défiler
   const [settled, setSettled] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => setSettled(true), 500);
+    // assez long pour que la dernière carte de la cascade ait fini d'entrer
+    const id = window.setTimeout(() => setSettled(true), 1000);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -420,12 +421,15 @@ export function CoverGrid({
     const cell = (i: number) => {
       const r = coverRect(layout, i);
       const game = games[i];
+      // à l'arrivée, les jaquettes entrent en vague diagonale depuis le coin haut gauche
+      // (plafonnée : une grande grille ne fait jamais attendre)
+      const wave = settled || reduced ? undefined : Math.min(0.4, ((i % layout.cols) + Math.max(0, Math.floor(i / layout.cols) - first)) * (dense ? 0.022 : 0.04));
       if (dense) {
-        return <CoverTile key={game.id} game={game} left={r.x} top={r.y} width={r.w} thumb={thumb} favorite={isFavorite(game, demoFavorites)} bare={detail === "bare"} autoFocus={i === 0} />;
+        return <CoverTile key={game.id} game={game} left={r.x} top={r.y} width={r.w} thumb={thumb} favorite={isFavorite(game, demoFavorites)} bare={detail === "bare"} autoFocus={i === 0} enterDelay={wave} />;
       }
       return (
         <div key={game.id} className="absolute" style={{ left: r.x, top: r.y, width: r.w }}>
-          <GameCard game={game} compact={detail === "title"} thumb={thumb} autoFocus={i === 0} enter={!settled} />
+          <GameCard game={game} compact={detail === "title"} thumb={thumb} autoFocus={i === 0} enter={!settled} enterDelay={wave} />
         </div>
       );
     };
@@ -449,6 +453,7 @@ export function CoverGrid({
           data-nav-group="library-grid"
           initial="hidden"
           animate="show"
+          // chaque carte porte son propre retard (vague diagonale), pas d'échelonnage global
           variants={{ show: { transition: { staggerChildren: 0 } } }}
           onKeyDown={onKeyDown}
           onFocusCapture={onFocus}
@@ -493,7 +498,7 @@ function FocusLabel({ ref, enabled }: { ref: Ref<LabelApi>; enabled: boolean }) 
           className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-6"
         >
           <div className="flex max-w-full items-center gap-2.5 rounded-full bg-ink/90 py-1.5 pr-4 pl-4 text-cream shadow-md">
-            <span data-no-i18n className="truncate font-display text-[0.95rem] font-semibold">{game.title}</span>
+            <span data-no-i18n className="font-game truncate text-[0.95rem]">{game.title}</span>
             <span data-no-i18n className="shrink-0 text-[0.78rem] font-bold opacity-70">
               {[requirePlatform(game.platformId).shortName, game.year].filter(Boolean).join(" · ")}
             </span>
@@ -517,7 +522,7 @@ export function CoverZoomControl({ level, onStep }: { level: number; onStep: (de
     <div
       role="group"
       aria-label="Recul de la grille"
-      className="inline-flex shrink-0 items-center rounded-full bg-white/80 p-1 shadow-xs ring-1 ring-[color-mix(in_srgb,var(--accent)_25%,transparent)]"
+      className="inline-flex shrink-0 items-center rounded-full bg-white p-1 shadow-[var(--shadow-slab-sm)]"
     >
       <button type="button" data-focusable aria-disabled={far} aria-label="Reculer : voir plus de jeux" title="Reculer : voir plus de jeux (Ctrl + molette)" onClick={() => !far && onStep(1)} className={side}>
         <Icon name="minus" size="1.1em" />

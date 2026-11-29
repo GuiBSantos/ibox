@@ -2384,7 +2384,7 @@ function QueueList({ items, current, fade, fadeOld, crossNote, autoplay, onAutop
               // un même titre peut figurer deux fois dans la file du lecteur
               <div key={q.queueIndex != null ? `${q.queueIndex}-${q.videoId}` : q.videoId}>
                 {autoStart && (
-                  <div className="mt-3 mb-1 flex items-center gap-2 px-2 text-[0.75rem] font-extrabold tracking-wide text-white/45 uppercase">
+                  <div className="mt-3 mb-1 flex items-center gap-2 px-2 text-[0.75rem] font-extrabold text-white/45">
                     <AutoplayGlyph size={14} />
                     Lecture automatique
                   </div>

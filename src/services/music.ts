@@ -8,6 +8,8 @@ const TICK_MS = 1000;
 const LOOKAHEAD = 3;
 /** Part du niveau gardée pendant un jingle. */
 const DUCK = 0.25;
+/** Une piste enregistrée est bien plus dense que l'air synthétisé : on la baisse d'autant. */
+const TRACK_GAIN = 0.32;
 
 /**
  * Ambiance sonore des menus (le nom du fichier et de l'export date de la musique des menus
@@ -22,6 +24,8 @@ const DUCK = 0.25;
  * - Si le WebView refuse le son avant une interaction, elle démarre au premier clic ou à la
  *   première touche.
  * - Suit en direct les réglages « Ambiance sonore » et son volume.
+ * - Un pack de thème local (`services/themePack.ts`) peut fournir une piste de menu : elle joue
+ *   en boucle à la place de l'air synthétisé, avec les mêmes fondus, pauses et réglages.
  */
 class AmbiencePlayer {
   private ctx: AudioContext | null = null;
@@ -41,6 +45,45 @@ class AmbiencePlayer {
   /** La musique de l'utilisateur joue (Music in the Box) : l'ambiance lui laisse la place. */
   private yielding = false;
   private ducks = 0;
+  /** Piste d'un pack de thème (en boucle), à la place de l'air composé. */
+  private track: AudioBuffer | null = null;
+  private trackSource: AudioBufferSourceNode | null = null;
+  /** Change à chaque `setTrack` : une piste encore en lecture pour un pack retiré ne démarre pas. */
+  private trackRequest = 0;
+
+  /** Piste de menu d'un pack (`null` : l'air synthétisé d'iBox). */
+  async setTrack(url: string | null): Promise<void> {
+    const mine = ++this.trackRequest;
+    let buffer: AudioBuffer | null = null;
+    if (url) {
+      const ctx = this.context();
+      if (!ctx) return;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Piste introuvable : ${url}`);
+      buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+      if (mine !== this.trackRequest) return;
+    }
+    this.stopTrack();
+    this.track = buffer;
+    if (this.playing) {
+      // on passe d'une source à l'autre sans couper le moteur
+      window.clearInterval(this.timer);
+      this.timer = 0;
+      this.wake();
+    }
+  }
+
+  private stopTrack(): void {
+    const src = this.trackSource;
+    this.trackSource = null;
+    if (!src) return;
+    try {
+      src.stop();
+    } catch {
+      // déjà arrêtée
+    }
+    src.disconnect();
+  }
 
   /**
    * Votre musique d'abord : tant qu'elle joue, l'ambiance des menus se tait (fondu) ;
@@ -130,6 +173,20 @@ class AmbiencePlayer {
     const level = ambienceLevel(useSettings.getState().ambienceVolume) * (this.ducks > 0 ? DUCK : 1);
     this.bus.master.gain.setTargetAtTime(level, ctx.currentTime, this.playing ? AMBIENCE_FADE.level : AMBIENCE_FADE.in);
     this.playing = true;
+    if (this.track) {
+      // piste du pack : une seule source en boucle, figée avec le moteur quand il dort
+      if (!this.trackSource) {
+        const src = ctx.createBufferSource();
+        src.buffer = this.track;
+        src.loop = true;
+        const gain = ctx.createGain();
+        gain.gain.value = TRACK_GAIN;
+        src.connect(gain).connect(this.bus.master);
+        src.start();
+        this.trackSource = src;
+      }
+      return;
+    }
     if (!this.timer) {
       this.compose();
       // Minuterie plutôt que requestAnimationFrame : rAF s'arrête quand la fenêtre est masquée

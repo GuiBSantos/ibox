@@ -90,14 +90,13 @@ export function Modal({
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={closing ? { opacity: 0, y: 8, scale: 0.985 } : { opacity: 1, y: 0, scale: 1 }}
         transition={closing ? TWEEN.exit : { ...SPRING.smooth, opacity: TWEEN.fast }}
-        className="flex max-h-full flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-[color-mix(in_srgb,var(--accent)_30%,transparent)]"
+        className="flex max-h-full flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_8px_0_light-dark(rgba(74,46,55,0.18),rgba(0,0,0,0.45))]"
         style={{ width }}
       >
         {/* bandeau d'en-tête aux couleurs du thème (console active ou palette) */}
-        <div aria-hidden className="h-1.5 shrink-0 bg-[linear-gradient(90deg,var(--accent),color-mix(in_srgb,var(--accent)_45%,var(--ibox-lavender)))]" />
-        <div className="flex items-start gap-4 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--accent)_14%,transparent),transparent)] px-7 pt-5 pb-4">
+        <div className="flex items-center gap-4 px-7 pt-6 pb-4">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[1.5rem] font-semibold text-ink">{title}</h2>
+            <h2 className="font-display text-[1.6rem] font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-1 text-[0.9rem] font-semibold text-ink-soft">{subtitle}</p>}
           </div>
           {headerAction}
@@ -106,7 +105,7 @@ export function Modal({
             data-nav-chrome
             aria-label="Fermer"
             onClick={requestClose}
-            className="ibox-focusable ibox-chip grid h-10 w-10 shrink-0 place-items-center rounded-full [--ring-radius:999px]"
+            className="ibox-focusable ibox-key grid h-11 w-11 shrink-0 place-items-center rounded-full! [--ring-radius:999px]"
           >
             <Icon name="plus" className="rotate-45" />
           </button>}

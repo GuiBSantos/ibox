@@ -53,7 +53,7 @@ export function MetaStatus() {
           transition={SPRING.snappy}
           role="status"
           aria-live="polite"
-          className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-lg"
+          className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[var(--shadow-slab)]"
         >
           <span
             className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${
@@ -147,7 +147,7 @@ function PlayingStatus() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           role="status"
-          className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-lg"
+          className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[var(--shadow-slab)]"
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint-soft text-mint-deep">
             <Icon name="play" size="1.2em" className={running ? "animate-pulse" : ""} />
@@ -181,8 +181,8 @@ export function BackgroundJobs() {
   const ratio = (p?: { done: number; total: number }) => (p && p.total > 0 ? p.done / p.total : undefined);
   const chips = [
     playing && { id: "play", icon: "play" as const, tone: "bg-mint-soft text-mint-deep", label: "Partie en cours" },
-    meta.running && { id: "meta", icon: "front" as const, tone: "bg-lavender-soft text-lavender-deep", label: "Jaquettes et informations", ratio: ratio(meta.progress) },
-    scan.running && { id: "scan", icon: "folder" as const, tone: "bg-[#DDF6EA] text-[#3C8E69]", label: "Actualisation de la collection", ratio: ratio(scan.progress) },
+    meta.running && { id: "meta", icon: "front" as const, tone: "bg-white text-ink", label: "Jaquettes et informations", ratio: ratio(meta.progress) },
+    scan.running && { id: "scan", icon: "folder" as const, tone: "bg-white text-ink", label: "Actualisation de la collection", ratio: ratio(scan.progress) },
   ].filter(Boolean) as { id: string; icon: "play" | "front" | "folder"; tone: string; label: string; ratio?: number }[];
 
   return (
@@ -192,7 +192,7 @@ export function BackgroundJobs() {
           onClick={() => { sound.play(collapsed ? "open" : "close"); toggle(); }}
           aria-label={collapsed ? "Afficher les tâches en cours" : "Réduire les tâches en cours"}
           title={collapsed ? "Afficher les tâches en cours" : "Réduire les tâches en cours"}
-          className="pointer-events-auto -mb-1 grid size-7 place-items-center rounded-full bg-white/90 text-ink-soft shadow-sm hover:text-ink"
+          className="pointer-events-auto -mb-1 grid size-7 place-items-center rounded-full bg-white text-ink-soft shadow-[var(--shadow-slab-sm)] hover:text-ink"
         >
           <Icon name={collapsed ? "plus" : "minus"} size="0.9em" />
         </button>
@@ -209,7 +209,7 @@ export function BackgroundJobs() {
                 onClick={toggle}
                 title={c.ratio !== undefined ? `${c.label} · ${Math.round(c.ratio * 100)} %` : c.label}
                 aria-label={c.label}
-                className={`pointer-events-auto relative grid size-11 place-items-center rounded-full shadow-md ${c.tone}`}
+                className={`pointer-events-auto relative grid size-11 place-items-center rounded-full shadow-[var(--shadow-slab-sm)] ${c.tone}`}
               >
                 <Icon name={c.icon} size="1.1em" className="animate-pulse" />
                 {c.ratio !== undefined && (

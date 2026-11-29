@@ -54,7 +54,7 @@ export function ScanStatus() {
             transition={SPRING.snappy}
             role="status"
             aria-live="polite"
-            className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-lg"
+            className="pointer-events-auto flex w-[26rem] items-center gap-4 rounded-xl bg-white px-5 py-4 shadow-[var(--shadow-slab)]"
           >
             <span
               className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${

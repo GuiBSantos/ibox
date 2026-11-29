@@ -46,7 +46,7 @@ export function PlayerLink({ player, children, className = "" }: { player: Playe
       title="Voir le profil"
       onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") open(e); }}
-      className={`cursor-pointer rounded-full outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-[#4A5BEA] ${className}`}
+      className={`cursor-pointer rounded-full outline-none hover:opacity-85 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${className}`}
     >
       {children}
     </span>

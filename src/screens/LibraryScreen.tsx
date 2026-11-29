@@ -7,7 +7,6 @@ import { rememberedFocus, useNav } from "@/app/navigation";
 import { useIsDark, useReducedMotion, useScreenActive, useScreenChrome, useShell } from "@/app/shellState";
 import { getPlatform, PLATFORMS } from "@/domain/platforms";
 import { matchesQuery } from "@/domain/text";
-import { themeVars } from "@/theme/platformTheme";
 import { input } from "@/input/InputController";
 import { CoverGrid, CoverZoomControl } from "@/components/library/CoverGrid";
 import { clampZoom, stepZoom } from "@/domain/coverZoom";
@@ -191,7 +190,7 @@ export function LibraryScreen({ platformId, shelfGameId }: { platformId: string 
   };
 
   return (
-    <div className="flex h-full flex-col px-[3rem] pb-3" style={themeVars(platform)}>
+    <div className="flex h-full flex-col px-[3rem] pb-3">
       <motion.div
         initial={false}
         // pas de flou : sur un en-tête aussi large il se recalcule à chaque image pendant le défilement
@@ -230,7 +229,7 @@ export function LibraryScreen({ platformId, shelfGameId }: { platformId: string 
 
       {/* Barre d'outils */}
       <div className={`${scrolled ? "mt-3" : "mt-4"} flex flex-wrap items-center gap-3 transition-[margin]`} data-nav-group="library-tools">
-        <label className="flex h-11 w-[17rem] items-center gap-2 rounded-full bg-white/90 px-4 shadow-xs focus-within:ring-2 focus-within:ring-[var(--accent)]">
+        <label className="flex h-11 w-[17rem] items-center gap-2 rounded-full bg-white px-4 shadow-[var(--shadow-slab-sm)] focus-within:ring-2 focus-within:ring-[var(--accent)]">
           <Icon name="search" className="text-ink-soft" />
           <input
             data-focusable
@@ -258,26 +257,26 @@ export function LibraryScreen({ platformId, shelfGameId }: { platformId: string 
           {!isPc && <IconBarButton icon="star" label="Favoris" active={onlyFavs} cue="toggle" onClick={() => setOnlyFavs((v) => !v)} tint="var(--tone-yellow-ink)" />}
           {(reviewCount > 0 || onlyReview) && (
             <IconBarButton icon="sparkle" label={`À vérifier (${reviewCount})`} title="Jeux à identifier ou introuvables" active={onlyReview} badge={reviewCount}
-              cue="toggle" onClick={() => setOnlyReview((v) => !v)} tint="var(--tone-purple-ink)" />
+              cue="toggle" onClick={() => setOnlyReview((v) => !v)} />
           )}
           {!isPc && !isAndroid && <IsoPendingButton />}
           {native && isAndroid && (
             <IconBarButton icon="reset" label={appsSyncing ? "Lecture des applications…" : "Actualiser"} title="Relit les applications installées"
-              disabled={appsSyncing} onClick={() => { setAppsSyncing(true); void syncAndroidApps().finally(() => setAppsSyncing(false)); }} tint="var(--tone-blue-ink)" />
+              disabled={appsSyncing} onClick={() => { setAppsSyncing(true); void syncAndroidApps().finally(() => setAppsSyncing(false)); }} />
           )}
           {native && isPc && (
             <IconBarButton icon="reset" label={pcSyncing ? "Lecture des boutiques…" : "Actualiser"} title="Relit les jeux installés des boutiques activées"
-              disabled={pcSyncing} onClick={() => void syncPc()} tint="var(--tone-blue-ink)" />
+              disabled={pcSyncing} onClick={() => void syncPc()} />
           )}
           {native && hasFolders && !isPc && !isAndroid && (
-            <IconBarButton icon="reset" label={scanRunning ? "Actualisation…" : "Actualiser"} disabled={scanRunning} onClick={() => void startScan()} tint="var(--tone-blue-ink)" />
+            <IconBarButton icon="reset" label={scanRunning ? "Actualisation…" : "Actualiser"} disabled={scanRunning} onClick={() => void startScan()} />
           )}
         </IconBar>
         {effView === "grid" && total > 0 && <CoverZoomControl level={zoom} onStep={stepZoomBy} />}
 
         {showPills && (
           <IconBar className="ml-auto flex-wrap">
-            <IconBarButton icon="grid" label="Toutes les consoles" active={platformId === "all"} cue={null} onClick={() => switchPlatform("all")} />
+            <IconBarButton icon="grid" label="Toutes les consoles" active={platformId === "all"} tint={platformId === "all" ? "var(--brand)" : undefined} cue={null} onClick={() => switchPlatform("all")} />
             {filterPlatforms.map((p) => (
               <IconBarButton
                 key={p.id}
@@ -286,13 +285,13 @@ export function LibraryScreen({ platformId, shelfGameId }: { platformId: string 
                 active={platformId === p.id}
                 cue={null}
                 onClick={() => switchPlatform(p.id)}
-                glyph={<span className="grid place-items-center" style={{ color: p.theme.primary }}><PlatformGlyph glyph={p.glyph} size={22} /></span>}
+                glyph={<span className={`grid place-items-center ${platformId === p.id ? "text-[var(--brand)]" : "text-ink"}`}><PlatformGlyph glyph={p.glyph} size={22} /></span>}
               />
             ))}
           </IconBar>
         )}
         {scrolled && filterPlatforms.length > 0 && (
-          <button data-focusable onClick={() => setScrolled(false)} className="ibox-focusable ml-auto inline-flex h-9 items-center gap-2 rounded-full bg-white/75 px-3.5 text-[0.85rem] font-bold text-ink-soft [--ring-radius:999px] hover:text-ink">
+          <button data-focusable onClick={() => setScrolled(false)} className="ibox-focusable ml-auto inline-flex h-9 items-center gap-2 rounded-full bg-white px-3.5 shadow-[var(--shadow-slab-sm)] text-[0.85rem] font-bold text-ink-soft [--ring-radius:999px] hover:text-ink">
             <Icon name="grid" size="1em" /> {platform ? platform.shortName : "Toutes les consoles"}
           </button>
         )}
@@ -390,7 +389,7 @@ export function LibraryScreen({ platformId, shelfGameId }: { platformId: string 
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={TWEEN.base}
-                className="absolute inset-0 overflow-hidden rounded-xl shadow-sm"
+                className="absolute inset-0 overflow-hidden rounded-[1.75rem] shadow-[var(--shadow-slab)]"
               >
                 <ShelfView key={query.trim() ? "search" : "all"} games={visible} mixed={!!query.trim()} returnGameId={shelfGameId} reduced={reduced} dark={dark} onOpen={(g) => go({ name: "game", gameId: g.id }, g.id)} />
               </motion.div>

@@ -52,7 +52,7 @@ export function SteamAvatarPicker({ games, onChoose, riotPortraits }: { games: G
             setHits([hit]);
             void run(() => loadImages(hit));
           }} />
-          {filter.trim().length >= 2 && library.length > 0 && <h4 className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Ma collection</h4>}
+          {filter.trim().length >= 2 && library.length > 0 && <h4 className="text-[0.75rem] font-extrabold text-ink-soft">Ma collection</h4>}
           <div data-nav-group="avatar-library" className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3">
             {library.slice(0, limit).map((game) => (
               <button key={game.id} data-focusable onClick={() => {

@@ -33,7 +33,7 @@ export function AndroidBiosPanel({ detail, consoleName, onChanged }: { detail: A
 
   return (
     <section aria-label="BIOS" className="rounded-xl bg-white/70 p-5 ring-1 ring-ink/6">
-      <h3 className="text-[0.78rem] font-bold tracking-[0.1em] text-ink-faint uppercase">BIOS</h3>
+      <h3 className="text-[0.78rem] font-bold text-ink-faint">BIOS</h3>
       <p className="mt-1 max-w-[36rem] text-[0.88rem] leading-relaxed font-semibold text-ink-soft">
         iBox ne fournit aucun BIOS : copiez ceux de votre console dans un dossier, iBox vérifie qu'ils y sont. Indiquez ensuite ce dossier à l'émulateur s'il le demande.
       </p>

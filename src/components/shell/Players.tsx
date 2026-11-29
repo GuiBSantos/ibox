@@ -100,7 +100,7 @@ export function PlayersIndicator() {
             transition={SPRING.snappy}
             className="absolute top-14 right-0 z-50 w-72 origin-top-right rounded-2xl bg-white p-2 shadow-[0_20px_40px_-18px_rgba(30,40,70,0.55)] ring-1 ring-black/5"
           >
-            <div className="px-2 pt-1 pb-2 text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">{players.length} manettes</div>
+            <div className="px-2 pt-1 pb-2 text-[0.7rem] font-extrabold text-ink-soft">{players.length} manettes</div>
             {players.map((p) => (
               <div key={p.index} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
                 {dot(p.slot, "h-7 min-w-7")}

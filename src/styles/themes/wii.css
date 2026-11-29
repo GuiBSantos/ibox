@@ -1,0 +1,45 @@
+/*
+ * Thème Wii (`theme/appThemes.ts`, id `wii`) : seulement ce que les variables ne disent pas.
+ * Couleurs, coins, trait et tranche des touches, ombres, polices et vitrine sont des variables du
+ * thème ; ici, les comportements propres (survol, focus, heure).
+ */
+
+/* l'heure : fine et légèrement espacée, comme une horloge d'écran d'accueil */
+html[data-palette="wii"] .font-clock {
+  font-weight: 300;
+  letter-spacing: 0.03em;
+}
+
+/* survol : la touche ne monte pas (pas de tranche) ; son liseré passe au cyan */
+@media (hover: hover) {
+  html[data-palette="wii"] :is(.ibox-btn-soft, .ibox-chip, .ibox-key):hover:not(:disabled, :active) {
+    transform: none;
+    --line: var(--brand);
+  }
+  html[data-palette="wii"] .ibox-btn-primary:hover:not(:disabled, :active) {
+    transform: none;
+    filter: brightness(1.08);
+  }
+  html[data-palette="wii"][data-input="pointer"] .ibox-lift:hover:not(:disabled) {
+    transform: none;
+    outline-color: color-mix(in srgb, var(--brand) 70%, transparent);
+  }
+}
+
+/* focus : un liseré cyan épais, presque collé au bord ; l'élément ne saute pas */
+html[data-palette="wii"][data-input="keyboard"] .ibox-focusable:focus {
+  outline-width: 4px;
+  outline-offset: 2px;
+}
+html[data-palette="wii"][data-input="keyboard"] :is(.ibox-lift, .ibox-btn, .ibox-key):focus {
+  transform: scale(1.02);
+}
+
+/* décor : ni taches de couleur ni formes flottantes, le fond rayé seul (moins de rendu aussi) */
+html[data-palette="wii"] :is(.ibox-drift-a, .ibox-drift-b, .ibox-drift-c, .ibox-shapes) {
+  display: none;
+}
+/* accueil en chaînes : pas d'illustration du jeu mis en avant derrière la grille */
+html[data-palette="wii"][data-home="channels"] .ibox-kenburns {
+  display: none;
+}

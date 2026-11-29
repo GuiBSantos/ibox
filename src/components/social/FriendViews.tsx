@@ -129,7 +129,7 @@ export function ProfileView({ id, friend, onChat }: { id: string; friend?: InetF
             <Stat label="Amis depuis" value={new Date(p.since).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} />
             <Stat label="Jeux" value={p.games === null ? "Privé" : String(p.games)} />
           </div>
-          <div className="flex items-center gap-2 px-2 pt-4 pb-1 text-[0.7rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Joué récemment</div>
+          <div className="flex items-center gap-2 px-2 pt-4 pb-1 text-[0.7rem] font-extrabold text-ink-soft">Joué récemment</div>
           {p.activity.length ? p.activity.map((a, i) => <GameLine key={`${a.startedAt}-${i}`} a={a} />) : (
             <p className="px-2 text-[0.85rem] font-semibold text-ink-soft">Rien de partagé ces 7 derniers jours.</p>
           )}
@@ -192,7 +192,7 @@ function CommonGames({ friend }: { friend: InetFriend }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-cream-deep/70 px-4 py-3">
-      <div className="text-[0.68rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">{label}</div>
+      <div className="text-[0.68rem] font-extrabold text-ink-soft">{label}</div>
       <div className="mt-0.5 font-display text-[1.15rem] font-semibold text-ink">{value}</div>
     </div>
   );

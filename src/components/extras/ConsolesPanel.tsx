@@ -89,7 +89,7 @@ export function ConsolesPanel() {
         <div className="flex items-center gap-3 rounded-xl bg-white/60 px-3 py-2.5">
           <Icon name="gamepad" className="shrink-0 text-accent-text" />
           <div className="min-w-0 flex-1">
-            <p className="text-[0.7rem] font-extrabold tracking-[0.1em] text-ink-soft uppercase">Émulateur</p>
+            <p className="text-[0.7rem] font-extrabold text-ink-soft">Émulateur</p>
             <p className={`truncate font-bold ${emu ? "text-ink" : "text-peach-deep"}`}>{emu ? emu.name : "Aucun : les jeux ne peuvent pas être lancés"}</p>
           </div>
           <Button onClick={() => setChoosing(pid)}>{emu ? "Changer" : "Choisir"}</Button>

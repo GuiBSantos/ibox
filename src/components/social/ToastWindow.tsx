@@ -185,7 +185,7 @@ function Toast({ toast, dark, onDone }: { toast: ToastPayload; dark: boolean; on
         )}
       </span>
       <span className="relative min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[0.66rem] font-extrabold tracking-[0.14em] uppercase" style={{ color: ink }}>
+        <span className="flex items-center gap-1.5 text-[0.66rem] font-extrabold" style={{ color: ink }}>
           <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: `color-mix(in srgb, ${look.to} ${dark ? 18 : 30}%, transparent)` }}>
             <Icon name={look.icon} size="1.05em" filled={look.icon === "play"} />
             {look.label}

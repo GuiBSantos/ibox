@@ -4,7 +4,6 @@ import { TWEEN } from "@/motion/tokens";
 import { useNav, type Route } from "@/app/navigation";
 import { requestDraw } from "@/app/draw";
 import { Modal } from "@/components/ui/Modal";
-import type { Tone } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { CoverImage } from "@/components/game/CoverImage";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
@@ -49,33 +48,29 @@ interface Destination {
   label: string;
   hint: string;
   icon: IconName;
-  hue: Tone;
   route: Route;
   /** absent de l'appareil sans cette capacité (Android) */
   needs?: Capability;
 }
 
 const DESTINATIONS: Destination[] = [
-  { label: "Accueil", hint: "Retour à l'écran d'accueil", icon: "home", hue: "blue", route: { name: "home" } },
-  { label: "Toute la collection", hint: "Tous vos jeux, sur l'étagère", icon: "shelf", hue: "purple", route: { name: "library", platformId: "all" } },
-  { label: "iBox Platforms", hint: "Les consoles et leurs émulateurs", icon: "gamepad", hue: "red", route: { name: "platforms" }, needs: "platforms" },
-  { label: "Succès", hint: "Votre salle des trophées", icon: "trophy", hue: "yellow", route: { name: "achievements" } },
-  { label: "Communauté", hint: "Captures et clips partagés", icon: "chat", hue: "green", route: { name: "community" } },
-  { label: "SmartConfig", hint: "Réglages adaptés à votre PC", icon: "tune", hue: "orange", route: { name: "smartconfig" }, needs: "smartConfig" },
+  { label: "Accueil", hint: "Retour à l'écran d'accueil", icon: "home", route: { name: "home" } },
+  { label: "Toute la collection", hint: "Tous vos jeux, sur l'étagère", icon: "shelf", route: { name: "library", platformId: "all" } },
+  { label: "iBox Platforms", hint: "Les consoles et leurs émulateurs", icon: "gamepad", route: { name: "platforms" }, needs: "platforms" },
+  { label: "Succès", hint: "Votre salle des trophées", icon: "trophy", route: { name: "achievements" } },
+  { label: "Communauté", hint: "Captures et clips partagés", icon: "chat", route: { name: "community" } },
+  { label: "SmartConfig", hint: "Réglages adaptés à votre PC", icon: "tune", route: { name: "smartconfig" }, needs: "smartConfig" },
 ];
 
-/** Pastille colorée d'une ligne qui n'est pas un jeu (même dessin que le rail des Paramètres). */
-function Tile({ hue, children }: { hue: Tone; children: ReactNode }) {
-  return (
-    <span className={`tone-${hue} grid size-9 shrink-0 place-items-center rounded-xl bg-[linear-gradient(160deg,color-mix(in_srgb,var(--tone)_78%,#ffffff),var(--tone))] text-[var(--tone-on)] shadow-[inset_0_-2px_0_rgba(0,0,0,0.18),0_4px_10px_-4px_var(--tone)]`}>
-      {children}
-    </span>
-  );
+/** Rond discret d'une ligne qui n'est pas un jeu : icône à l'encre, comme le menu des Réglages. */
+function Tile({ children }: { children: ReactNode }) {
+  return <span className="grid size-9 shrink-0 place-items-center rounded-full bg-cream-deep text-ink">{children}</span>;
 }
 
+/** Console : son glyphe dans un rond à sa couleur (comme les bonbons de l'accueil). */
 function PlatformTile({ platform }: { platform: Platform }) {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-xl shadow-[inset_0_-2px_0_rgba(0,0,0,0.14)]" style={{ background: platform.theme.soft, color: platform.theme.deep }}>
+    <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ background: platform.theme.soft, color: platform.theme.deep }}>
       <PlatformGlyph glyph={platform.glyph} size={20} strokeWidth={2.6} />
     </span>
   );
@@ -160,21 +155,21 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
     };
     const destinationEntry = (d: Destination): Entry => ({
       key: `go:${d.label}`,
-      visual: <Tile hue={d.hue}><Icon name={d.icon} size="1.1em" /></Tile>,
+      visual: <Tile><Icon name={d.icon} size="1.1em" /></Tile>,
       title: d.label,
       detail: d.hint,
       open: () => navigate(d.route),
     });
-    const actions: { label: string; hint: string; icon: IconName; hue: Tone; keywords: string; run: () => void }[] = [
-      { label: "Un jeu au hasard", hint: "iBox choisit pour vous sur l'étagère", icon: "dice", hue: "pink", keywords: "hasard aléatoire tirage surprise que jouer", run: () => { onClose(); requestDraw(); } },
+    const actions: { label: string; hint: string; icon: IconName; keywords: string; run: () => void }[] = [
+      { label: "Un jeu au hasard", hint: "iBox choisit pour vous sur l'étagère", icon: "dice", keywords: "hasard aléatoire tirage surprise que jouer", run: () => { onClose(); requestDraw(); } },
       ...(native && hasFolders && !scanRunning
-        ? [{ label: "Actualiser la collection", hint: "Relit vos dossiers de jeux", icon: "reset" as IconName, hue: "teal" as Tone, keywords: "scan nouveaux jeux", run: () => { onClose(); void useLibrary.getState().startScan(); } }]
+        ? [{ label: "Actualiser la collection", hint: "Relit vos dossiers de jeux", icon: "reset" as IconName, keywords: "scan nouveaux jeux", run: () => { onClose(); void useLibrary.getState().startScan(); } }]
         : []),
-      { label: "Commandes et raccourcis", hint: "Le menu rapide et l'aide des boutons", icon: "gamepad", hue: "blue", keywords: "aide touches manette clavier", run: () => useCommands.getState().setMenu(true) },
+      { label: "Commandes et raccourcis", hint: "Le menu rapide et l'aide des boutons", icon: "gamepad", keywords: "aide touches manette clavier", run: () => useCommands.getState().setMenu(true) },
     ];
     const actionEntry = (a: (typeof actions)[number]): Entry => ({
       key: `do:${a.label}`,
-      visual: <Tile hue={a.hue}><Icon name={a.icon} size="1.1em" /></Tile>,
+      visual: <Tile><Icon name={a.icon} size="1.1em" /></Tile>,
       title: a.label,
       detail: a.hint,
       open: a.run,
@@ -224,7 +219,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
         entries: foundCollections.map(({ item: c }) => ({
           key: `collection:${c.id}`,
           visual: (
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl text-[#ffffff] shadow-[inset_0_-2px_0_rgba(0,0,0,0.18)]" style={{ background: c.color }}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--ibox-on-accent)]" style={{ background: c.color }}>
               <Icon name="shelf" size="1.1em" />
             </span>
           ),
@@ -241,7 +236,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
           ...foundPlaces.map((r) => destinationEntry(r.item)),
           ...foundPages.map(({ item: c }) => ({
             key: `settings:${c.id}`,
-            visual: <Tile hue={c.hue}><Icon name={c.icon} size="1.1em" /></Tile>,
+            visual: <Tile><Icon name={c.icon} size="1.1em" /></Tile>,
             title: c.label,
             detail: <><span>Paramètres</span>{" · "}<span>{c.hint}</span></>,
             open: () => navigate({ name: "settings", category: c.id }),
@@ -309,7 +304,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
       <div ref={results} data-cover-scroll-root data-nav-group="search-results" className="mt-4 h-[50vh] overflow-y-auto pr-1">
         {sections.length === 0 ? (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={TWEEN.fast} className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-cream-deep text-ink-soft"><Icon name="search" size="1.5em" /></span>
+            <span className="grid size-14 place-items-center rounded-full bg-cream-deep text-ink-soft"><Icon name="search" size="1.5em" /></span>
             <p className="text-[1.05rem] font-bold text-ink">Aucun résultat</p>
             <p className="max-w-[24rem] text-[0.9rem] font-semibold text-ink-soft">Essayez un autre mot, les initiales d'un jeu ou le nom d'une console.</p>
           </motion.div>
@@ -317,7 +312,7 @@ export function QuickSearch({ games, onClose, onCollection }: { games: Game[]; o
           <motion.div key={q ? "results" : "idle"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={TWEEN.fast}>
             {sections.map((section) => (
               <section key={section.label} className="mb-3">
-                <h3 className="mb-1 px-2 text-[0.72rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">{section.label}</h3>
+                <h3 className="mb-1 px-2 text-[0.72rem] font-extrabold text-ink-soft">{section.label}</h3>
                 {section.entries.map((entry) => (
                   <button
                     key={entry.key}

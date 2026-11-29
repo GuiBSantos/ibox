@@ -1,62 +1,29 @@
-import { SPRING } from "@/motion/tokens";
-import { useMemo } from "react";
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useSettings } from "@/services/settings";
+import { useLibrary } from "@/services/library";
+import { saved } from "@/services/saved";
+import { sound } from "@/services/sound";
 import { useNav } from "@/app/navigation";
 import { Button, Segmented } from "@/components/ui/Button";
-import { sound } from "@/services/sound";
-import { BLOCK_INFO, DEFAULT_BLOCKS, normalizeBlocks } from "@/services/homeLayout";
-import { Group, RoundButton, Row, Toggle } from "./ui";
+import { CUSTOMIZE_HOME } from "@/app/homeTab";
+import { Group, Row } from "./ui";
 
 // ——— Accueil ———
 
 export function HomePage() {
   const s = useSettings();
   const go = useNav((n) => n.go);
-  const blocks = useMemo(() => normalizeBlocks(s.homeBlocks), [s.homeBlocks]);
-  const move = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= blocks.length) return;
-    const next = [...blocks];
-    [next[i], next[j]] = [next[j], next[i]];
-    sound.play("move");
-    s.set("homeBlocks", next);
-  };
   return (
     <>
-      <Group title="Sections de l'accueil" icon="grid" note="L'ordre ici est celui de l'accueil. Vous pouvez aussi tout réarranger directement depuis l'accueil.">
-        <div data-nav-group="settings-home-blocks" className="flex flex-col gap-2 border-none py-1">
-          {blocks.map((b, i) => (
-            <motion.div
-              layout
-              key={b.id}
-              transition={SPRING.snappy}
-              className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${b.visible ? "bg-cream-deep/70" : "bg-cream-deep/35"}`}
-            >
-              <span className="grid size-8 place-items-center rounded-full bg-white text-[0.85rem] font-extrabold text-ink-soft">{i + 1}</span>
-              <div className="min-w-0 flex-1">
-                <div className={`text-[0.95rem] font-bold ${b.visible ? "text-ink" : "text-ink-soft"}`}>{BLOCK_INFO[b.id].label}</div>
-                <div className="text-[0.78rem] font-semibold text-ink-soft">{BLOCK_INFO[b.id].note}</div>
-              </div>
-              <RoundButton icon="chevronRight" rotate={-90} label={`Monter « ${BLOCK_INFO[b.id].label} »`} disabled={i === 0} onClick={() => move(i, -1)} />
-              <RoundButton icon="chevronRight" rotate={90} label={`Descendre « ${BLOCK_INFO[b.id].label} »`} disabled={i === blocks.length - 1} onClick={() => move(i, 1)} />
-              <Toggle
-                checked={b.visible}
-                label={`Afficher « ${BLOCK_INFO[b.id].label} »`}
-                onChange={(v) => s.set("homeBlocks", blocks.map((x, k) => (k === i ? { ...x, visible: v } : x)))}
-              />
-            </motion.div>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-3 pt-4">
-          <Button variant="primary" icon="sparkle" onClick={() => go({ name: "home" })}>
-            Aller à l'accueil
+      <Group title="Vos cases" icon="grid">
+        <Row label="Déplacer, agrandir, ajouter ou retirer les cases de l'accueil">
+          <Button variant="primary" icon="edit" onClick={() => { go({ name: "home" }); requestAnimationFrame(() => window.dispatchEvent(new Event(CUSTOMIZE_HOME))); }}>
+            Personnaliser
           </Button>
-          <Button icon="reset" onClick={() => s.set("homeBlocks", DEFAULT_BLOCKS)}>
-            Ordre d'origine
-          </Button>
-        </div>
+        </Row>
       </Group>
+      <AnimatedStickers />
       <Group title="Horloge" icon="clock">
         <Row label="Format de l'heure">
           <Segmented<string>
@@ -69,10 +36,54 @@ export function HomePage() {
             ]}
           />
         </Row>
-        <Row label="Date sous l'heure">
-          <Toggle checked={s.showDate !== false} onChange={(v) => s.set("showDate", v)} label="Date sous l'heure" />
-        </Row>
       </Group>
     </>
+  );
+}
+
+/**
+ * Stickers animés des décorations (GIPHY) : la clé gratuite du joueur se règle ici, pas dans la
+ * fenêtre de décoration ; la famille « Animés » n'y apparaît qu'une fois la clé enregistrée.
+ */
+function AnimatedStickers() {
+  const native = useLibrary((l) => l.native);
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { invoke<boolean>("giphy_key_status").then(setHasKey, () => setHasKey(false)); }, []);
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await invoke("provider_key_set", { provider: "giphy", key });
+      setKey("");
+      setHasKey(true);
+      saved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      sound.play("error");
+    } finally { setBusy(false); }
+  };
+  return (
+    <Group title="Stickers animés" icon="sparkle" note="Des personnages animés à poser sur l'accueil, avec une clé GIPHY gratuite : sur developers.giphy.com, connectez-vous, « Create an API Key », choisissez « API », puis collez la clé ici.">
+      <Row label="Clé GIPHY" note={!native ? "Disponible dans l'application Windows." : hasKey ? "Clé enregistrée : les stickers animés sont proposés dans les décorations." : undefined}>
+        <div className="flex items-center gap-2">
+          <input
+            data-focusable
+            type="password"
+            value={key}
+            disabled={!native || busy}
+            onChange={(e) => setKey(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && key.trim().length >= 16) { e.preventDefault(); void save(); } }}
+            placeholder={hasKey ? "Remplacer la clé" : "Clé API GIPHY"}
+            aria-label="Clé API GIPHY"
+            className="ibox-focusable h-11 w-[16rem] rounded-full bg-cream-deep px-4 font-bold text-ink [--ring-radius:999px] disabled:opacity-50"
+          />
+          <Button icon="key" disabled={!native || busy || key.trim().length < 16} onClick={() => void save()}>Enregistrer</Button>
+        </div>
+      </Row>
+      {error && <p role="alert" className="pb-3 text-[0.85rem] font-bold text-peach-deep">{error}</p>}
+    </Group>
   );
 }

@@ -89,10 +89,10 @@ export function AndroidEmulatorPanel({ info, detail, error, reload }: { info: Co
   return (
     <div className="flex flex-col gap-4">
       {/* émulateur utilisé */}
-      <div className="rounded-xl bg-white/70 p-5 ring-1 ring-ink/6">
+      <div className="rounded-xl bg-white p-5 shadow-[var(--shadow-slab)]">
         {current ? (
           <>
-            <div className="text-[0.78rem] font-bold tracking-[0.1em] text-ink-faint uppercase">Émulateur utilisé</div>
+            <div className="text-[0.78rem] font-bold text-ink-faint">Émulateur utilisé</div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
               <span data-no-i18n className="font-display text-[1.35rem] font-semibold text-ink">
                 {current.name}
@@ -112,12 +112,12 @@ export function AndroidEmulatorPanel({ info, detail, error, reload }: { info: Co
       {/* installés : choix par défaut */}
       {installed.length > 0 && (
         <section aria-label="Émulateurs installés" className="flex flex-col gap-2">
-          <h3 className="text-[0.78rem] font-bold tracking-[0.1em] text-ink-faint uppercase">Installés sur cet appareil</h3>
+          <h3 className="text-[0.78rem] font-bold text-ink-faint">Installés sur cet appareil</h3>
           <div data-nav-group={`android-installed-${info.id}`} className="flex flex-col gap-2">
             {installed.map((o) => {
               const active = o.label === detail.effective;
               return (
-                <div key={o.label} className="flex items-center gap-3 rounded-xl bg-white/60 px-4 py-2.5 ring-1 ring-ink/6">
+                <div key={o.label} className="flex items-center gap-3 rounded-xl bg-white px-4 py-2.5 shadow-[var(--shadow-slab)]">
                   <Icon name={active ? "check" : "gamepad"} className={active ? "text-mint-deep" : "text-ink-faint"} />
                   <span data-no-i18n className="min-w-0 flex-1 truncate text-[0.98rem] font-semibold text-ink">
                     {o.name}
@@ -146,10 +146,10 @@ export function AndroidEmulatorPanel({ info, detail, error, reload }: { info: Co
       {/* à installer */}
       {missing.length > 0 && (
         <section aria-label="Autres émulateurs" className="flex flex-col gap-2">
-          <h3 className="text-[0.78rem] font-bold tracking-[0.1em] text-ink-faint uppercase">{installed.length ? "Autres émulateurs" : "À installer"}</h3>
+          <h3 className="text-[0.78rem] font-bold text-ink-faint">{installed.length ? "Autres émulateurs" : "À installer"}</h3>
           <div className="flex flex-col gap-2">
             {missing.slice(0, 6).map((o) => (
-              <div key={o.emulator} className="rounded-xl bg-white/60 px-4 py-3 ring-1 ring-ink/6">
+              <div key={o.emulator} className="rounded-xl bg-white px-4 py-3 shadow-[var(--shadow-slab)]">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <span data-no-i18n className="min-w-0 flex-1 text-[0.98rem] font-semibold text-ink">
                     {o.emulator === "RETROARCH" ? "RetroArch" : o.name}

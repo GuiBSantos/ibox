@@ -1,4 +1,4 @@
-import { SPRING } from "@/motion/tokens";
+import { SPRING, TWEEN } from "@/motion/tokens";
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { invoke } from "@tauri-apps/api/core";
@@ -102,14 +102,14 @@ export function OverlayWindow() {
             key="panel"
             initial={{ opacity: 0, y: -40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -30, scale: 0.97 }}
+            exit={{ opacity: 0, y: -30, scale: 0.97, transition: { duration: 0.2, ease: TWEEN.exit.ease } }}
             transition={SPRING.smooth}
             className="absolute top-10 left-1/2 w-[min(46rem,92vw)] -translate-x-1/2 rounded-[2rem] bg-[rgba(20,24,40,0.86)] p-5 text-white shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] ring-1 ring-white/10 backdrop-blur-xl"
           >
             <div className="flex items-center gap-3">
               <img src="/logo.svg" alt="" className="size-9" />
               <div className="min-w-0 flex-1">
-                <div className="text-[0.7rem] font-extrabold tracking-[0.18em] text-white/55 uppercase">Overlay iBox</div>
+                <div className="text-[0.7rem] font-extrabold text-white/55">Overlay iBox</div>
                 <div data-no-i18n className="truncate font-display text-[1.3rem] font-semibold">{state?.game ?? "Capture d’écran"}</div>
               </div>
               {platform && <span className="rounded-full bg-white/10 px-3 py-1 text-[0.8rem] font-bold">{platform.shortName}</span>}

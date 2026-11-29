@@ -7,13 +7,15 @@ import { PlayersIndicator } from "./Players";
 import { UserSwitcher } from "@/components/home/HomeQuickBar";
 import { FriendsButton } from "./FriendsButton";
 import { Avatar } from "@/components/profile/Avatar";
-import { ProfileModal } from "@/components/profile/ProfileModal";
 import { MinimizeButton, PowerButton } from "./PowerButton";
 import { NowPlayingPill } from "./NowPlayingPill";
+import { BatteryIndicator, CustomizeHomeButton, HomeTabs } from "./HomeTabs";
 import { useNav, useRoute } from "@/app/navigation";
 import { useShell } from "@/app/shellState";
 import { useSettings } from "@/services/settings";
 import { sound } from "@/services/sound";
+import { useConsoleMode } from "@/services/interactionMode";
+import { useCommands } from "@/input/commands";
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -36,15 +38,14 @@ export function TopBar() {
   const profile = useSettings((s) => s.profileName.trim() || "Joueur");
   const now = useClock();
   const isHome = route.name === "home";
-  const [editing, setEditing] = useState(false);
+  // l'avatar ouvre le centre de contrôle (profil, joueurs, raccourcis, son) ; en mode Console il
+  // remplace aussi le changement de joueur et les boutons Réduire et Éteindre de la barre
+  const consoleMode = useConsoleMode();
   // grille de jaquettes en défilement : seuls Retour, le titre et Accueil restent
   const immersive = useShell((s) => s.immersive) && !isHome;
 
   const clock12h = useSettings((s) => s.clock12h === true);
-  const showDate = useSettings((s) => s.showDate !== false);
   const time = now.toLocaleTimeString(clock12h ? "en-US" : "fr-FR", { hour: "2-digit", minute: "2-digit", hour12: clock12h });
-  const language = useSettings((s) => s.language ?? "en");
-  const date = now.toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" });
 
   return (
     <motion.header
@@ -65,20 +66,22 @@ export function TopBar() {
             transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
             className="flex items-center gap-3"
           >
-            <UserSwitcher />
+            {!consoleMode && <UserSwitcher />}
             <button
               data-focusable
               onClick={() => {
-                sound.play("profile");
-                setEditing(true);
+                sound.play("open");
+                useCommands.getState().setControl(true);
               }}
-              aria-label={`Profil de ${profile} — modifier`}
-              title="Modifier le profil"
+              aria-label={`${profile} — centre de contrôle`}
+              title="Centre de contrôle"
               className="ibox-focusable ibox-lift flex items-center gap-3 rounded-full py-1 pr-4 pl-1 [--ring-radius:999px] hover:bg-[color-mix(in_srgb,var(--accent)_16%,transparent)]"
             >
               <Avatar size={48} />
               <span className="font-display text-[1.15rem] font-semibold text-ink">{profile}</span>
             </button>
+            <HomeTabs />
+            <CustomizeHomeButton />
           </motion.div>
         ) : (
           <motion.div
@@ -96,7 +99,7 @@ export function TopBar() {
                 back();
               }}
               aria-label="Retour"
-              className="ibox-focusable ibox-lift grid h-12 w-12 shrink-0 place-items-center rounded-full ibox-chip [--ring-radius:999px]"
+              className="ibox-focusable ibox-key grid h-11 w-11 shrink-0 place-items-center"
             >
               <Icon name="back" size="1.4em" />
             </button>
@@ -105,20 +108,20 @@ export function TopBar() {
         )}
       </AnimatePresence>
 
-      <div className="ml-auto flex items-center gap-3">
+      {/* rangé par fonction : activité et heure, navigation, social et application, fenêtre */}
+      <div className="ibox-tray ml-auto">
         <motion.div
           initial={false}
           animate={immersive ? { opacity: 0, y: -14, filter: "blur(4px)" } : { opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={SPRING.smooth}
           style={{ pointerEvents: immersive ? "none" : undefined }}
           inert={immersive}
-          className="flex items-center gap-3"
+          className="flex items-center gap-1"
         >
         <NowPlayingPill />
-        <div className="mr-2 text-right leading-tight">
-          <div className="font-display text-[1.45rem] font-semibold text-ink tabular-nums">{time}</div>
-          {showDate && <div data-no-i18n className="text-[0.78rem] font-semibold text-ink-soft capitalize">{date}</div>}
-        </div>
+        <BatteryIndicator />
+        {/* l'heure en grand, dans la police de la marque (Cal Sans) */}
+        <div className="ibox-topbar-clock mr-2 ml-1 font-clock text-[1.7rem] leading-none tracking-[0.01em] text-ink tabular-nums">{time}</div>
         </motion.div>
         {!isHome && (
           <button
@@ -128,7 +131,7 @@ export function TopBar() {
               sound.play("home");
               useNav.getState().home();
             }}
-            className="ibox-focusable ibox-lift grid h-12 w-12 place-items-center rounded-full ibox-chip tone-blue [--ring-radius:999px]"
+            className="ibox-focusable ibox-key grid h-11 w-11 place-items-center"
           >
             <Icon name="home" size="1.3em" />
           </button>
@@ -139,7 +142,7 @@ export function TopBar() {
           transition={{ ...SPRING.smooth, delay: immersive ? 0 : 0.05 }}
           style={{ pointerEvents: immersive ? "none" : undefined }}
           inert={immersive}
-          className="flex items-center gap-3"
+          className="flex items-center gap-1"
         >
         <PlayersIndicator />
         <UpdateChip />
@@ -153,16 +156,15 @@ export function TopBar() {
               sound.play("settings");
               go({ name: "settings" });
             }}
-            className="ibox-focusable ibox-lift grid h-12 w-12 place-items-center rounded-full ibox-chip tone-orange [--ring-radius:999px]"
+            className="ibox-focusable ibox-key grid h-11 w-11 place-items-center"
           >
             <Icon name="gear" size="1.35em" />
           </button>
         )}
-        <MinimizeButton />
-        <PowerButton />
+        {!consoleMode && <MinimizeButton />}
+        {!consoleMode && <PowerButton />}
         </motion.div>
       </div>
-      {editing && <ProfileModal onClose={() => setEditing(false)} />}
     </motion.header>
   );
 }

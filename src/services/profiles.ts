@@ -9,10 +9,10 @@ import { isTauri } from "./native";
  * fichiers de fond suivent côté natif (`profile_activate`).
  */
 export const PROFILE_PREF_KEYS = [
-  "theme", "appTheme", "uiScale", "motion", "animatedBackground", "backgroundStyle", "customBackground",
-  "homeBackground", "homeBlocks", "libraryView", "gridDensity", "coverZoom", "librarySort", "consoleFrames", "classicCases",
+  "theme", "appTheme", "themePack", "paletteBeforePack", "uiScale", "motion", "animatedBackground", "backgroundStyle", "customBackground",
+  "homeBackground", "homeBlocks", "homeLayout", "libraryView", "gridDensity", "coverZoom", "librarySort", "consoleFrames", "classicCases",
   "avatarFavorites", "riotAvatars", "raUsername", "soundEnabled", "soundVolume",
-  "ambienceEnabled", "ambienceVolume", "jingleVolume", "gameSounds", "clock12h", "showDate", "friendAlerts",
+  "ambienceEnabled", "ambienceVolume", "jingleVolume", "gameSounds", "clock12h", "friendAlerts",
   "doNotDisturb", "downloadPopups", "favorites", "launchAnimation",
 ] as const satisfies readonly (keyof SettingsState)[];
 export type ProfilePrefs = Partial<Pick<SettingsState, (typeof PROFILE_PREF_KEYS)[number]>>;

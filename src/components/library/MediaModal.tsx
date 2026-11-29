@@ -112,7 +112,7 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
       <div className="mt-5 grid grid-cols-[13rem_minmax(0,1fr)] gap-6">
         {/* Image actuelle */}
         <div>
-          <div className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Actuelle</div>
+          <div className="text-[0.75rem] font-extrabold text-ink-soft">Actuelle</div>
           <div className={`mt-2 grid ${shape} place-items-center overflow-hidden rounded-lg bg-cream-deep`}>
             {preview ? (
               <img src={preview} alt="" className="h-full w-full object-contain" />
@@ -176,7 +176,7 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
         {/* Propositions */}
         <div className="min-w-0">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[0.75rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">
+            <div className="text-[0.75rem] font-extrabold text-ink-soft">
               Propositions{candidates && candidates.length > 0 ? ` · ${candidates.length}` : ""}
             </div>
             {query && (

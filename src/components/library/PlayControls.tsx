@@ -22,7 +22,7 @@ export function RemotePlayButton({ game, onLaunch, size = "md" }: { game: Game; 
   if (!isTauri() || game.dbId === undefined || !remotePlay) return null;
   return (
     <>
-      <Button variant="soft" tone="blue" size={size} icon="globe" className="self-start" onClick={() => setOpen(true)}>
+      <Button variant="soft" size={size} icon="globe" className="self-start" onClick={() => setOpen(true)}>
         Remote Play
       </Button>
       {open && <RemotePlayGameDialog gameTitle={game.title} onLaunch={onLaunch} onClose={() => setOpen(false)} />}

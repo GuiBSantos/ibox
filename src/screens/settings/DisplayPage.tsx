@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { reloadForLanguage } from "@/services/profiles";
 import { offeredLanguages } from "@/i18n/languages";
 import { usePlatform } from "@/services/platform";
@@ -7,6 +7,7 @@ import { retry3D, useThreeD, type ThreeDChoice } from "@/services/render3d";
 import { deviceTierOf, presetOf, usePerfBudget, usePerfTier, type PerfPreset } from "@/services/budget";
 import { thermalSteps, type PerfTier } from "@/services/device";
 import { setTvMode } from "@/services/tvMode";
+import { useInteractionMode, type InteractionPreference } from "@/services/interactionMode";
 import { useSettings, type GridDensity, type MotionPreference, type ThemePreference } from "@/services/settings";
 import { Button, Segmented } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -19,6 +20,9 @@ import { usePlatformArt, usePlatformArtStore } from "@/services/platformArt";
 import { hasMedia, useMediaUrl } from "@/art/useMediaUrl";
 import { APP_THEMES } from "@/theme/appThemes";
 import { wallpaperApi } from "@/services/wallpaper";
+import { activatePack, installPack, removePack, usePackLibrary, refreshPacks, type InstalledPack } from "@/services/themePack";
+import { Modal, MODAL_ACTIONS } from "@/components/ui/Modal";
+import { isTauri } from "@/services/native";
 import { ArtworkPicker } from "@/components/assets/ArtworkPicker";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { matchesQuery } from "@/domain/text";
@@ -27,6 +31,31 @@ import { Group, Row, Toggle } from "./ui";
 import { platformOnDevice } from "@/services/capabilities";
 
 // ——— Apparence ———
+
+/** Bureau ou Console (services/interactionMode.ts) ; Automatique suit l'appareil et le mode TV. */
+function InteractionGroup() {
+  const pref = useSettings((s) => s.interactionMode ?? "auto");
+  const set = useSettings((s) => s.set);
+  const mode = useInteractionMode();
+  // Console : interface agrandie, pensée pour la manette (consoles portables, télévision)
+  const note = pref !== "auto" ? undefined : mode === "console" ? "Console sur cet appareil" : "Bureau sur cet appareil";
+  return (
+    <Group title="Interaction" icon="gamepad">
+      <Row label="Mode d'interaction" note={note}>
+        <Segmented<InteractionPreference>
+          label="Mode d'interaction"
+          value={pref}
+          onChange={(v) => set("interactionMode", v)}
+          options={[
+            { value: "auto", label: "Automatique" },
+            { value: "desktop", label: "Bureau" },
+            { value: "console", label: "Console" },
+          ]}
+        />
+      </Row>
+    </Group>
+  );
+}
 
 export function DisplayPage() {
   const s = useSettings();
@@ -48,6 +77,7 @@ export function DisplayPage() {
           />
         </Row>
       </Group>
+      <InteractionGroup />
       <Group title="Mode TV" icon="gamepad">
         <Row label="Mode TV / canapé" note="Interface agrandie, plein écran, curseur masqué : idéal à la manette sur une télévision">
           <Toggle checked={!!s.tvMode} onChange={(v) => setTvMode(v)} label="Mode TV" />
@@ -73,6 +103,7 @@ export function DisplayPage() {
           ))}
         </div>
       </Group>
+      <ThemePacksGroup />
       <PalettesGroup />
       <WallpaperGroup />
       <Group title="Tailles" icon="grid">
@@ -137,7 +168,15 @@ export function DisplayPage() {
   );
 }
 
-function ChoiceCard({ active, onClick, label, note, preview }: { active: boolean; onClick: () => void; label: string; note?: string; preview: ReactNode }) {
+function ChoiceCard({ active, onClick, label, note, preview, raw }: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  note?: string;
+  preview: ReactNode;
+  /** textes venus des données (nom d'un pack) : jamais traduits */
+  raw?: boolean;
+}) {
   return (
     <button
       data-focusable
@@ -146,14 +185,14 @@ function ChoiceCard({ active, onClick, label, note, preview }: { active: boolean
         if (!active) sound.play("toggle");
         onClick();
       }}
-      className={`ibox-focusable ibox-lift rounded-[1.3rem] p-2.5 text-left transition-shadow [--ring-radius:1.3rem] ${active ? "bg-white shadow-md ring-2 ring-[var(--accent)]" : "bg-white/55"}`}
+      className={`ibox-focusable ibox-lift flex h-full w-full flex-col rounded-[1.5rem] bg-white p-2.5 text-left [--ring-radius:1.5rem] ${active ? "shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)]" : "shadow-[0_4px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]"}`}
     >
       {preview}
       <div className="mt-2 flex items-center gap-1.5 px-1 text-[0.95rem] font-bold text-ink">
-        {label}
-        {active && <Icon name="sparkle" size={13} className="text-accent-text" />}
+        <span data-no-i18n={raw || undefined}>{label}</span>
+        {active && <span className="grid size-5 place-items-center rounded-full bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_2px_var(--key-line)]"><Icon name="check" size={12} strokeWidth={3} /></span>}
       </div>
-      {note && <div className="px-1 text-[0.76rem] font-semibold text-ink-soft">{note}</div>}
+      {note && <div data-no-i18n={raw || undefined} className="px-1 text-[0.76rem] font-semibold text-ink-soft">{note}</div>}
     </button>
   );
 }
@@ -191,6 +230,16 @@ function ModePreview({ mode }: { mode: ThemePreference }) {
 
 function PalettesGroup() {
   const s = useSettings();
+  // un pack choisit ses couleurs : les palettes reviennent avec le thème par défaut
+  if (s.themePack) {
+    return (
+      <Group title="Palette de couleurs" icon="sparkle">
+        <Row label="Couleurs du pack" note="Le pack choisit ses couleurs. Choisissez « Default » dans Thème pour retrouver les palettes d'iBox.">
+          <span />
+        </Row>
+      </Group>
+    );
+  }
   return (
     <Group title="Palette de couleurs" icon="sparkle">
       <div data-nav-group="themes-palettes" className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3 border-none py-1">
@@ -206,6 +255,119 @@ function PalettesGroup() {
         ))}
       </div>
     </Group>
+  );
+}
+
+/**
+ * Thème : « Par défaut » (iBox et ses palettes) ou un pack de thème installé (services/themePack.ts,
+ * docs/THEME-PACKS.md). Un pack remplace images, sons, musique et curseur ; iBox n'en fournit aucun.
+ * On en ajoute depuis une archive `.ibxpack` ou un dossier, on passe de l'un à l'autre d'un appui.
+ */
+function ThemePacksGroup() {
+  const s = useSettings();
+  const packs = usePackLibrary((l) => l.packs);
+  const loaded = usePackLibrary((l) => l.loaded);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<InstalledPack | null>(null);
+  const [adding, setAdding] = useState(false);
+  const native = isTauri();
+  useEffect(() => { if (!loaded) void refreshPacks(); }, [loaded]);
+  const run = async (fn: () => Promise<unknown>, cue: "select" | "save" | "off" = "select") => {
+    setError(null);
+    setBusy(true);
+    try {
+      const done = await fn();
+      if (done !== null) sound.play(cue);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      sound.play("error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const palette = APP_THEMES.find((t) => t.id === (s.themePack ? s.paletteBeforePack : s.appTheme)) ?? APP_THEMES[0];
+  return (
+    <Group title="Thème" icon="image">
+      <p className="mb-3 text-[0.82rem] font-semibold text-ink-soft">
+        Un pack de thème remplace les images, les sons, la musique et le curseur d'iBox. Il s'installe depuis une archive .ibxpack ou un dossier de votre PC ; iBox en garde une copie et n'en fournit aucun.
+      </p>
+      <div data-nav-group="themes-packs" className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3 border-none py-1">
+        <ChoiceCard
+          active={!s.themePack}
+          onClick={() => void run(() => activatePack(null))}
+          label="Default"
+          preview={<ThemeMiniature colors={palette.colors} />}
+          raw
+        />
+        {packs.map((p) => (
+          <div key={p.id} className="relative h-full">
+            <ChoiceCard
+              active={s.themePack === p.id}
+              onClick={() => void run(() => activatePack(p.id))}
+              label={p.manifest.name}
+              preview={<PackPreview pack={p} />}
+              raw
+            />
+            <button
+              data-focusable
+              aria-label={`Désinstaller ${p.manifest.name}`}
+              title="Désinstaller"
+              onClick={() => { sound.play("open"); setRemoving(p); }}
+              className="ibox-focusable ibox-key absolute top-4 right-4 grid size-8 place-items-center rounded-full! text-[var(--tone-red-ink)] [--ring-radius:999px]"
+            >
+              <Icon name="trash" size="0.95em" />
+            </button>
+          </div>
+        ))}
+        {/* ajouter un pack : une carte comme les autres, qui propose archive ou dossier */}
+        <ChoiceCard
+          active={false}
+          onClick={() => { if (native) setAdding(true); }}
+          label="Ajouter un pack"
+          preview={
+            <div className="grid h-20 place-items-center rounded-2xl border-2 border-dashed border-ink/20 text-ink-soft">
+              <Icon name="plus" size="1.8em" />
+            </div>
+          }
+        />
+      </div>
+      {!native && <p className="mt-2 text-[0.78rem] font-semibold text-ink-soft">Les packs s'installent dans l'application iBox.</p>}
+      {adding && (
+        <Modal title="Ajouter un pack" onClose={() => setAdding(false)} width="30rem">
+          <div className="grid grid-cols-2 gap-3">
+            <Button size="lg" icon="download" variant="primary" autoFocusScreen disabled={busy} onClick={() => { setAdding(false); void run(() => installPack("file"), "save"); }}>Fichier .ibxpack</Button>
+            <Button size="lg" icon="folder" disabled={busy} onClick={() => { setAdding(false); void run(() => installPack("folder"), "save"); }}>Dossier</Button>
+          </div>
+        </Modal>
+      )}
+      {error && <p role="alert" className="mt-2 text-[0.85rem] font-bold text-peach-deep">{error}</p>}
+      {removing && (
+        <Modal title={`Désinstaller « ${removing.manifest.name} » ?`} onClose={() => setRemoving(null)} width="30rem">
+          <p className="text-[0.95rem] font-semibold text-ink-soft">
+            {s.themePack === removing.id ? "iBox retire sa copie du pack et revient au thème par défaut." : "iBox retire sa copie du pack."}{" "}
+            {"Votre archive ou votre dossier d'origine ne sont pas touchés : vous pourrez le réinstaller."}
+          </p>
+          <div className={MODAL_ACTIONS}>
+            <Button variant="ghost" autoFocusScreen onClick={() => setRemoving(null)}>Garder</Button>
+            <Button variant="primary" tone="red" icon="trash" onClick={() => { const p = removing; setRemoving(null); void run(() => removePack(p.id), "off"); }}>Désinstaller</Button>
+          </div>
+        </Modal>
+      )}
+    </Group>
+  );
+}
+
+/** Aperçu d'un pack : son image, sinon un bandeau neutre avec son initiale. */
+function PackPreview({ pack }: { pack: InstalledPack }) {
+  return (
+    <div className="grid h-20 place-items-center overflow-hidden rounded-2xl bg-cream-deep">
+      {pack.preview ? (
+        <img src={pack.preview} alt="" draggable={false} className="size-full object-cover" />
+      ) : (
+        <span className="font-display text-[2rem] font-bold text-ink-soft">{pack.manifest.name.slice(0, 1).toUpperCase()}</span>
+      )}
+    </div>
   );
 }
 
@@ -254,9 +416,9 @@ function WallpaperGroup() {
       {!homeOnly && <div data-nav-group="settings-bg-style" className="grid grid-cols-3 gap-3 border-none py-1">
         {(
           [
-            { value: "ambient", label: "Jeu sélectionné", note: "Le fond suit vos jeux", tone: ["#BFE3FA", "#E9E1FB"] },
-            { value: "image", label: "Image choisie", note: "Une illustration fixe", tone: ["#FFD9C7", "#FFF2C9"] },
-            { value: "calm", label: "Halos seuls", note: "Couleurs douces, rien d'autre", tone: ["#DDF6EA", "#F8F7F3"] },
+            { value: "ambient", label: "Jeu sélectionné", note: "Le fond suit vos jeux", icon: "shelf" },
+            { value: "image", label: "Image choisie", note: "Une illustration fixe", icon: "front" },
+            { value: "calm", label: "Halos seuls", note: "Couleurs douces, rien d'autre", icon: "sparkle" },
           ] as const
         ).map((o) => (
           <ChoiceCard
@@ -266,9 +428,8 @@ function WallpaperGroup() {
             label={o.label}
             note={o.note}
             preview={
-              <div className="relative h-20 overflow-hidden rounded-lg" style={{ background: `linear-gradient(140deg, ${o.tone[0]}, ${o.tone[1]})` }}>
-                <span className="absolute -top-4 -left-3 size-14 rounded-full bg-white/50 blur-md" />
-                <span className="absolute right-3 bottom-3 h-8 w-12 rounded-md bg-white/70 shadow-xs" />
+              <div className="grid h-20 place-items-center rounded-2xl bg-cream-deep text-ink">
+                <Icon name={o.icon} size="2em" />
               </div>
             }
           />
@@ -276,7 +437,7 @@ function WallpaperGroup() {
       </div>}
       {style === "image" && (
         <div className="border-none pt-2">
-          {!homeOnly && <p className="mt-3 mb-2 text-[0.78rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Votre image</p>}
+          {!homeOnly && <p className="mt-3 mb-2 text-[0.78rem] font-extrabold text-ink-soft">Votre image</p>}
           {!homeOnly && <div className="flex flex-wrap items-center gap-3">
             <Button icon="folder" onClick={() => void chooseFile()}>
               {bg?.type === "file" ? "Choisir une autre image…" : "Choisir une image sur le PC…"}
@@ -292,7 +453,7 @@ function WallpaperGroup() {
 
           {heroPlatforms.length > 0 && (
             <>
-              <p className="mt-5 mb-2 text-[0.78rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Consoles</p>
+              <p className="mt-5 mb-2 text-[0.78rem] font-extrabold text-ink-soft">Consoles</p>
               <div data-nav-group="themes-bg-platforms" className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
                 {heroPlatforms.map((p) => (
                   <BgChoice key={p.id} active={bg?.type === "platform" && bg.platformId === p.id} onClick={() => chooseArt({ type: "platform", platformId: p.id })} label={p.shortName}>
@@ -304,7 +465,7 @@ function WallpaperGroup() {
           )}
 
           <div className="mt-5 mb-2 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[0.78rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase">Illustrations de vos jeux · {heroGames.length}</p>
+            <p className="text-[0.78rem] font-extrabold text-ink-soft">Illustrations de vos jeux · {heroGames.length}</p>
             <input
               data-focusable
               aria-label="Rechercher une illustration"
@@ -361,20 +522,14 @@ function ConsoleIconsGroup() {
   );
 }
 
-/** Aperçu d'une palette : fond, barre et cartes miniatures. */
+/** Aperçu d'une palette : son fond, et ses couleurs en bonbons cerclés de prune. */
 function ThemeMiniature({ colors }: { colors: string[] }) {
-  const [bgc, a, b, c, d] = colors;
+  const [bgc, ...candies] = colors;
   return (
-    <div className="relative h-20 overflow-hidden rounded-lg" style={{ background: bgc }}>
-      <span className="absolute -top-6 -left-4 size-16 rounded-full opacity-70 blur-md" style={{ background: a }} />
-      <span className="absolute -right-5 -bottom-7 size-20 rounded-full opacity-70 blur-md" style={{ background: b }} />
-      <span className="absolute top-2 left-2 size-3 rounded-full bg-white shadow-sm" />
-      <span className="absolute top-2.5 right-2 h-2 w-8 rounded-full bg-white/90" />
-      <div className="absolute inset-x-2 bottom-2 flex gap-1.5">
-        {[a, c, d, b].map((col, i) => (
-          <span key={i} className="h-9 flex-1 rounded-md shadow-sm ring-1 ring-white/70" style={{ background: `linear-gradient(160deg, #ffffff 0%, ${col} 70%)` }} />
-        ))}
-      </div>
+    <div className="flex h-20 items-center justify-center gap-2 rounded-2xl" style={{ background: bgc }}>
+      {candies.map((col, i) => (
+        <span key={i} className="size-9 rounded-full shadow-[inset_0_0_0_2.5px_#4a2e37,inset_0_-5px_0_rgba(74,46,55,0.14),0_3px_0_#4a2e37]" style={{ background: col }} />
+      ))}
     </div>
   );
 }

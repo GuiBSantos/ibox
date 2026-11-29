@@ -32,7 +32,7 @@ export function RichText({ text, people }: { text: string; people?: PlayerTarget
   const parts = text.split(re);
   return parts.map((p, i) => {
     if (i % 2 === 0) return p;
-    const chip = <span className="rounded-md bg-[#4A5BEA]/12 px-1 font-extrabold text-[#3A48C9]">{p}</span>;
+    const chip = <span className="rounded-md bg-[var(--accent-soft)] px-1 font-extrabold text-[var(--accent-text)]">{p}</span>;
     const who = byName.get(p.slice(1).toLocaleLowerCase());
     return who ? <PlayerLink key={i} player={who} className="!rounded-md">{chip}</PlayerLink> : <span key={i}>{chip}</span>;
   });
@@ -138,7 +138,7 @@ export const MentionField = forwardRef<HTMLInputElement, {
                   onMouseDown={(e) => e.preventDefault()}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => choose(f)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${i === active ? "bg-[#4A5BEA]/10" : ""}`}
+                  className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${i === active ? "bg-[var(--accent-soft)]" : ""}`}
                 >
                   <span className="relative">
                     <Avatar size={28} choice={f.avatar ?? null} name={f.displayName} />
@@ -147,7 +147,7 @@ export const MentionField = forwardRef<HTMLInputElement, {
                   <span data-no-i18n className="min-w-0 flex-1 truncate text-[0.88rem] font-bold text-ink">
                     {f.displayName}
                   </span>
-                  <span className="text-[0.75rem] font-extrabold text-[#4A5BEA]">@</span>
+                  <span className="text-[0.75rem] font-extrabold text-[var(--accent-text)]">@</span>
                 </button>
               </li>
             ))}

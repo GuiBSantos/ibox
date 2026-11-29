@@ -10,6 +10,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.37",
+    date: "2026-11-29",
+    highlights: [
+      { icon: "sparkle", title: "Une nouvelle allure", text: "iBox change de visage : fond guimauve, encre prune, une seule couleur d’action, touches bonbon et police plus ronde. Les écrans passent de l’un à l’autre en fondu, la bibliothèque arrive en vague, et chaque geste a son petit mouvement." },
+      { icon: "grid", title: "Un accueil à composer", text: "L’accueil se compose de cases à placer librement : glissez-les à la souris ou déplacez-les à la manette, changez leur taille, ajoutez un jeu, une collection ou une image. Les cases s’écartent et se posent sur un ressort, et la nouvelle apparence « Jaquette seule » montre un jeu seul, sa jaquette flottant au centre." },
+      { icon: "front", title: "La jaquette s’envole", text: "En ouvrant un jeu depuis une grille, une rangée ou une case de l’accueil, sa jaquette s’envole jusqu’au boîtier de la fiche, puis y revient au retour." },
+      { icon: "sparkle", title: "Thème Wii", text: "Un thème complet, choisi dans Paramètres › Apparence : blanc, gris clair et cyan, et un accueil en chaînes de même taille, page après page, avec l’heure en grand dans un socle en bas. Il se personnalise sur place, comme l’accueil en cases." },
+      { icon: "download", title: "Packs de thème", text: "Paramètres › Apparence › Thème : ajoutez un pack depuis une archive .ibxpack ou un dossier de votre PC pour remplacer les images, les sons, la musique et le curseur d’iBox. Passez d’un pack à l’autre d’un appui, ou revenez à Default. iBox n’en fournit aucun." },
+      { icon: "shelf", title: "Ma collection plus légère", text: "La vitrine 3D de l’accueil ne dessine plus rien quand on ne la voit pas. Sur Steam Deck et en mode performance, elle laisse place à une rangée de jaquettes qui défile seule, sans 3D." },
+    ],
+  },
+  {
     version: "1.0.36",
     date: "2026-11-28",
     highlights: [

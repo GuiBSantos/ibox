@@ -98,7 +98,7 @@ function QuickMenu({ onClose }: { onClose: () => void }) {
           })}
         </nav>
         <section aria-label="Commandes">
-          <h3 className="mb-2 text-[0.75rem] font-extrabold tracking-[0.14em] text-ink-soft uppercase">Commandes</h3>
+          <h3 className="mb-2 text-[0.75rem] font-extrabold text-ink-soft">Commandes</h3>
           <ControlsSheet family={family} side={side} compact />
         </section>
       </div>

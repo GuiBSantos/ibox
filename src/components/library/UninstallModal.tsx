@@ -76,7 +76,7 @@ export function UninstallModal({ game, onClose }: { game: Game; onClose: () => v
         <div className="space-y-4">
           {pc && candidates.length > 1 && (
             <div className="flex flex-col gap-2">
-              <p className="text-[0.85rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">Quelle version ?</p>
+              <p className="text-[0.85rem] font-extrabold text-ink-soft">Quelle version ?</p>
               {candidates.map((inst) => (
                 <Button
                   key={inst.id}
@@ -101,12 +101,13 @@ export function UninstallModal({ game, onClose }: { game: Game; onClose: () => v
 
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
+              variant="primary"
+              tone="red"
               icon="trash"
               cue={null}
               autoFocusScreen={!!plan}
               disabled={!plan || busy}
               onClick={() => void run()}
-              className="!bg-[#E2665E] !text-white shadow-[0_10px_24px_-12px_#E2665E] hover:brightness-110"
             >
               {busy ? "Désinstallation…" : plan?.kind === "store" || plan?.kind === "uninstaller" ? "Ouvrir le désinstalleur" : "Désinstaller"}
             </Button>
@@ -120,8 +121,8 @@ export function UninstallModal({ game, onClose }: { game: Game; onClose: () => v
 
 function PlanText({ plan }: { plan: UninstallPlan }) {
   const line = (icon: "trash" | "download" | "gear", text: string, note?: string | null) => (
-    <div className="flex gap-3 rounded-xl bg-white/70 p-3.5">
-      <Icon name={icon} className="mt-0.5 shrink-0 text-[#D0584F]" />
+    <div className="flex gap-3 rounded-xl bg-cream-deep/60 p-3.5">
+      <Icon name={icon} className="mt-0.5 shrink-0 text-[var(--tone-red-ink)]" />
       <div className="min-w-0 space-y-1">
         <p className="font-bold text-ink">{text}</p>
         {note && <p className="text-[0.85rem] font-semibold text-ink-soft">{note}</p>}

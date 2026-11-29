@@ -1,11 +1,12 @@
 import { Component, lazy, Suspense, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { input } from "@/input/InputController";
 import { useFlight } from "./handoff";
-import { usePerfTier } from "@/services/performance";
+import { usePerfTier, usePerformanceMode } from "@/services/performance";
 import { useSettings } from "@/services/settings";
 import { reportContextLost, useRender3D, useThreeD } from "@/services/render3d";
 import { FlatShelf } from "@/components/library/FlatShelf";
 import { FlatCase } from "@/components/game/FlatCase";
+import { AmbientShelf } from "@/components/home/AmbientShelf";
 
 /**
  * Chargement différé des scènes 3D : Three.js (le plus gros module) n'est plus
@@ -15,6 +16,9 @@ import { FlatCase } from "@/components/game/FlatCase";
  * Mode sans 3D (`services/render3d.ts`) : chaque scène laisse sa place à sa version 2D (étagère →
  * `FlatShelf`, visionneuse → `FlatCase`, vol → rien), et Three.js n'est même pas chargé. Une
  * scène qui perd son contexte WebGL est remontée (clé `generation`), ou passe en 2D.
+ *
+ * Vitrine de l'accueil (`ambient`) : en mode performance comme sans 3D, une rangée de jaquettes
+ * qui glisse seule (`AmbientShelf`) remplace l'étagère, sans contexte WebGL.
  */
 const loadInspect = () => import("./scenes/InspectViewer");
 const loadShelf = () => import("./scenes/ShelfView");
@@ -134,7 +138,9 @@ export function InspectViewer(props: ComponentProps<typeof InspectViewerImpl>) {
 
 export function ShelfView(props: ComponentProps<typeof ShelfViewImpl>) {
   const enabled = use3D();
+  const light = usePerformanceMode();
   const generation = useRender3D((s) => s.generation);
+  if (props.ambient && (!enabled || light)) return <AmbientShelf games={props.games} reduced={props.reduced} paused={props.paused} />;
   const flat = (
     <>
       <FlatShelf {...props} />
