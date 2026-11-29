@@ -50,7 +50,8 @@ export function TopBar() {
   const immersive = useShell((s) => s.immersive) && !isHome;
 
   const clock12h = useSettings((s) => s.clock12h === true);
-  const time = now.toLocaleTimeString(clock12h ? "en-US" : "fr-FR", { hour: "2-digit", minute: "2-digit", hour12: clock12h });
+  const language = useSettings((s) => s.language ?? "en");
+  const time = now.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit", hour12: clock12h });
 
   return (
     <motion.header

@@ -122,7 +122,7 @@ export function SmartConfigSettings({ ui: { Group, Row, Toggle } }: { ui: Settin
 
       <Group title="À propos" icon="sparkle">
         <div className="flex flex-col gap-2 py-2 text-[0.88rem] font-semibold text-ink-soft">
-          <p><span className="font-extrabold text-ink" data-no-i18n>iBox SmartConfig</span> · <span data-no-i18n>Less configuration. More gaming.</span></p>
+          <p><span className="font-extrabold text-ink" data-no-i18n>iBox SmartConfig</span> · <span>Moins de réglages. Plus de jeu.</span></p>
           <p>
             {providers && providers.length > 0
               ? `Données de compatibilité : ${providers.map((x) => x.name).join(", ")} et ${providers.length > 1 ? "leurs" : "ses"} contributeurs. Aucun partenariat n'est sous-entendu.`

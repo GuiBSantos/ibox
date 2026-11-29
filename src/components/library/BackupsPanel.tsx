@@ -10,7 +10,7 @@ type Backup = { name: string; games: number };
 
 function date(name: string): string {
   const stamp = name.slice(8, -3);
-  return new Date(`${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(9, 11)}:${stamp.slice(11, 13)}:${stamp.slice(13)}Z`).toLocaleString("fr-FR");
+  return new Date(`${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(9, 11)}:${stamp.slice(11, 13)}:${stamp.slice(13)}Z`).toLocaleString(document.documentElement.lang || "fr");
 }
 
 export function BackupsPanel() {

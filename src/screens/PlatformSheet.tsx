@@ -1,4 +1,5 @@
 import { EASE } from "@/motion/tokens";
+import { tr } from "@/i18n";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { consoleInfo, localizeSpec, type ConsoleInfo } from "@/domain/platformCatalog";
@@ -132,7 +133,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
           <StatusPill status={status} />
           {info.generation && (
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[0.78rem] font-bold text-ink-soft">
-              {lang !== "fr" ? <span data-no-i18n>Generation {info.generation}</span> : <span data-no-i18n>{info.generation}e génération</span>}
+              <span data-no-i18n>{tr(`${info.generation}${info.generation === 1 ? "re" : "e"} génération`, lang)}</span>
             </span>
           )}
           {info.support === "discovery" && (
@@ -141,7 +142,7 @@ function Sheet({ info, android }: { info: ConsoleInfo; android?: AndroidState })
         </div>
 
         <p data-no-i18n className="mt-5 max-w-[38rem] text-[1.08rem] leading-relaxed font-semibold text-ink">
-          {info.history[lang === "fr" ? "fr" : "en"]}
+          {lang === "en" ? info.history.en : tr(info.history.fr, lang)}
         </p>
 
         {android ? <AndroidHeroAction info={info} status={status} /> : <HeroAction info={info} status={status} />}

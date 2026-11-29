@@ -9,6 +9,7 @@
  * Conception : docs/ANDROID.md, « Second écran ».
  */
 import { create } from "zustand";
+import { tr } from "@/i18n";
 import { invoke } from "@tauri-apps/api/core";
 import type { Game } from "@/domain/types";
 import { getPlatform } from "@/domain/platforms";
@@ -125,6 +126,7 @@ function coverOf(game: Game): Promise<string | undefined> {
 }
 
 function gameOf(game: Game, cover: string | undefined): SecondGame {
+  const lang = useSettings.getState().language ?? "en";
   const platform = getPlatform(game.platformId);
   const manual = game.dbId !== undefined ? useManuals.getState().byGame[game.dbId] : undefined;
   return {
@@ -135,9 +137,9 @@ function gameOf(game: Game, cover: string | undefined): SecondGame {
     tint: platform ? [platform.theme.primary, platform.theme.deep] : ["#B9A6E8", "#6A54B4"],
     year: game.year,
     developer: game.developer ?? game.publisher,
-    genre: game.genre,
-    players: game.players,
-    summary: game.description,
+    genre: game.genre ? tr(game.genre, lang) : game.genre,
+    players: game.players ? tr(game.players, lang) : game.players,
+    summary: game.isDemo && game.description ? tr(game.description, lang) : game.description,
     playSeconds: game.playSeconds,
     playCount: game.playCount,
     lastPlayedAt: game.lastPlayedAt,

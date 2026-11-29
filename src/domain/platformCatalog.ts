@@ -10,6 +10,8 @@
  * qu'approximée. Photographies : voir `public/platforms/CREDITS.md`.
  */
 
+import { tr, type Lang } from "@/i18n";
+
 export type ConsoleKind = "home" | "handheld" | "hybrid" | "arcade";
 
 /** full : bibliothèque + lancement ; discovery : fiche et émulateur, sans bibliothèque. */
@@ -547,8 +549,9 @@ export function consoleInfo(id: string): ConsoleInfo | undefined {
 }
 
 /** Valeur technique dans la langue de l'interface (unités). */
-export function localizeSpec(value: string, lang: string): string {
+export function localizeSpec(value: string, lang: Lang): string {
   if (lang === "fr") return value;
+  if (lang !== "en") return tr(value, lang);
   return value
     .replace(/(\d),(\d)/g, "$1.$2")
     .replace(/ Mo\b/g, " MB")

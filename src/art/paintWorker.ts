@@ -23,6 +23,7 @@ export type PaintRequest =
       type: "paint";
       id: number;
       game: Game;
+      text?: import("./painters").PaintMarks["text"];
       /** `artKey(game)` : clé des images et des illustrations de base gardées ici. */
       key: string;
       /** Absent quand le worker est censé les avoir déjà (sinon il répond `need`). */
@@ -96,7 +97,7 @@ scope.onmessage = (e) => {
   assets.set(msg.key, held);
   if (msg.encode) {
     // interface 2D : même qualité que `canvas.toBlob` du fil principal (`getArtUrl`)
-    void Promise.all(msg.faces.map(({ face, dims }) => (paintFace(msg.game, face, held.a, dims, { key: msg.key, logo: held.logo, icon: held.icon }) as OffscreenCanvas).convertToBlob({ type: "image/webp", quality: 0.92 }))).then(
+    void Promise.all(msg.faces.map(({ face, dims }) => (paintFace(msg.game, face, held.a, dims, { key: msg.key, logo: held.logo, icon: held.icon, text: msg.text }) as OffscreenCanvas).convertToBlob({ type: "image/webp", quality: 0.92 }))).then(
       (blobs) => scope.postMessage({ type: "encoded", id: msg.id, blobs }),
       (error: unknown) => scope.postMessage({ type: "error", id: msg.id, message: String(error) }),
     );
@@ -105,7 +106,7 @@ scope.onmessage = (e) => {
   void (async () => {
     const bitmaps: ImageBitmap[] = [];
     for (const { face, dims } of msg.faces) {
-      const canvas = paintFace(msg.game, face, held.a, dims, { key: msg.key, logo: held.logo, icon: held.icon });
+      const canvas = paintFace(msg.game, face, held.a, dims, { key: msg.key, logo: held.logo, icon: held.icon, text: msg.text });
       bitmaps.push(await toBitmap(canvas));
     }
     return bitmaps;

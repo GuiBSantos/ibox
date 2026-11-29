@@ -248,7 +248,7 @@ function GameSheet({ game }: { game: Game }) {
         <GameTitle game={game} />
 
         {/* l'essentiel en une ligne */}
-        {facts.length > 0 && <div className="mt-3 text-[0.98rem] font-bold text-ink-soft">{facts.join("  ·  ")}</div>}
+        {facts.length > 0 && <div className="mt-3 text-[0.98rem] font-bold text-ink-soft">{facts.map((fact, i) => <span key={i}>{i > 0 && "  ·  "}<span>{fact}</span></span>)}</div>}
 
         {/* votre activité, seulement si vous y avez joué */}
         {((game.playSeconds ?? 0) > 0 || game.lastPlayedAt) && (
@@ -538,14 +538,15 @@ const ID_METHODS: Record<NonNullable<Game["idMethod"]>, string> = {
 };
 
 export function formatSize(bytes: number): string {
-  const units = ["o", "Ko", "Mo", "Go", "To"];
+  const locale = document.documentElement.lang || "fr";
+  const units = (locale === "fr" ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"]);
   let v = bytes;
   let u = 0;
   while (v >= 1024 && u < units.length - 1) {
     v /= 1024;
     u++;
   }
-  return `${v.toLocaleString("fr-FR", { maximumFractionDigits: v < 10 && u > 0 ? 1 : 0 })} ${units[u]}`;
+  return `${v.toLocaleString(locale, { maximumFractionDigits: v < 10 && u > 0 ? 1 : 0 })} ${units[u]}`;
 }
 
 export function Notice({ icon, tone, children }: { icon: IconName; tone: "warn" | "accent"; children: ReactNode }) {

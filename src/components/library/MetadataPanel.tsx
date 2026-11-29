@@ -217,7 +217,7 @@ export function MetadataPanel() {
             <ul className="mt-1">
               {refs.map((r) => (
                 <li key={r.id}>
-                  {sourceLabel(r.id)} : {r.items.toLocaleString("fr-FR")} entrées, mise à jour {relativeDay(r.fetchedAt)}
+                  {sourceLabel(r.id)} : {r.items.toLocaleString(document.documentElement.lang || "fr")} entrées, mise à jour {relativeDay(r.fetchedAt)}
                 </li>
               ))}
               {thumbIndexes.length > 0 && <li>{thumbIndexes.length} index d'images libretro en cache</li>}

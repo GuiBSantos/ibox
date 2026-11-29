@@ -21,6 +21,7 @@ export interface PaintMarks {
   /** Logo et icône choisis pour la console (Paramètres → Consoles). */
   logo: ImageBitmap | null;
   icon: ImageBitmap | null;
+  text?: { demo: string; generated: string; reference: string; availableOn: string; androidApp: string };
 }
 let marks: PaintMarks = { key: "", logo: null, icon: null };
 
@@ -603,8 +604,8 @@ function paintBack(game: Game, a: ArtAssets, dims: { w: number; h: number } = AR
   ctx.fillStyle = alpha(ink, 0.75);
   ctx.fillText(
     game.isDemo
-      ? "Jaquette de démonstration originale — iBox"
-      : [game.publisher, game.serial ? `Réf. ${game.serial}` : null].filter(Boolean).join("  ·  ") || "Dos généré par iBox",
+      ? marks.text?.demo ?? "Jaquette de démonstration originale — iBox"
+      : [game.publisher, game.serial ? marks.text?.reference ?? `Réf. ${game.serial}` : null].filter(Boolean).join("  ·  ") || marks.text?.generated || "Dos généré par iBox",
     textX + 28 * s,
     footerY + 54 * s,
     textRoom,
@@ -1086,7 +1087,7 @@ function paintPcBack(game: Game, a: ArtAssets, w: number, h: number): PaintCanva
   const stores = pcStores(game);
   ctx.fillStyle = deep;
   ctx.font = `800 ${16 * s}px ${BODY}`;
-  ctx.fillText(stores.length ? `Disponible sur ${stores.join(" · ")}` : game.platformId === "android" ? "Application Android" : "Windows", pad + 26 * s, footerY + 80 * s, textRoom);
+  ctx.fillText(stores.length ? `${marks.text?.availableOn ?? "Disponible sur"} ${stores.join(" · ")}` : game.platformId === "android" ? marks.text?.androidApp ?? "Application Android" : "Windows", pad + 26 * s, footerY + 80 * s, textRoom);
   drawBarcode(ctx, game.title, w - pad - 24 * s - barW, footerY + 16 * s, barW, footerH - 32 * s, "#11141c");
   drawGrain(ctx, w, h, 0.04);
   return c;

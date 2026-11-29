@@ -141,12 +141,13 @@ export const metadataApi = {
 };
 
 export function formatBytes(bytes: number): string {
-  const units = ["o", "Ko", "Mo", "Go"];
+  const locale = document.documentElement.lang || "fr";
+  const units = (locale === "fr" ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"]);
   let v = bytes;
   let u = 0;
   while (v >= 1024 && u < units.length - 1) {
     v /= 1024;
     u++;
   }
-  return `${v.toLocaleString("fr-FR", { maximumFractionDigits: v < 10 && u > 0 ? 1 : 0 })} ${units[u]}`;
+  return `${v.toLocaleString(locale, { maximumFractionDigits: v < 10 && u > 0 ? 1 : 0 })} ${units[u]}`;
 }

@@ -7,13 +7,23 @@ const MUSIC: PluginView = {
   author: { name: "atzski", username: "atzski" }, icon: ICON,
   permissions: ["overlay", "hotkey", "gamepad", "media-session", "backdrop", "webview:https://music.youtube.com"],
   installed: null, available: { version: "1.0.0", notes: "First version: playback, playlists, Up next queue, likes.", size: 431996, compatible: true }, update: false,
-  i18n: { fr: { description: "Pilotez YouTube Music par-dessus vos parties.", notes: "Première version : lecture, playlists, file « À suivre », J'aime." } },
+  i18n: {
+    fr: { description: "Pilotez YouTube Music par-dessus vos parties.", notes: "Première version : lecture, playlists, file « À suivre », J'aime." },
+    "pt-BR": { description: "Controle o YouTube Music sem sair do jogo.", notes: "Primeira versão: reprodução, playlists, fila de próximas músicas e curtidas." },
+    ja: { description: "ゲーム中にYouTube Musicを操作できます。", notes: "初回リリース：再生、プレイリスト、次に再生する曲のキュー、高評価に対応。" },
+  },
 };
-// ancien plugin d'un autre auteur : texte en français seulement, sans `i18n` (gardé tel quel)
+// Plugin d'essai : descriptions localisées pour l'aperçu du catalogue.
 const HELLO: PluginView = {
   id: "hello-box", name: "Hello Box", description: "Plugin d'essai : un panneau qui affiche la musique en cours.",
   author: { name: "atzski" }, icon: null, permissions: ["overlay", "hotkey", "media-session"],
   installed: null, available: { version: "1.0.0", notes: "", size: 1071, compatible: false }, update: false,
+  i18n: {
+    fr: { description: "Plugin d'essai : un panneau qui affiche la musique en cours." },
+    en: { description: "Demo plugin: a panel showing the currently playing music." },
+    "pt-BR": { description: "Plugin de demonstração: um painel que mostra a música em reprodução." },
+    ja: { description: "デモ用プラグイン：再生中の曲を表示するパネル。" },
+  },
 };
 let state: PluginView[] = [MUSIC, HELLO];
 const list = (): PluginList => ({ plugins: state, catalogError: null, platformSupported: true });

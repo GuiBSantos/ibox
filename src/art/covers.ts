@@ -1,4 +1,6 @@
 import type { Game } from "@/domain/types";
+import { tr } from "@/i18n";
+import { useSettings } from "@/services/settings";
 import { requirePlatform } from "@/domain/platforms";
 import { basePalette, loadAssets, loadThumbAssets, mediaSignature, type ArtAssets, type Palette } from "./assets";
 import { ART_SIZE, PAINT_FAMILIES, PAINT_FONTS, frontSize, makeCanvas, paintFace, scenes, withPaintScale, type ArtDims, type ArtFace, type PaintMarks } from "./painters";
@@ -35,7 +37,15 @@ const loadPlatformBitmaps = (platformId: string) =>
 
 /** Clé du jeu, logo et icône de sa console : ce que la peinture reçoit en plus des images. */
 function marksOf(game: Game): PaintMarks {
+  const lang = useSettings.getState().language ?? "en";
   return {
+    text: {
+      demo: tr("Jaquette de démonstration originale — iBox", lang),
+      generated: tr("Dos généré par iBox", lang),
+      reference: tr(`Réf. ${game.serial ?? ""}`, lang),
+      availableOn: tr("Disponible sur", lang),
+      androidApp: tr("Application Android", lang),
+    },
     key: artKey(game),
     logo: readyPlatform.get(platformStamp(game.platformId, "platform_logo")) ?? null,
     icon: readyPlatform.get(platformStamp(game.platformId, "platform_icon")) ?? null,
@@ -55,10 +65,23 @@ export const paletteOf = basePalette;
 
 /** Clé de cache : change avec le titre, la console ou les images du jeu. */
 export function artKey(game: Game): string {
-  return `${game.id}|${game.platformId}|${game.title}|${mediaSignature(game)}|${platformStamp(game.platformId, "platform_logo")}|${platformStamp(game.platformId, "platform_icon")}`;
+  return `${useSettings.getState().language ?? "en"}|${game.id}|${game.platformId}|${game.title}|${mediaSignature(game)}|${platformStamp(game.platformId, "platform_logo")}|${platformStamp(game.platformId, "platform_icon")}`;
 }
 
-const paintHere = (game: Game, face: ArtFace, a: ArtAssets, dims?: ArtDims) => paintFace(game, face, a, dims, marksOf(game)) as HTMLCanvasElement;
+/** Les textes du canvas échappent au traducteur DOM ; garder les données source intactes. */
+function paintGame(game: Game): Game {
+  const lang = useSettings.getState().language ?? "en";
+  if (lang === "fr") return game;
+  return {
+    ...game,
+    genre: game.genre ? tr(game.genre, lang) : game.genre,
+    players: game.players ? tr(game.players, lang) : game.players,
+    description: game.isDemo && game.description ? tr(game.description, lang) : game.description,
+    art: { ...game.art, tagline: game.art.tagline ? tr(game.art.tagline, lang) : game.art.tagline },
+  };
+}
+
+const paintHere = (game: Game, face: ArtFace, a: ArtAssets, dims?: ArtDims) => paintFace(paintGame(game), face, a, dims, marksOf(game)) as HTMLCanvasElement;
 
 /**
  * Créneau de peinture sur le fil principal (repli sans worker) : une face par image affichée,
@@ -249,7 +272,7 @@ export async function paintCaseFaces(game: Game, faces: FaceRequest[]): Promise<
   const key = artKey(game);
   const m = marksOf(game);
   const request: Extract<PaintRequest, { type: "paint" }> = {
-    type: "paint", id: nextId++, game, key, faces,
+    type: "paint", id: nextId++, game: paintGame(game), key, faces, text: m.text,
     assets: sentAssets.has(key) ? undefined : { a, logo: m.logo, icon: m.icon },
   };
   try {
@@ -278,7 +301,7 @@ async function paintFaceBlob(game: Game, face: ArtFace): Promise<Blob | null> {
     const key = artKey(game);
     const m = marksOf(game);
     const request: Extract<PaintRequest, { type: "paint" }> = {
-      type: "paint", id: nextId++, game, key, faces: [{ face }], encode: true,
+      type: "paint", id: nextId++, game: paintGame(game), key, faces: [{ face }], encode: true, text: m.text,
       assets: sentAssets.has(key) ? undefined : { a, logo: m.logo, icon: m.icon },
     };
     const [blob] = await new Promise<Blob[]>((resolve, reject) => {

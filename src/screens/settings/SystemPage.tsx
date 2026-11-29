@@ -7,7 +7,7 @@ import { runDeviceDiagnostic, SHELF_SECONDS, PAD_SECONDS } from "@/services/devi
 import { LegalModal } from "@/components/extras/LegalModal";
 import { useSettings } from "@/services/settings";
 import { Button, Segmented } from "@/components/ui/Button";
-import { getAppInfo, type AppInfo } from "@/services/native";
+import { getAppInfo, isTauri, type AppInfo } from "@/services/native";
 import { BackupsPanel } from "@/components/library/BackupsPanel";
 import { duplicateGroups } from "@/components/game/Versions";
 import { notesIn, useUpdater } from "@/services/updater";
@@ -369,6 +369,11 @@ function DiagnosticButton() {
 }
 
 function RetroAchievementsKey() {
+  if (!isTauri()) return <span className="text-sm text-ink-soft">Disponible dans l'application Windows.</span>;
+  return <NativeRetroAchievementsKey />;
+}
+
+function NativeRetroAchievementsKey() {
   const [username, setUsername] = useState(() => useSettings.getState().raUsername ?? localStorage.getItem("ibox.raUsername") ?? "");
   const [key, setKey] = useState("");
   const [result, setResult] = useState("");

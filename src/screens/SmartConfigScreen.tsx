@@ -97,7 +97,7 @@ export function SmartConfigScreen({ tab: initial }: { tab?: Tab }) {
           <div>
             <div className="text-[0.75rem] font-extrabold text-[#F4F4F6]/80">iBox SmartConfig</div>
             <motion.h1 initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING.smooth}
-              className="mt-1 font-display text-[2.3rem] leading-tight font-semibold max-[44rem]:text-[1.55rem]" data-no-i18n>Less configuration. More gaming.</motion.h1>
+              className="mt-1 font-display text-[2.3rem] leading-tight font-semibold max-[44rem]:text-[1.55rem]">Moins de réglages. Plus de jeu.</motion.h1>
             <p className="mt-1 max-w-[38rem] text-[0.95rem] font-semibold text-[#F4F4F6]/88 max-[44rem]:text-[0.84rem]">
               {here.android
                 ? "Des réglages d'émulateur adaptés à votre appareil, jeu par jeu. Appliqués à RetroArch au lancement, en fiche à reporter pour les autres émulateurs ; retour en arrière à tout moment."
