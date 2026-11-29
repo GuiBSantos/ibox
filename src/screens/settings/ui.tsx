@@ -4,7 +4,7 @@ import { sound } from "@/services/sound";
 
 export function Group({ title, icon, children, note }: { title?: string; icon?: IconName; note?: string; children: ReactNode }) {
   return (
-    <section className="mb-5 rounded-[1.75rem] bg-white px-6 py-5 shadow-[0_6px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]">
+    <section className="mb-5 rounded-[1.75rem] bg-white px-6 py-5 shadow-[0_6px_0_light-dark(color-mix(in_srgb,var(--key-line)_8%,transparent),rgba(0,0,0,0.3))]">
       {title && (
         <div className="mb-2 flex items-center gap-2.5">
           {icon && <Icon name={icon} size="1.25em" className="shrink-0 text-ink" />}
@@ -40,11 +40,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         sound.play(checked ? "off" : "on");
         onChange(!checked);
       }}
-      className={`ibox-focusable relative h-8 w-14 shrink-0 rounded-full shadow-[inset_0_0_0_2.5px_var(--key-line-soft)] transition-colors duration-300 [--ring-radius:999px] ${checked ? "bg-[var(--accent-key)]" : "bg-cream-deep"}`}
+      className={`ibox-focusable relative h-8 w-14 shrink-0 rounded-full shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft)] transition-colors duration-300 [--ring-radius:999px] ${checked ? "bg-[var(--accent-key)]" : "bg-cream-deep"}`}
     >
       {/* interrupteur bonbon : piste cerclée de prune, bille blanche qui roule */}
       <span
-        className={`absolute top-[3px] left-[3px] h-[1.625rem] w-[1.625rem] rounded-full bg-white shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_2px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] ${checked ? "translate-x-6" : ""}`}
+        className={`absolute top-[3px] left-[3px] h-[1.625rem] w-[1.625rem] rounded-full bg-white shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft),0_2px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] ${checked ? "translate-x-6" : ""}`}
       />
     </button>
   );

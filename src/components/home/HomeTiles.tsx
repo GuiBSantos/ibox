@@ -4,6 +4,7 @@
  * `services/homeTiles.ts` ; les cases propres à l'accueil (Ma collection, Lancé récemment,
  * consoles) sont fournies par `screens/HomeScreen.tsx` via `renderTile`.
  */
+import { logUiError } from "@/services/crashLog";
 import { useConsoleMode } from "@/services/interactionMode";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
@@ -85,7 +86,9 @@ export function RowTile({ icon, label, games, empty }: { icon: IconName; label: 
         {label}
       </h2>
       {games.length ? (
-        <div data-nav-group={`row-${label}`} className="flex min-h-0 flex-1 items-end gap-4 overflow-x-auto overflow-y-hidden px-1 pt-2 pb-1 [scrollbar-width:none]">
+        // la rangée défile en largeur, donc rogne : marges assez larges pour l'anneau de focus et
+        // l'ombre des jaquettes (coupés net à gauche et en bas), compensées pour ne rien déplacer
+        <div data-nav-group={`row-${label}`} className="-mx-2 -mb-2 flex min-h-0 flex-1 items-end gap-4 overflow-x-auto overflow-y-hidden px-3 pt-2 pb-3 [scrollbar-width:none]">
           {games.map((g) => <GameCard key={g.id} game={g} width="8.4rem" showMeta={false} />)}
         </div>
       ) : (
@@ -127,7 +130,7 @@ function GameVisualView({ game, visual, image }: { game: Game; visual: GameVisua
   const logo = useMediaUrl(game, "logo");
   const hero = useMediaUrl(game, "hero");
   // bonbon : la couleur de la console, cerclée de prune comme les touches
-  const candy = "aspect-square w-[min(100cqw,100cqh)] rounded-[22%] shadow-[inset_0_0_0_calc(var(--key-stroke)_+_0.5px)_var(--key-line),0_4px_0_var(--key-line)] overflow-hidden grid place-items-center";
+  const candy = "aspect-square w-[min(100cqw,100cqh)] rounded-[22%] shadow-[inset_0_0_0_var(--key-stroke-plus)_var(--key-line),0_4px_0_var(--key-line)] overflow-hidden grid place-items-center";
   if (visual === "image" && image)
     return <span className={candy} style={{ background: theme.soft }}><img src={image} alt="" draggable={false} className="size-[78%] object-contain" /></span>;
   if (visual === "logo")
@@ -211,7 +214,10 @@ export function useHomeEditor({ editing, onEditingChange, nudge, aim: aimAt, lan
     if (!editing && draft) { setDraft(null); setGrabbed(null); setDragId(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing]);
-  const finish = (keep: boolean) => {
+  const finish = (keep: boolean, why = keep ? "done" : "cancel") => {
+    // diagnostic (« Ajouter un jeu » fermait toute la personnalisation sur un iBox installé) :
+    // une sortie pendant qu'une fenêtre est ouverte est notée avec sa cause et sa pile
+    if (adding || gameEditor || titleEditor) logUiError("home-edit:exit-with-dialog", new Error(why));
     if (keep && draft) { save(draft); savedPulse(); }
     sound.play(keep ? "save" : "back");
     onEditingChange(false);
@@ -221,7 +227,7 @@ export function useHomeEditor({ editing, onEditingChange, nudge, aim: aimAt, lan
     if (!editing) return;
     return input.onBack(() => {
       if (grabbed) { setGrabbed(null); sound.play("select"); return "quiet"; }
-      finish(true);
+      finish(true, "back");
       return true;
     });
   });
@@ -445,7 +451,7 @@ export function useHomeEditor({ editing, onEditingChange, nudge, aim: aimAt, lan
           transition={SPRING.smooth}
           className="sticky top-0 z-30 px-[3rem] pt-2 pb-1"
         >
-          <div data-nav-group="home-edit-bar" className="flex items-center gap-2.5 rounded-full bg-white py-2 pr-2 pl-5 shadow-[0_4px_0_light-dark(rgba(74,46,55,0.12),rgba(0,0,0,0.35))]">
+          <div data-nav-group="home-edit-bar" className="flex items-center gap-2.5 rounded-full bg-white py-2 pr-2 pl-5 shadow-[0_4px_0_light-dark(color-mix(in_srgb,var(--key-line)_12%,transparent),rgba(0,0,0,0.35))]">
             <h2 className="mr-2 font-display text-[1.15rem] font-semibold text-ink">Personnaliser l'accueil</h2>
             <Button variant="primary" icon="plus" autoFocusScreen onClick={openAdd}>Ajouter</Button>
             <Button variant="ghost" icon="reset" disabled={!history.length} onClick={undo}>Défaire</Button>
@@ -574,8 +580,20 @@ function boxLanding(id: string, grid: HTMLElement) {
  * Case en personnalisation : choisie au premier appui, saisie au second (flèches pour la déplacer),
  * attrapée au clic maintenu ; sa place reste marquée en pointillés pendant qu'on la porte.
  */
-export function EditableTile({ editor, tile, children }: { editor: HomeEditor; tile: Tile; children: ReactNode }) {
+export function EditableTile({ editor, tile, children, active = true }: { editor: HomeEditor; tile: Tile; children: ReactNode; active?: boolean }) {
   const s = editor.tileState(tile);
+  // hors personnalisation (`active` faux) : mêmes éléments, sans focus ni gestes. Envelopper la case
+  // seulement en personnalisation changeait l'arbre : la case entière (vitrine 3D, Lancé
+  // récemment…) était démontée puis reconstruite à l'entrée et à la sortie, la vitrine restait vide
+  if (!active) {
+    return (
+      <div className="relative h-full">
+        <motion.div layout={false} className="h-full">
+          <div className="h-full">{children}</div>
+        </motion.div>
+      </div>
+    );
+  }
   return (
     <div
       data-focusable
@@ -597,7 +615,7 @@ export function EditableTile({ editor, tile, children }: { editor: HomeEditor; t
       </motion.div>
       {/* place de la case attrapée : un creux en pointillés de la couleur d'action */}
       {s.dragging && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-tile border-[3px] border-dashed border-[var(--brand)] bg-[color-mix(in_srgb,var(--brand)_10%,transparent)]" />}
-      <span aria-hidden className={`pointer-events-none absolute inset-0 rounded-tile ${s.dragging ? "hidden" : s.held ? "shadow-[0_0_0_4px_var(--ibox-cream),0_0_0_8px_var(--brand),0_22px_30px_-12px_rgba(74,46,55,0.45)]" : s.chosen ? "shadow-[0_0_0_4px_var(--ibox-cream),0_0_0_8px_var(--brand)]" : "shadow-[inset_0_0_0_2.5px_color-mix(in_srgb,var(--ibox-ink)_22%,transparent)]"} ${tile.type === "spacer" ? "border-2 border-dashed border-ink/25" : ""}`} />
+      <span aria-hidden className={`pointer-events-none absolute inset-0 rounded-tile ${s.dragging ? "hidden" : s.held ? "shadow-[0_0_0_4px_var(--ibox-cream),0_0_0_8px_var(--brand),0_22px_30px_-12px_color-mix(in_srgb,var(--key-line)_45%,transparent)]" : s.chosen ? "shadow-[0_0_0_4px_var(--ibox-cream),0_0_0_8px_var(--brand)]" : "shadow-[inset_0_0_0_var(--key-stroke)_color-mix(in_srgb,var(--ibox-ink)_22%,transparent)]"} ${tile.type === "spacer" ? "border-2 border-dashed border-ink/25" : ""}`} />
     </div>
   );
 }
@@ -711,7 +729,7 @@ export function HomeGrid({ renderTile, editing, onEditingChange }: {
                 >
                   {/* en personnalisation, chaque case flotte doucement, chacune à son rythme */}
                   <div className={`h-full ${editing && !held && !reduced ? "ibox-tile-float" : ""}`} style={editing ? { animationDelay: `${(order % 7) * -0.41}s` } : undefined}>
-                  {editing ? <EditableTile editor={editor} tile={tile}>{content}</EditableTile> : tile.type !== "spacer" && content}
+                  <EditableTile editor={editor} tile={tile} active={editing}>{(editing || tile.type !== "spacer") && content}</EditableTile>
                   {editor.tools(tile)}
                   </div>
                 </motion.div>

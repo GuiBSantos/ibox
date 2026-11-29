@@ -1,4 +1,5 @@
 import { SPRING } from "@/motion/tokens";
+import { interfaceAsleep } from "@/services/attention";
 import { Achievements } from "@/components/game/Achievements";
 import { JinglePicker } from "@/components/game/JinglePicker";
 import { PlayJournalChip } from "@/components/game/PlayJournal";
@@ -364,7 +365,7 @@ export function PcCase({ game, spec, controller, open, setOpen, discOut, setDisc
 
   // boutons de face à jour après une rotation libre
   useEffect(() => {
-    const id = window.setInterval(() => setView(controller.currentView()), 250);
+    const id = window.setInterval(() => interfaceAsleep() || setView(controller.currentView()), 250);
     return () => window.clearInterval(id);
   }, [controller]);
 

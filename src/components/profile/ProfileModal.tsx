@@ -131,7 +131,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
         <span className="mr-2 text-sm font-bold">Accent</span>
         {COLORS.map((color, i) => <button key={color} data-focusable aria-label={["Bleu", "Lavande", "Menthe", "Corail", "Jaune"][i]}
           aria-pressed={color === accent} onClick={() => setAccent(color)} style={{ background: color }}
-          className="ibox-focusable h-9 w-9 rounded-full shadow-[inset_0_0_0_2.5px_var(--key-line),inset_0_-5px_0_rgba(74,46,55,0.14)] [--ring-radius:999px] aria-pressed:outline-[3.5px] aria-pressed:outline-offset-[3px] aria-pressed:outline-solid aria-pressed:outline-[var(--brand)]" />)}
+          className="ibox-focusable h-9 w-9 rounded-full shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),inset_0_-5px_0_color-mix(in_srgb,var(--key-line)_14%,transparent)] [--ring-radius:999px] aria-pressed:outline-[3.5px] aria-pressed:outline-offset-[3px] aria-pressed:outline-solid aria-pressed:outline-[var(--brand)]" />)}
       </div>
       </div>
 
@@ -180,17 +180,19 @@ export function ProfilePreview({ name, avatar, bio, accent = COLORS[0], game, ba
   const sceneryHero = useMediaUrl(scenery, "hero");
   const pictured = !!banner || !!sceneryHero;
   return (
-    <div className="relative isolate flex min-h-44 items-center gap-5 overflow-hidden rounded-[1.75rem] px-6 py-5 text-[#4a2e37]" style={{ background }}>
+    // fond toujours clair (couleur du profil sur guimauve) : encre claire de surface, sinon le nom
+    // s'écrivait en clair sur clair en mode sombre
+    <div className="ibox-light-surface relative isolate flex min-h-44 items-center gap-5 overflow-hidden rounded-[1.75rem] px-6 py-5 text-ink" style={{ background }}>
       {banner ? (
         <>
           <img src={banner} alt="" aria-hidden draggable={false} className="absolute inset-0 -z-10 h-full w-full object-cover" />
         </>
       ) : scenery && <BannerScenery key={scenery.id} game={scenery} />}
-      <div className="rounded-full bg-white p-1 shadow-[inset_0_0_0_3px_#4a2e37,0_4px_0_#4a2e37]">
+      <div className="rounded-full bg-white p-1 shadow-[inset_0_0_0_3px_var(--key-line),0_4px_0_var(--key-line)]">
         <Avatar size={90} name={name} choice={avatar} />
       </div>
       {/* sur une image, le nom se pose sur une étiquette guimauve pleine : lisible sans voile */}
-      <div className={`min-w-0 ${pictured ? "rounded-2xl bg-[#fff4f1] px-4 py-3 shadow-[inset_0_0_0_2.5px_#4a2e37,0_4px_0_#4a2e37]" : ""}`}>
+      <div className={`min-w-0 ${pictured ? "rounded-2xl bg-[#fff4f1] px-4 py-3 shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_4px_0_var(--key-line)]" : ""}`}>
         <h2 className="break-words font-display text-3xl font-semibold">{name.trim() || "Joueur"}</h2>
         {bio && <p className="mt-1 break-words text-sm font-semibold">{bio}</p>}
         {recent && (

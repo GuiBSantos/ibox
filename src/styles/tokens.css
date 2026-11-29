@@ -156,6 +156,9 @@
    * active et reflet du haut. Un thème sans tranche met `--key-lip` et `--key-lip-hover` à 0.
    */
   --key-stroke: 2.5px;
+  /* variantes plus épaisses ; les trois sont arrondies au pixel de l'écran (applyAppTheme) */
+  --key-stroke-plus: 3px;
+  --key-stroke-bold: 4px;
   --key-lip: 4px;
   --key-lip-hover: 6px;
   --key-press: 3px;

@@ -43,3 +43,55 @@ html[data-palette="wii"] :is(.ibox-drift-a, .ibox-drift-b, .ibox-drift-c, .ibox-
 html[data-palette="wii"][data-home="channels"] .ibox-kenburns {
   display: none;
 }
+
+/* ——— navigation à la manette : on voit toujours où l'on est ———
+   Anneau cyan épais qui respire doucement (comme le pointeur de la Wii), boutons ronds du bas
+   remplis de cyan, chaîne choisie nettement cerclée. En mouvement réduit et en mode allégé,
+   l'anneau reste fixe. */
+html[data-palette="wii"][data-input="keyboard"] .ibox-focusable:focus {
+  outline: 4px solid var(--focus-ring);
+  outline-offset: 3px;
+  animation: ibox-wii-focus 1.6s ease-in-out infinite;
+}
+@keyframes ibox-wii-focus {
+  0%, 100% { outline-offset: 3px; outline-color: var(--focus-ring); }
+  50% { outline-offset: 6px; outline-color: color-mix(in srgb, var(--focus-ring) 55%, transparent); }
+}
+/* les boutons ronds du bas (iBox, recherche, crayon, message) : remplis, icône blanche */
+html[data-palette="wii"][data-input="keyboard"] .ibox-dock-button:focus {
+  color: #ffffff;
+  background: var(--brand);
+  transform: scale(1.1);
+}
+html[data-palette="wii"][data-input="keyboard"] .ibox-dock-button:focus .ibox-dock-brand {
+  color: #ffffff;
+}
+/* les chaînes : le halo est plus épais, et la chaîne grossit un peu plus */
+html[data-palette="wii"][data-input="keyboard"] .ibox-channel:has(.ibox-channel-face:focus) {
+  transform: scale(1.045);
+}
+html[data-palette="wii"][data-input="keyboard"] .ibox-channel:has(.ibox-channel-face:focus)::before {
+  box-shadow: 0 0 0 5px var(--brand), 0 0 24px 6px var(--accent-glow);
+}
+/* la face de la chaîne a déjà son halo : pas d'anneau en plus */
+html[data-palette="wii"][data-input="keyboard"] .ibox-channel-face:focus {
+  outline-color: transparent;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-palette="wii"] .ibox-focusable:focus { animation: none !important; }
+}
+html[data-palette="wii"][data-perf="lite"] .ibox-focusable:focus {
+  animation: none !important;
+}
+
+/* surfaces toujours claires (bannière du profil, carte iNetbox) : l'encre grise du thème */
+html[data-palette="wii"] .ibox-light-surface {
+  --ibox-ink: #3a434c;
+  --ibox-ink-soft: #66717c;
+  --ibox-ink-faint: #a9b2bb;
+  --color-ink: #3a434c;
+  --color-ink-soft: #66717c;
+  --color-ink-faint: #a9b2bb;
+  color: #3a434c;
+}

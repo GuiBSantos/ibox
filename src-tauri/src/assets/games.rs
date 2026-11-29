@@ -579,31 +579,56 @@ pub fn iidb_candidates(conn: &Connection, game_id: i64, kind: MediaKind) -> Resu
             }
         }
     };
+    // console iiDB → console iBox (celles déjà associées dans Sources graphiques)
+    let consoles: Vec<(String, String)> = conn
+        .prepare("SELECT console_id, platform_id FROM platform_links WHERE console_id IS NOT NULL")
+        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
+        .unwrap_or_default();
     let mut out = Vec::new();
     for t in slots_for(kind) {
-        let page = client.parent_gallery(parent, t, None).map_err(|e| e.to_string())?;
-        for a in page.items.into_iter().filter(|a| !a.is_animated) {
-            let (w, h) = a
-                .resolution
-                .as_deref()
-                .and_then(|r| r.split_once('x'))
-                .and_then(|(w, h)| Some((w.trim().parse().ok()?, h.trim().parse().ok()?)))
-                .map(|(w, h)| (Some(w), Some(h)))
-                .unwrap_or((None, None));
-            out.push(crate::metadata::Candidate {
-                provider: "iidb",
-                kind,
-                thumb: a.thumbnail_url.clone().unwrap_or_else(|| a.url.clone()),
-                label: a.display_name.clone().or(a.region.clone()).unwrap_or_else(|| format!("iiDB {}", t)),
-                url: a.url,
-                width: w,
-                height: h,
-                score: 1.0,
-                source_game: None,
-            });
+        // deux pages : une galerie peut commencer par toutes les images d'une seule console
+        let mut cursor: Option<String> = None;
+        for _ in 0..2 {
+            let page = client.parent_gallery(parent, t, cursor.as_deref()).map_err(|e| e.to_string())?;
+            for a in page.items.into_iter().filter(|a| !a.is_animated) {
+                out.push(gallery_candidate(kind, t, a, &consoles));
+            }
+            cursor = page.next_cursor;
+            if cursor.is_none() {
+                break;
+            }
         }
     }
     Ok(out)
+}
+
+/// Une image de la galerie iiDB d'un jeu, avec la console qu'elle habille.
+fn gallery_candidate(kind: MediaKind, slot: &str, a: Artwork, consoles: &[(String, String)]) -> crate::metadata::Candidate {
+    let (w, h) = a
+        .resolution
+        .as_deref()
+        .and_then(|r| r.split_once('x'))
+        .and_then(|(w, h)| Some((w.trim().parse().ok()?, h.trim().parse().ok()?)))
+        .map(|(w, h)| (Some(w), Some(h)))
+        .unwrap_or((None, None));
+    let console = a.console_id.as_deref().and_then(|c| consoles.iter().find(|(id, _)| id.eq_ignore_ascii_case(c))).map(|(_, p)| p.clone());
+    let mut label = a.display_name.clone().or(a.region.clone()).unwrap_or_else(|| format!("iiDB {slot}"));
+    // console que iBox ne connaît pas encore : son code iiDB reste lisible
+    if let (None, Some(raw)) = (&console, a.console_id.as_deref()) {
+        label = format!("{label} · {}", raw.to_uppercase());
+    }
+    crate::metadata::Candidate {
+        provider: "iidb",
+        kind,
+        thumb: a.thumbnail_url.clone().unwrap_or_else(|| a.url.clone()),
+        label,
+        url: a.url,
+        width: w,
+        height: h,
+        score: 1.0,
+        source_game: None,
+        console,
+    }
 }
 
 #[cfg(test)]
@@ -680,6 +705,17 @@ mod tests {
         let r = review(&g2, false, Some("PC"), wrong.clone());
         assert_eq!((r.status.as_str(), r.candidates.len()), ("needs_choice", 1));
         assert_eq!(review(&g2, true, Some("PC"), wrong).status, "matched", "un identifiant fiable fait foi");
+    }
+
+    #[test]
+    fn images_de_galerie_avec_leur_console() {
+        let a: Artwork = serde_json::from_value(json!({"id": 1, "type": "boxart", "url": "https://assets.iisu.network/1.png", "console_id": "nds", "resolution": "600x540"})).unwrap();
+        let consoles = vec![("nds".to_string(), "ds".to_string())];
+        let c = gallery_candidate(MediaKind::Front, "boxart", a.clone(), &consoles);
+        assert_eq!((c.console.as_deref(), c.width, c.height), (Some("ds"), Some(600), Some(540)));
+        let c = gallery_candidate(MediaKind::Front, "boxart", a, &[]);
+        assert_eq!(c.console, None);
+        assert!(c.label.ends_with("· NDS"), "console inconnue d'iBox : code iiDB affiché ({})", c.label);
     }
 
     #[test]

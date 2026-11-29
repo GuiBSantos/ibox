@@ -723,7 +723,7 @@ function BigAction({ icon, label, onClick, badge = 0, autoFocus }: { icon: IconN
       onClick={onClick}
       className="group ibox-focusable relative flex flex-col items-center gap-1.5 rounded-2xl py-1 text-[0.8rem] font-bold text-ink [--ring-radius:1rem]"
     >
-      <span className="relative grid size-[3.1rem] place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5">
+      <span className="relative grid size-[3.1rem] place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft),0_4px_0_var(--key-line)] transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5">
         <Icon name={icon} size="1.35rem" />
         {badge > 0 && (
           <span className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--brand)] px-1 text-[0.7rem] font-extrabold text-[var(--brand-on)] ring-2 ring-white">{badge}</span>

@@ -85,6 +85,10 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
   // une nouvelle catégorie s'ouvre en haut de sa page (pas au défilement de la précédente)
   // (pas au montage : la page est déjà en haut, et la lire forçait une mise en page complète)
   const shownCat = useRef(cat);
+  // la première page arrive avec l'écran (son glissement s'ajoutait à celui de l'écran) ;
+  // seules les catégories choisies ensuite glissent en place
+  const firstPage = useRef(true);
+  useEffect(() => void (firstPage.current = false), []);
   useEffect(() => {
     if (shownCat.current === cat) return;
     shownCat.current = cat;
@@ -128,7 +132,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
     // ibox-settings : rail et en-tête resserrés sur les petits écrans Android (styles/android.css)
     <div className="ibox-settings grid h-full grid-cols-[17.5rem_minmax(0,1fr)] gap-7 px-[3rem] pb-6">
       <nav
-        className="flex min-h-0 flex-col overflow-y-auto rounded-[1.8rem] bg-white p-3 shadow-[0_6px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]"
+        className="flex min-h-0 flex-col overflow-y-auto rounded-[1.8rem] bg-white p-3 shadow-[0_6px_0_light-dark(color-mix(in_srgb,var(--key-line)_8%,transparent),rgba(0,0,0,0.3))]"
         data-nav-group="settings-nav"
         // droite : on entre dans la page affichée ; en bas de la liste, on y reste
         data-nav-right={`[data-nav-group="settings-${cat}"] [data-focusable]`}
@@ -144,7 +148,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
         </div>
         {groups.map((g) => (
           <div key={g} className="mt-2">
-            <div className="px-3 pt-1 pb-1 text-[0.8rem] font-bold text-ink-faint">{g}</div>
+            <div className="px-3 pt-1 pb-1 text-[0.8rem] font-bold text-ink-soft">{g}</div>
             {CATEGORIES.filter((c) => c.group === g).map((c) => {
               const active = c.id === cat;
               return (
@@ -167,7 +171,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
                   )}
                   {/* une seule couleur : la catégorie ouverte devient un bonbon fraise cerclé de prune */}
                   <span
-                    className={`relative grid size-9 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-300 ease-[var(--ease-spring)] ${active ? "scale-110 bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)] [--icon-facet:#ffffff99]" : "bg-cream-deep text-ink"}`}
+                    className={`relative grid size-9 shrink-0 place-items-center rounded-full transition-[transform,background-color] duration-300 ease-[var(--ease-spring)] ${active ? "scale-110 bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_3px_0_var(--key-line)] [--icon-facet:#ffffff99]" : "bg-cream-deep text-ink"}`}
                   >
                     <Icon name={c.icon} size="1.15em" />
                   </span>
@@ -183,7 +187,9 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
           changeait de catégorie) ; gauche revient à la catégorie affichée */}
       <section
         ref={pageRef}
-        className="min-h-0 overflow-y-auto pr-1 pb-8"
+        // `overflow-x-hidden` : la page qui glisse en place (24 px) dépassait à droite et faisait
+        // apparaître une barre de défilement horizontale en bas, le temps du glissement
+        className="min-h-0 overflow-x-hidden overflow-y-auto pr-1 pb-8"
         data-nav-group={`settings-${cat}`}
         data-nav-contain="up down"
         data-nav-left={`[data-category="${cat}"]`}
@@ -191,7 +197,7 @@ export function SettingsScreen({ category }: { category?: string } = {}) {
         {/* la page précédente disparaît aussitôt : la manette ne vise jamais un élément sortant */}
         <motion.div
           key={cat}
-          initial={{ opacity: 0, x: reduced ? 0 : 24 }}
+          initial={firstPage.current ? false : { opacity: 0, x: reduced ? 0 : 24 }}
           animate={{ opacity: 1, x: 0 }}
           // le mouvement est un ressort, l'opacité une courbe brève : la page est lisible tout de suite
           transition={{ ...SPRING.smooth, opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } }}
@@ -213,7 +219,7 @@ function PageHeader({ category, reduced }: { category: Category; reduced: boolea
         initial={reduced ? false : { scale: 0.7, rotate: -8 }}
         animate={{ scale: 1, rotate: 0 }}
         transition={SPRING.pop}
-        className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)]"
+        className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft),0_4px_0_var(--key-line)]"
       >
         <Icon name={category.icon} size="1.7em" />
       </motion.span>

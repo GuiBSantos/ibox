@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { Game } from "@/domain/types";
 import { hasMedia } from "@/art/useMediaUrl";
 import { focusAmbientGame, useShell } from "./shellState";
+import { interfaceAsleep } from "@/services/attention";
 
 const IDLE_MS = 45_000;
 const STEP_MS = 9_000;
@@ -23,7 +24,8 @@ export function useAttractMode(games: Game[], enabled: boolean): void {
 
     const start = () => {
       showing = true;
-      const show = () => focusAmbientGame(pool[i++ % pool.length]);
+      // personne ne regarde (partie en cours, fenêtre masquée) : pas de fond qui change derrière le jeu
+      const show = () => void (interfaceAsleep() || focusAmbientGame(pool[i++ % pool.length]));
       show();
       cycle = setInterval(show, STEP_MS);
     };

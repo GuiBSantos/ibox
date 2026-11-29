@@ -90,11 +90,11 @@ export function Modal({
         initial={{ opacity: 0, y: 18, scale: 0.97 }}
         animate={closing ? { opacity: 0, y: 8, scale: 0.985 } : { opacity: 1, y: 0, scale: 1 }}
         transition={closing ? TWEEN.exit : { ...SPRING.smooth, opacity: TWEEN.fast }}
-        className="flex max-h-full flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_8px_0_light-dark(rgba(74,46,55,0.18),rgba(0,0,0,0.45))]"
+        className="flex max-h-full flex-col overflow-hidden rounded-[2rem] bg-white shadow-[0_8px_0_light-dark(color-mix(in_srgb,var(--key-line)_18%,transparent),rgba(0,0,0,0.45))]"
         style={{ width }}
       >
         {/* bandeau d'en-tête aux couleurs du thème (console active ou palette) */}
-        <div className="flex items-center gap-4 px-7 pt-6 pb-4">
+        <div className="flex items-center gap-4 px-7 pt-6 pb-1">
           <div className="min-w-0 flex-1">
             <h2 className="font-display text-[1.6rem] font-semibold text-ink">{title}</h2>
             {subtitle && <p className="mt-1 text-[0.9rem] font-semibold text-ink-soft">{subtitle}</p>}
@@ -110,7 +110,9 @@ export function Modal({
             <Icon name="plus" className="rotate-45" />
           </button>}
         </div>
-        <div className="min-h-0 overflow-y-auto px-7 pb-7">{children}</div>
+        {/* l'écart sous l'en-tête est dans le défilement : une touche choisie en haut du contenu
+            (saut de 2 px, ×1,04, anneau à 3 px) y a sa place au lieu d'être rognée par le bord */}
+        <div className="min-h-0 overflow-y-auto px-7 pt-3 pb-7">{children}</div>
       </motion.div>
     </motion.div>,
     document.body,

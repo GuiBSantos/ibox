@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_THEMES } from "./appThemes";
+import { APP_THEMES, snapStroke } from "./appThemes";
 import { resolveLightDark } from "./useCssVar";
 
 describe("thèmes", () => {
@@ -14,6 +14,8 @@ describe("thèmes", () => {
     for (const k of ["--brand", "--accent-key", "--focus-ring", "--ibox-ink", "--key-lip", "--key-stroke", "--radius-key", "--radius-tile", "--font-display", "--font-clock", "--vitrine-base", "--vitrine-fog"]) {
       expect(wii.vars[k], k).toBeTruthy();
     }
+    // light-dark() ne prend que des couleurs : jamais autour d'une ombre entière (box-shadow invalide)
+    for (const [k, val] of Object.entries(wii.vars)) expect(val, k).not.toMatch(/light-dark\(\s*inset/);
     // sans tranche : la touche ne s'enfonce pas d'un cran entier
     expect(wii.vars["--key-lip"]).toBe("0px");
   });
@@ -35,5 +37,20 @@ describe("light-dark()", () => {
     expect(resolveLightDark("light-dark(#fff, #000)", true)).toBe("#000");
     expect(resolveLightDark("light-dark(rgba(1, 2, 3, 0.5), rgba(4, 5, 6, 0.5))", true)).toBe("rgba(4, 5, 6, 0.5)");
     expect(resolveLightDark("#123456", true)).toBe("#123456");
+  });
+});
+
+describe("trait des touches", () => {
+  it("arrondi au pixel de l'écran, jamais sous un pixel", () => {
+    expect(snapStroke(2.5, 1)).toBe(3);
+    expect(snapStroke(2.5, 2)).toBe(2.5);
+    expect(snapStroke(1.5, 1)).toBe(2);
+    expect(snapStroke(2.5, 1.25)).toBeCloseTo(3 / 1.25);
+    expect(snapStroke(0.2, 1)).toBe(1);
+    // chaque valeur tombe sur un nombre entier de pixels physiques
+    for (const dpr of [1, 1.25, 1.5, 1.75, 2, 2.625]) for (const s of [1.5, 2.5, 3, 4]) {
+      const px = snapStroke(s, dpr) * dpr;
+      expect(Math.abs(px - Math.round(px))).toBeLessThan(1e-9);
+    }
   });
 });

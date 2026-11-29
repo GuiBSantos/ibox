@@ -132,6 +132,10 @@ export interface SettingsState {
   appTheme: string;
   /** Pack de thème local actif (identifiant, `services/themePack.ts`) ; absent : thème par défaut. */
   themePack?: string | null;
+  /** Musique des menus choisie (fichier gardé par `menu_music.rs`, `services/menuMusic.ts`) ; absent : celle du pack ou d'iBox. */
+  menuMusic?: string | null;
+  /** Nom du fichier d'origine de `menuMusic`, pour l'afficher. */
+  menuMusicName?: string | null;
   /** Palette choisie avant d'activer un pack : rendue quand on revient au thème par défaut. */
   paletteBeforePack?: string;
   /** Taille de l'interface (0,9 à 1,25). */

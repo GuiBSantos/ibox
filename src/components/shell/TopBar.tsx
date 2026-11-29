@@ -1,4 +1,4 @@
-import { SPRING, TWEEN } from "@/motion/tokens";
+import { EASE, SPRING, TWEEN } from "@/motion/tokens";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Icon } from "@/components/ui/Icon";
@@ -16,6 +16,11 @@ import { useSettings } from "@/services/settings";
 import { sound } from "@/services/sound";
 import { useConsoleMode } from "@/services/interactionMode";
 import { useCommands } from "@/input/commands";
+
+// Profil de l'accueil ↔ retour et titre : au même endroit, les deux textes ne se croisent pas
+// (« ParamètresJoueur » pendant le fondu) ; l'un part vite, l'autre arrive juste après.
+const SWAP_OUT = { duration: 0.1, ease: EASE.in };
+const SWAP_IN = { ...TWEEN.fast, delay: 0.08 };
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -62,8 +67,8 @@ export function TopBar() {
             key="brand"
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -12, transition: TWEEN.exit }}
-            transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
+            exit={{ opacity: 0, x: -12, transition: SWAP_OUT }}
+            transition={{ ...SPRING.smooth, opacity: SWAP_IN }}
             className="flex items-center gap-3"
           >
             {!consoleMode && <UserSwitcher />}
@@ -88,8 +93,8 @@ export function TopBar() {
             key="crumb"
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 12, transition: TWEEN.exit }}
-            transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
+            exit={{ opacity: 0, x: 12, transition: SWAP_OUT }}
+            transition={{ ...SPRING.smooth, opacity: SWAP_IN }}
             className="flex min-w-0 items-center gap-3"
           >
             <button

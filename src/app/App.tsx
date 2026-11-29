@@ -46,6 +46,7 @@ import { useLauncher } from "@/services/launcher";
 import { usePlatformArtStore } from "@/services/platformArt";
 import { applyAppTheme } from "@/theme/appThemes";
 import { loadThemePack } from "@/services/themePack";
+import { useMenuMusicRuntime } from "@/services/menuMusic";
 import { PackSwitch } from "@/components/shell/PackSwitch";
 import { Backdrop } from "@/components/shell/Backdrop";
 import { TopBar } from "@/components/shell/TopBar";
@@ -68,28 +69,30 @@ import { capabilities, useCapability } from "@/services/capabilities";
 import { forgetPcStoreNotices } from "@/services/notifications";
 import { handheldTextScale } from "@/services/device";
 import { applyInteractionMode, useConsoleMode } from "@/services/interactionMode";
+import { preloadable } from "./preloadable";
 
 // Écrans secondaires chargés à la demande (préchargés pendant un temps mort, voir
 // `preloadScreens`) : le démarrage ne lit que l'accueil, la bibliothèque et la fiche.
-const loadSettings = () => import("@/screens/SettingsScreen");
-const loadCommunity = () => import("@/screens/CommunityScreen");
-const loadSmartConfig = () => import("@/screens/SmartConfigScreen");
-const loadPlatforms = () => import("@/screens/PlatformsScreen");
-const loadPlatformSheet = () => import("@/screens/PlatformSheet");
-const loadAchievements = () => import("@/screens/AchievementsScreen");
-const SettingsScreen = lazy(() => loadSettings().then((m) => ({ default: m.SettingsScreen })));
-const CommunityScreen = lazy(() => loadCommunity().then((m) => ({ default: m.CommunityScreen })));
-const SmartConfigScreen = lazy(() => loadSmartConfig().then((m) => ({ default: m.SmartConfigScreen })));
-const PlatformsScreen = lazy(() => loadPlatforms().then((m) => ({ default: m.PlatformsScreen })));
-const PlatformSheet = lazy(() => loadPlatformSheet().then((m) => ({ default: m.PlatformSheet })));
-const AchievementsScreen = lazy(() => loadAchievements().then((m) => ({ default: m.AchievementsScreen })));
+// Une fois préchargés, ils se rendent sans suspendre (`preloadable`) : pas de fondu d'entrée sur du vide.
+const Settings = preloadable(() => import("@/screens/SettingsScreen"), (m) => m.SettingsScreen);
+const Community = preloadable(() => import("@/screens/CommunityScreen"), (m) => m.CommunityScreen);
+const SmartConfig = preloadable(() => import("@/screens/SmartConfigScreen"), (m) => m.SmartConfigScreen);
+const Platforms = preloadable(() => import("@/screens/PlatformsScreen"), (m) => m.PlatformsScreen);
+const PlatformSheetLazy = preloadable(() => import("@/screens/PlatformSheet"), (m) => m.PlatformSheet);
+const Achievements = preloadable(() => import("@/screens/AchievementsScreen"), (m) => m.AchievementsScreen);
+const SettingsScreen = Settings.Component;
+const CommunityScreen = Community.Component;
+const SmartConfigScreen = SmartConfig.Component;
+const PlatformsScreen = Platforms.Component;
+const PlatformSheet = PlatformSheetLazy.Component;
+const AchievementsScreen = Achievements.Component;
 // Linux (Steam Deck) : notifications dans la fenêtre principale, pas dans une fenêtre à part
 const NativeGuestBench = lazy(() => import("@/components/remoteplay/NativeGuestBench").then((m) => ({ default: m.NativeGuestBench })));
 const NotifyAsk = lazy(() => import("@/components/android/NotifyAsk").then((m) => ({ default: m.NotifyAsk })));
 const InlineToasts = lazy(() => import("@/components/social/ToastWindow").then((m) => ({ default: () => <m.ToastWindow inline /> })));
 
 function preloadScreens(): void {
-  const run = () => void Promise.all([loadSettings(), loadPlatforms(), loadPlatformSheet(), loadAchievements(), loadCommunity(), loadSmartConfig()]).catch(() => undefined);
+  const run = () => void Promise.all([Settings, Platforms, PlatformSheetLazy, Achievements, Community, SmartConfig].map((s) => s.preload())).catch(() => undefined);
   if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4000 });
   else setTimeout(run, 2000);
 }
@@ -392,6 +395,8 @@ export function App() {
 
   // Ambiance sonore des menus (synthétisée, sans piste)
   useEffect(() => music.attach(), []);
+  // musique des menus choisie dans Paramètres › Son (suit le profil)
+  useMenuMusicRuntime();
   // Music in the Box : « En cours » dans la barre du haut, et l'ambiance des menus qui s'efface
   useEffect(() => startNowPlaying(), []);
   // Second écran des consoles Android (AYN Thor) : écran du bas tenu à jour, sans effet ailleurs

@@ -1202,7 +1202,9 @@ export function ShelfView({
                   entering={entering}
                   tight={ambient}
                   register={register}
-                  onClick={() => (swiped.current ? undefined : i === index ? open(g) : select(i))}
+                  // vitrine de l'accueil : le clic revient à la case (elle ouvre la bibliothèque) ; ici, il
+                  // lançait le vol vers une fiche qui ne s'ouvre jamais (boîtier resté en plan)
+                  onClick={() => (ambient || swiped.current ? undefined : i === index ? open(g) : select(i))}
                 />
               ),
             )}

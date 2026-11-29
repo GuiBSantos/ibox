@@ -283,7 +283,8 @@ async function run(cleanups: (() => void)[]): Promise<void> {
     padCapture.active = true;
     cleanups.push(() => (padCapture.active = false));
   }
-  const restoreAmbience = music.duck();
+  // silence complet (pas seulement baissé) : l'intro a sa propre musique
+  const restoreAmbience = music.hush();
   cleanups.push(() => window.setTimeout(restoreAmbience, 900));
 
   // ---- son et police (au plus 1,2 s d'attente, sinon l'intro part sans) ----

@@ -3,10 +3,11 @@
  * et une ambiance de console derrière (l'illustration de la console choisie, adoucie).
  * Au changement de marque, les consoles partent d'un côté et les nouvelles arrivent de l'autre.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLibrary, countByPlatform } from "@/services/library";
 import { useNav } from "@/app/navigation";
+import { useConsolesPlace } from "@/app/homeTab";
 import { useReducedMotion } from "@/app/shellState";
 import { sound } from "@/services/sound";
 import { usePlatformArt } from "@/services/platformArt";
@@ -16,6 +17,7 @@ import { PLATFORMS } from "@/domain/platforms";
 import type { Platform } from "@/domain/types";
 import { platformOnDevice } from "@/services/capabilities";
 import { usePerformanceMode } from "@/services/budget";
+import { interfaceAsleep } from "@/services/attention";
 import { Icon } from "@/components/ui/Icon";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { ArtworkPicker } from "@/components/assets/ArtworkPicker";
@@ -51,13 +53,16 @@ export function ConsolesView() {
       }));
   }, []);
 
-  // la marque est retenue par son nom : l'ordre change quand la bibliothèque finit de charger
-  const [brandName, setBrandName] = useState<string | null>(null);
+  // marque et console choisies : gardées hors du composant, pour revenir au même endroit après
+  // une console ouverte (la marque est retenue par son nom : l'ordre change au chargement)
+  const brandName = useConsolesPlace((s) => s.brand);
+  const setBrandName = useConsolesPlace((s) => s.setBrand);
+  const picked = useConsolesPlace((s) => s.picked);
+  const setPickedAt = useConsolesPlace((s) => s.setPicked);
   // au départ : la première marque (dans l'ordre fixe) qui a des jeux
   const firstWithGames = brands.findIndex((b) => b.list.some((p) => (counts.get(p.id) ?? 0) > 0));
   const brand = Math.max(0, brandName ? brands.findIndex((b) => b.name === brandName) : firstWithGames);
   const [dir, setDir] = useState(1);
-  const [picked, setPicked] = useState<Record<string, number>>({});
   const [logos, setLogos] = useState(false);
   const [picking, setPicking] = useState<Platform | null>(null);
   const current = brands[brand];
@@ -88,7 +93,7 @@ export function ConsolesView() {
     const next = Math.max(0, Math.min(current.list.length - 1, i));
     if (next === index) return;
     sound.play("move");
-    setPicked((m) => ({ ...m, [current.name]: next }));
+    setPickedAt(current.name, next);
   };
   // la molette fait défiler les consoles, un cran pour une console (la souris seule ne bouge rien)
   const pickRef = useRef(pick);
@@ -111,20 +116,34 @@ export function ConsolesView() {
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
-  useEffect(() => {
+  const centre = (id: string | undefined, behavior: ScrollBehavior) => {
     const box = rail.current;
-    const el = box?.querySelector<HTMLElement>(`[data-console="${selected?.id}"]`);
-    if (!box || !el) return;
+    const el = box?.querySelector<HTMLElement>(`[data-console="${id}"]`);
+    if (!box || !el) return false;
     // position finale (sans les transformations des animations en cours) : offsetLeft jusqu'au rail
     let left = 0;
     for (let n: HTMLElement | null = el; n && n !== box; n = n.offsetParent as HTMLElement | null) left += n.offsetLeft;
-    box.scrollTo({ left: left + el.offsetWidth / 2 - box.clientWidth / 2, behavior: reduced || !centred.current ? "auto" : "smooth" });
+    box.scrollTo({ left: left + el.offsetWidth / 2 - box.clientWidth / 2, behavior });
+    return true;
+  };
+  const centreRef = useRef(centre);
+  centreRef.current = centre;
+  const selectedRef = useRef(selected?.id);
+  selectedRef.current = selected?.id;
+  // une autre console de la même marque : le carrousel glisse jusqu'à elle
+  useEffect(() => {
+    if (centre(selected?.id, reduced || !centred.current ? "auto" : "smooth")) centred.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.id, reduced]);
+  // une autre marque : ses consoles sont posées d'un coup à leur place, avant d'entrer (voir RailMounted)
+  const onRailMounted = () => {
+    centreRef.current(selectedRef.current, "auto");
     centred.current = true;
-  }, [selected?.id, brand, reduced]);
+  };
 
   if (!current) return null;
   return (
-    <div className="relative isolate px-[3rem] pt-2 pb-6">
+    <div className="relative isolate px-[3rem] pt-6 pb-6">
       <Ambience platform={selected} />
 
       {/* au changement de marque, son nom passe en grand derrière les consoles et s'efface */}
@@ -175,7 +194,7 @@ export function ConsolesView() {
                 <motion.span
                   layoutId="console-brand-pill"
                   transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 -z-0 rounded-full bg-[var(--brand)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)]"
+                  className="absolute inset-0 -z-0 rounded-full bg-[var(--brand)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_3px_0_var(--key-line)]"
                 />
               )}
               <span className="relative">{b.name}</span>
@@ -198,20 +217,23 @@ export function ConsolesView() {
 
       {/* le carrousel : la console choisie en avant, les autres en retrait */}
       <div ref={rail} data-nav-group="console-rail" className="relative -mx-[3rem] mt-6 overflow-x-auto overflow-y-visible py-8 no-scrollbar">
-        <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+        {/* les consoles de l'ancienne marque partent d'abord (vite), puis les nouvelles entrent déjà
+            centrées : les deux rangées ne se croisent jamais dans le même défilement */}
+        <AnimatePresence mode="wait" initial={false} custom={dir}>
           <motion.div
             key={current.name}
             custom={dir}
             variants={{
               enter: {},
-              show: { transition: { staggerChildren: reduced ? 0 : 0.055, delayChildren: 0.04 } },
-              leave: { transition: { staggerChildren: reduced ? 0 : 0.025 } },
+              show: { transition: { staggerChildren: reduced ? 0 : 0.045, delayChildren: 0.02 } },
+              leave: {},
             }}
             initial="enter"
             animate="show"
             exit="leave"
             className="flex w-max items-center gap-7 px-[calc(50%-11rem)]"
           >
+            <RailMounted onMount={onRailMounted} />
             {current.list.map((p, i) => (
               <motion.div
                 key={p.id}
@@ -221,7 +243,7 @@ export function ConsolesView() {
                   enter: (d: number) => (reduced ? { opacity: 0 } : { opacity: 0, x: d * 260, y: 30, rotate: d * 7, scale: 0.82 }),
                   show: { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, transition: { type: "spring", stiffness: 260, damping: 24, mass: 0.9 } },
                   // et repartent de l'autre côté, en basculant
-                  leave: (d: number) => (reduced ? { opacity: 0 } : { opacity: 0, x: d * -220, y: 18, rotate: d * -6, scale: 0.86, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }),
+                  leave: (d: number) => (reduced ? { opacity: 0, transition: { duration: 0.12 } } : { opacity: 0, x: d * -140, y: 14, rotate: d * -5, scale: 0.88, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }),
                 }}
                 className="shrink-0"
               >
@@ -231,7 +253,7 @@ export function ConsolesView() {
                 count={counts.get(p.id) ?? 0}
                 active={i === index}
                 editing={logos}
-                onFocus={() => setPicked((m) => ({ ...m, [current.name]: i }))}
+                onFocus={() => setPickedAt(current.name, i)}
                 onOpen={() => (logos ? setPicking(p) : i !== index ? pick(i) : go({ name: "library", platformId: p.id }))}
               />
               </motion.div>
@@ -249,8 +271,9 @@ export function ConsolesView() {
             key={selected.id}
             initial={{ opacity: 0, y: reduced ? 0 : 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reduced ? 0 : -8, transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] } }}
-            transition={{ duration: 0.32, ease: [0.2, 0, 0, 1] }}
+            // l'ancien nom part vite, le nouveau arrive juste après : jamais deux noms lisibles l'un sur l'autre
+            exit={{ opacity: 0, y: reduced ? 0 : -6, transition: { duration: 0.1, ease: [0.4, 0, 1, 1] } }}
+            transition={{ duration: 0.26, delay: 0.08, ease: [0.2, 0, 0, 1] }}
             className="text-center [grid-area:1/1]"
           >
             <div className="font-display text-[1.6rem] font-semibold text-ink" data-no-i18n>{selected.name}</div>
@@ -267,6 +290,12 @@ export function ConsolesView() {
       {picking && <ArtworkPicker platform={picking} slot="platform_logo" onClose={() => setPicking(null)} />}
     </div>
   );
+}
+
+/** Prévient quand la rangée d'une marque vient d'être posée (avant la première image). */
+function RailMounted({ onMount }: { onMount: () => void }) {
+  useLayoutEffect(() => onMount(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
 }
 
 /** Une console du carrousel : un grand bonbon à sa couleur, son logo au centre. */
@@ -299,12 +328,12 @@ function ConsoleCard({ platform, count, active, editing, onFocus, onOpen }: {
       // en retrait : plus petites et ternies (jamais transparentes, le fond ne doit pas passer au travers)
       animate={{ scale: active ? 1.12 : 0.92, y: active ? -10 : 0, filter: active || editing ? "saturate(1) brightness(1)" : count ? "saturate(0.75) brightness(0.9)" : "saturate(0.3) brightness(0.8)" }}
       transition={{ ...CARD_SPRING, filter: lite ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
-      className="ibox-focusable relative grid aspect-[4/3] w-[22rem] shrink-0 place-items-center rounded-[2rem] p-8 [--ring-radius:2rem]"
+      className="ibox-focusable relative grid h-[16.5rem] w-[22rem] shrink-0 grid-rows-[minmax(0,1fr)] overflow-hidden place-items-center rounded-[2rem] p-8 [--ring-radius:2rem]"
       style={{
         background,
         boxShadow: active
           ? "inset 0 0 0 3px var(--key-line), 0 8px 0 var(--key-line), 0 30px 50px -20px rgba(43,31,36,0.6)"
-          : "inset 0 -6px 0 rgba(74,46,55,0.12), 0 5px 0 rgba(74,46,55,0.16)",
+          : "inset 0 -6px 0 color-mix(in srgb, var(--key-line) 12%, transparent), 0 5px 0 color-mix(in srgb, var(--key-line) 16%, transparent)",
       }}
     >
       {visual ? (
@@ -313,7 +342,7 @@ function ConsoleCard({ platform, count, active, editing, onFocus, onOpen }: {
           alt=""
           draggable={false}
           style={logo || icon ? trimStyle(info) : undefined}
-          className={`h-[62%] w-[82%] object-contain ${logo ? "drop-shadow-[0_3px_0_rgba(74,46,55,0.18)]" : ""}`}
+          className={`max-h-full h-[62%] min-h-0 w-[82%] object-contain ${logo ? "drop-shadow-[0_3px_0_color-mix(in_srgb,var(--key-line)_18%,transparent)]" : ""}`}
         />
       ) : (
         <span className="flex flex-col items-center gap-2 text-ink">
@@ -322,7 +351,7 @@ function ConsoleCard({ platform, count, active, editing, onFocus, onOpen }: {
         </span>
       )}
       {editing && (
-        <span className="absolute right-4 bottom-4 grid size-10 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_3px_0_var(--key-line)]">
+        <span className="absolute right-4 bottom-4 grid size-10 place-items-center rounded-full bg-white text-ink shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft),0_3px_0_var(--key-line)]">
           <Icon name="edit" size="1.15em" />
         </span>
       )}
@@ -365,12 +394,15 @@ function Ambience({ platform }: { platform?: Platform }) {
  * leurs émulateurs), une flèche qui invite à entrer.
  */
 function PlatformsKey({ onOpen }: { onOpen: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  usePlatformsJiggle(ref);
   return (
     <button
+      ref={ref}
       data-focusable
       data-focus-id="all-platforms"
       onClick={() => { sound.play("enter"); onOpen(); }}
-      className="ibox-focusable ibox-platforms-key group flex h-14 shrink-0 items-center gap-3 rounded-full bg-[var(--brand)] py-1.5 pr-5 pl-2 text-left text-[var(--brand-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_4px_0_var(--key-line)] transition-transform duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:translate-y-0.5 [--ring-radius:999px]"
+      className="ibox-focusable ibox-platforms-key group flex h-14 shrink-0 items-center gap-3 rounded-full bg-[var(--brand)] py-1.5 pr-5 pl-2 text-left text-[var(--brand-on)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_4px_0_var(--key-line)] transition-transform duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:translate-y-0.5 [--ring-radius:999px]"
     >
       <span className="ibox-platforms-key-logo grid size-11 place-items-center rounded-full bg-white/90">
         <img src="/logo.svg" alt="" draggable={false} className="size-8 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" />
@@ -382,4 +414,48 @@ function PlatformsKey({ onOpen }: { onOpen: () => void }) {
       <span className="ibox-platforms-key-arrow grid"><Icon name="chevronRight" size="1.1em" className="transition-transform duration-200 group-hover:translate-x-0.5" /></span>
     </button>
   );
+}
+
+/**
+ * « La gigotte » de la touche iBox Platforms : une petite secousse vive et souple toutes les 2 à
+ * 4,5 s, au hasard (amplitude, sens et durée tirés à chaque fois), une fois sur trois avec le saut
+ * du logo et un reflet. Rien au survol, au focus, en mouvement réduit, en mode allégé, ni quand
+ * iBox n'est pas regardé. Au repos, aucune transformation (la touche reste nette).
+ */
+function usePlatformsJiggle(ref: React.RefObject<HTMLButtonElement | null>) {
+  const reduced = useReducedMotion();
+  const lite = usePerformanceMode();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced || lite) return;
+    let timer = 0;
+    let count = 0;
+    const rand = (a: number, b: number) => a + Math.random() * (b - a);
+    const quiet = () => document.hidden || interfaceAsleep() || el.matches(":hover, :focus-visible");
+    const jiggle = () => {
+      if (!quiet()) {
+        const a = rand(1.6, 2.8) * (Math.random() < 0.5 ? -1 : 1);
+        const lift = rand(1, 2.5);
+        el.animate(
+          [
+            { rotate: "0deg", translate: "0 0" },
+            { rotate: `${a}deg`, translate: `0 -${lift}px`, offset: 0.18 },
+            { rotate: `${-a * 0.8}deg`, translate: "0 0", offset: 0.38 },
+            { rotate: `${a * 0.5}deg`, translate: `0 -${lift / 2}px`, offset: 0.58 },
+            { rotate: `${-a * 0.22}deg`, translate: "0 0", offset: 0.78 },
+            { rotate: "0deg", translate: "0 0" },
+          ],
+          { duration: rand(420, 560), easing: "cubic-bezier(0.33, 0, 0.25, 1)" },
+        );
+        if (++count % 3 === 0) {
+          el.removeAttribute("data-shine");
+          void el.offsetWidth; // relance les animations CSS du reflet et du logo
+          el.setAttribute("data-shine", "");
+        }
+      }
+      timer = window.setTimeout(jiggle, rand(2000, 4500));
+    };
+    timer = window.setTimeout(jiggle, rand(900, 1800));
+    return () => window.clearTimeout(timer);
+  }, [ref, reduced, lite]);
 }

@@ -155,8 +155,9 @@ h3,
   transition-timing-function: var(--ease-out-soft);
 }
 
-/* L'anneau utilise outline : il suit les coins arrondis et n'est jamais
-   rogné par un overflow: hidden. Il « respire » doucement. */
+/* L'anneau utilise outline : il suit les coins arrondis. Comme toute peinture hors de la
+   boîte, il est rogné par un parent en overflow (auto, hidden) : laisser au moins 0,6 rem
+   entre une touche et le bord d'un défilement (saut, grossissement et anneau compris). */
 /* Signature du focus : « le rebord ». Un trait corail de 3 px détaché du bord,
    l'élément se soulève ; aucune lueur, aucune respiration. */
 html[data-input="keyboard"] .ibox-focusable:focus {
@@ -529,19 +530,20 @@ html[data-motion="reduced"] .ibox-node {
 
 /* Surface toujours claire (cases pastel, iNetbox) : encre sombre, même en mode sombre */
 .ibox-light-surface {
-  /* les jetons light-dark() (pastels, menthe, lavande…) restent clairs ici */
+  /* les jetons light-dark() (pastels, menthe, lavande…) restent clairs ici ; encres et fonds :
+     les valeurs claires de styles/tokens.css (encre prune, plus l'ancienne encre bleu-gris) */
   color-scheme: light;
-  --ibox-ink: #344459;
-  --ibox-ink-soft: #5d6a7e;
-  --ibox-ink-faint: #8b95a6;
-  --ibox-cream-deep: #efeae2;
-  --color-ink: #344459;
-  --color-ink-soft: #5d6a7e;
-  --color-ink-faint: #8b95a6;
-  --color-cream-deep: #efeae2;
+  --ibox-ink: #4a2e37;
+  --ibox-ink-soft: #7a5c66;
+  --ibox-ink-faint: #b39aa2;
+  --ibox-cream-deep: #fbe6e1;
+  --color-ink: #4a2e37;
+  --color-ink-soft: #7a5c66;
+  --color-ink-faint: #b39aa2;
+  --color-cream-deep: #fbe6e1;
   --color-white: #ffffff;
   --ibox-white: #ffffff;
-  color: #344459;
+  color: #4a2e37;
 }
 
 /* Fenêtres transparentes (notifications, overlay en jeu, bandeau Remote Play) : seul leur

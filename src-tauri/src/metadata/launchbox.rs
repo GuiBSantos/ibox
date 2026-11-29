@@ -438,6 +438,7 @@ pub fn candidates(conn: &Connection, platform: &str, text: &str, kind: super::Me
                         (true, true) => 0.6,
                     },
                     source_game: None,
+                    console: Some(game_platform.clone()),
                 });
             }
         }

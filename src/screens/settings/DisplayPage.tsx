@@ -188,7 +188,7 @@ function ChoiceCard({ active, onClick, label, note, preview, raw }: {
         if (!active) sound.play("toggle");
         onClick();
       }}
-      className={`ibox-focusable ibox-lift flex h-full w-full flex-col rounded-[1.5rem] bg-white p-2.5 text-left [--ring-radius:1.5rem] ${active ? "shadow-[inset_0_0_0_2.5px_var(--key-line-soft),0_4px_0_var(--key-line)]" : "shadow-[0_4px_0_light-dark(rgba(74,46,55,0.08),rgba(0,0,0,0.3))]"}`}
+      className={`ibox-focusable ibox-lift flex h-full w-full flex-col rounded-[1.5rem] bg-white p-2.5 text-left [--ring-radius:1.5rem] ${active ? "shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line-soft),0_4px_0_var(--key-line)]" : "shadow-[0_4px_0_light-dark(color-mix(in_srgb,var(--key-line)_8%,transparent),rgba(0,0,0,0.3))]"}`}
     >
       {preview}
       <div className="mt-2 flex items-center gap-1.5 px-1 text-[0.95rem] font-bold text-ink">
@@ -533,7 +533,7 @@ function ThemeMiniature({ colors }: { colors: string[] }) {
   return (
     <div className="flex h-20 items-center justify-center gap-2 rounded-2xl" style={{ background: bgc }}>
       {candies.map((col, i) => (
-        <span key={i} className="size-9 rounded-full shadow-[inset_0_0_0_2.5px_#4a2e37,inset_0_-5px_0_rgba(74,46,55,0.14),0_3px_0_#4a2e37]" style={{ background: col }} />
+        <span key={i} className="size-9 rounded-full shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),inset_0_-5px_0_color-mix(in_srgb,var(--key-line)_14%,transparent),0_3px_0_var(--key-line)]" style={{ background: col }} />
       ))}
     </div>
   );

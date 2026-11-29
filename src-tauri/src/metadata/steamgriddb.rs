@@ -112,6 +112,7 @@ fn to_candidates(kind: MediaKind, game_id: u64, label: &str, score: f32, imgs: V
             height: img.height,
             score,
             source_game: Some(game_id),
+            console: Some("pc".into()),
         })
         .collect()
 }
@@ -236,7 +237,7 @@ pub fn avatar_host(url: &str) -> bool {
 pub fn allowed_image_host(url: &str) -> bool {
     let Ok(u) = reqwest::Url::parse(url) else { return false };
     u.scheme() == "https"
-        && (matches!(u.host_str(), Some("thumbnails.libretro.com") | Some("cdn2.steamgriddb.com") | Some("cdn.steamgriddb.com") | Some("art.gametdb.com") | Some("images.launchbox-app.com"))
+        && (matches!(u.host_str(), Some("thumbnails.libretro.com") | Some("cdn2.steamgriddb.com") | Some("cdn.steamgriddb.com") | Some("art.gametdb.com") | Some("images.launchbox-app.com") | Some("assets.iisu.network"))
             || u.host_str().is_some_and(crate::metadata::steam_art::allowed_host))
 }
 
@@ -257,6 +258,7 @@ mod tests {
     fn hotes_autorises() {
         assert!(allowed_image_host("https://cdn2.steamgriddb.com/grid/abc.png"));
         assert!(allowed_image_host("https://thumbnails.libretro.com/Nintendo%20-%20GameCube/Named_Boxarts/X.png"));
+        assert!(allowed_image_host("https://assets.iisu.network/a/boxart.png"), "jaquettes iiDB du sélecteur");
         assert!(!allowed_image_host("http://thumbnails.libretro.com/x.png"));
         assert!(!allowed_image_host("https://example.com/x.png"));
         assert!(!allowed_image_host("file:///C:/Windows/win.ini"));

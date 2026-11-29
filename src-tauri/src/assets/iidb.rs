@@ -94,6 +94,9 @@ pub struct Artwork {
     pub is_animated: bool,
     #[serde(default)]
     pub mime_type: Option<String>,
+    /// Console iiDB de l'image, quand elle est connue (jaquette DS, N64, PC…).
+    #[serde(default, alias = "console_id")]
+    pub console_id: Option<String>,
 }
 
 /// Résultat de résolution d'une console.

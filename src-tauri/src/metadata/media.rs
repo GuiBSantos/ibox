@@ -137,6 +137,31 @@ impl MediaStore {
             .optional()?)
     }
 
+    /// Avant un choix de l'utilisateur : garde l'origine de l'image trouvée
+    /// automatiquement (source et adresse), pour pouvoir y revenir. Une image
+    /// déjà choisie ou importée ne remplace pas ce souvenir.
+    pub fn remember_auto(&self, conn: &Connection, game_id: i64, kind: MediaKind) -> Result<()> {
+        conn.execute(
+            "UPDATE media SET auto_source = source, auto_ref = source_ref
+             WHERE game_id = ?1 AND kind = ?2 AND slot = 0 AND pinned = 0 AND source <> 'user'
+               AND source_ref LIKE 'https://%'",
+            params![game_id, kind.as_str()],
+        )?;
+        Ok(())
+    }
+
+    /// Image trouvée automatiquement au départ (source, adresse), si elle n'est plus l'image actuelle.
+    pub fn auto_origin(&self, conn: &Connection, game_id: i64, kind: MediaKind) -> Result<Option<(String, String)>> {
+        Ok(conn
+            .query_row(
+                "SELECT auto_source, auto_ref FROM media WHERE game_id = ?1 AND kind = ?2 AND slot = 0
+                 AND auto_ref IS NOT NULL AND auto_ref IS NOT COALESCE(source_ref, '')",
+                params![game_id, kind.as_str()],
+                |r| Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get(1)?)),
+            )
+            .optional()?)
+    }
+
     pub fn remove(&self, conn: &Connection, game_id: i64, kind: MediaKind, slot: i64) -> Result<()> {
         let rel: Option<String> = conn
             .query_row(
@@ -252,6 +277,32 @@ pub(crate) mod tests {
         .unwrap();
         let store = MediaStore::new(tmp.path().join("media"));
         (tmp, conn, store)
+    }
+
+    #[test]
+    fn souvenir_de_l_image_trouvee_automatiquement() {
+        let (_tmp, conn, store) = setup();
+        let pin = || conn.execute("UPDATE media SET pinned = 1 WHERE game_id = 1 AND kind = 'front'", []).unwrap();
+        store.save(&conn, 1, MediaKind::Front, 0, &tiny_png(20, 30), "iidb", Some("https://assets.iisu.network/ds.png")).unwrap();
+        assert_eq!(store.auto_origin(&conn, 1, MediaKind::Front).unwrap(), None, "image actuelle : rien à reproposer");
+        // premier choix : l'image automatique est gardée
+        store.remember_auto(&conn, 1, MediaKind::Front).unwrap();
+        store.save(&conn, 1, MediaKind::Front, 0, &tiny_png(20, 30), "steamgriddb", Some("https://cdn2.steamgriddb.com/a.png")).unwrap();
+        pin();
+        let auto = Some(("iidb".to_string(), "https://assets.iisu.network/ds.png".to_string()));
+        assert_eq!(store.auto_origin(&conn, 1, MediaKind::Front).unwrap(), auto);
+        // second choix : le souvenir reste celui de départ
+        store.remember_auto(&conn, 1, MediaKind::Front).unwrap();
+        store.save(&conn, 1, MediaKind::Front, 0, &tiny_png(20, 30), "steamgriddb", Some("https://cdn2.steamgriddb.com/b.png")).unwrap();
+        assert_eq!(store.auto_origin(&conn, 1, MediaKind::Front).unwrap(), auto);
+        // revenue à l'image de départ : plus proposée en double
+        store.save(&conn, 1, MediaKind::Front, 0, &tiny_png(20, 30), "iidb", Some("https://assets.iisu.network/ds.png")).unwrap();
+        assert_eq!(store.auto_origin(&conn, 1, MediaKind::Front).unwrap(), None);
+        // une image importée n'est jamais prise pour une image automatique
+        store.save(&conn, 1, MediaKind::Back, 0, &tiny_png(20, 30), "user", Some("C:/x.png")).unwrap();
+        store.remember_auto(&conn, 1, MediaKind::Back).unwrap();
+        store.save(&conn, 1, MediaKind::Back, 0, &tiny_png(20, 30), "launchbox", Some("https://images.launchbox-app.com/b.png")).unwrap();
+        assert_eq!(store.auto_origin(&conn, 1, MediaKind::Back).unwrap(), None);
     }
 
     #[test]

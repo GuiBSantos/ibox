@@ -1,4 +1,5 @@
 import { compat } from "@/theme/cssCompat";
+import { logUiError } from "@/services/crashLog";
 import { EASE, SPRING } from "@/motion/tokens";
 import { AnimatePresence, motion } from "motion/react";
 import { CollectionsHost } from "@/components/extras/CollectionsRow";
@@ -71,6 +72,10 @@ export function HomeScreen() {
   // le crayon « Personnaliser » vit à côté des onglets (barre du haut)
   useEffect(() => { useHomeTab.setState({ customizing: editing, canCustomize: collectionsReady }); }, [editing, collectionsReady]);
   useEffect(() => () => useHomeTab.setState({ customizing: false, canCustomize: false }), []);
+  // diagnostic : l'accueil démonté en pleine personnalisation (elle se perd avec lui)
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
+  useEffect(() => () => { if (editingRef.current) logUiError("home-edit:unmounted", new Error("unmount")); }, []);
   // thème complet en chaînes (Wii) : même disposition, autre mise en page hors personnalisation
   const channels = useAppTheme().home === "channels";
   useEffect(() => {
@@ -176,7 +181,9 @@ export function HomeScreen() {
   }
 
   return (
-    <div ref={scroller} className="h-full overflow-y-auto pb-8 [mask-image:linear-gradient(to_bottom,transparent_0,black_1.1rem,black_calc(100%-1.5rem),transparent)]">
+    // `overflow-x-hidden` : Accueil ↔ Consoles glisse de 90 px ; sans lui, une barre de défilement
+    // horizontale apparaissait en bas de l'accueil le temps du glissement
+    <div ref={scroller} className="h-full overflow-x-hidden overflow-y-auto pb-8 [mask-image:linear-gradient(to_bottom,transparent_0,black_1.1rem,black_calc(100%-1.5rem),transparent)]">
       <WhatsNew />
       <CollectionsHost />
       {/* Accueil ↔ Consoles : la page glisse du côté de l'onglet choisi (Consoles est à droite) */}
@@ -233,9 +240,9 @@ function PlatformsTile({ onOpen, wide }: { onOpen: () => void; wide?: boolean })
       data-focus-id="all-platforms"
       onClick={() => { sound.play("enter"); onOpen(); }}
       aria-label="iBox Platforms"
-      className={`ibox-focusable ibox-lift group relative flex shrink-0 items-center gap-5 rounded-tile bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_calc(var(--key-stroke)_+_0.5px)_var(--key-line),0_6px_0_var(--key-line)] [--ring-radius:var(--radius-tile)] ${wide ? "w-full px-7 py-5" : "h-[11rem] w-[11rem] flex-col justify-center"}`}
+      className={`ibox-focusable ibox-lift group relative flex shrink-0 items-center gap-5 rounded-tile bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_var(--key-stroke-plus)_var(--key-line),0_6px_0_var(--key-line)] [--ring-radius:var(--radius-tile)] ${wide ? "w-full px-7 py-5" : "h-[11rem] w-[11rem] flex-col justify-center"}`}
     >
-      <img src="/logo.svg" alt="" draggable={false} className={`${wide ? "size-20" : "size-16"} drop-shadow-[0_4px_0_rgba(74,46,55,0.25)] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-110`} />
+      <img src="/logo.svg" alt="" draggable={false} className={`${wide ? "size-20" : "size-16"} drop-shadow-[0_4px_0_color-mix(in_srgb,var(--key-line)_25%,transparent)] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-6 group-hover:scale-110`} />
       <span className="font-display text-[1.25rem] font-semibold">iBox Platforms</span>
     </button>
   );
@@ -363,7 +370,7 @@ function CollectionShelfTile({ games, paused, onOpen }: { games: Game[]; paused:
       className="ibox-focusable ibox-lift relative isolate block h-full w-full overflow-hidden rounded-tile text-left shadow-[var(--shadow-slab)] [--ring-radius:var(--radius-tile)]"
     >
       {games.length > 0 && <ShelfView ambient mixed games={games} reduced={reduced} paused={paused} onOpen={onOpen} />}
-      <span className="pointer-events-none absolute top-4 left-5 z-10 flex items-center gap-2 rounded-full bg-white/90 py-1.5 pr-3.5 pl-2.5 font-display text-[1.05rem] font-semibold text-ink shadow-[0_3px_0_rgba(74,46,55,0.18)]">
+      <span className="pointer-events-none absolute top-4 left-5 z-10 flex items-center gap-2 rounded-full bg-white/90 py-1.5 pr-3.5 pl-2.5 font-display text-[1.05rem] font-semibold text-ink shadow-[0_3px_0_color-mix(in_srgb,var(--key-line)_18%,transparent)]">
         <Icon name="shelf" size="1.1em" />
         Ma collection
         <span className="font-clock text-ink-soft tabular-nums">{count}</span>

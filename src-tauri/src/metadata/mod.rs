@@ -10,6 +10,7 @@
 //! Tout est mis en cache localement : l'application reste utilisable hors connexion.
 
 pub mod commands;
+pub mod formats;
 pub mod gametdb;
 pub mod giphy;
 pub mod http;
@@ -106,6 +107,8 @@ pub struct Candidate {
     pub score: f32,
     /// Jeu SteamGridDB d'origine : permet d'ajouter son fond et son logo.
     pub source_game: Option<u64>,
+    /// Console dont l'image habille la boîte (identifiant iBox), si elle est connue.
+    pub console: Option<String>,
 }
 
 /// Réglages transmis par l'interface (les clés restent dans le coffre Windows).

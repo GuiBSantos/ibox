@@ -27,6 +27,10 @@ describe("veille de l'interface", () => {
     expect(shouldSleep({ ...awake, documentHidden: true })).toBe(true);
     expect(shouldSleep({ ...awake, playing: true, focused: false })).toBe(true);
   });
+  it("s'endort derrière une application plein écran, pas sous la main", () => {
+    expect(shouldSleep({ ...awake, covered: true, focused: false })).toBe(true);
+    expect(shouldSleep({ ...awake, covered: true })).toBe(false);
+  });
 });
 
 describe("rendu 3D à la demande", () => {

@@ -29,6 +29,9 @@ export const SOUND_CUES = [
 ] as const;
 export type SoundCue = (typeof SOUND_CUES)[number];
 
+/** Silence après lequel le contexte audio des sons d'interface s'endort. */
+const IDLE_SUSPEND_MS = 15000;
+
 /** Partiels d'un timbre : [rapport de fréquence, niveau relatif, durée relative]. */
 type Partial3 = readonly [number, number, number];
 const TIMBRES = {
@@ -369,12 +372,19 @@ class SoundManager {
   /** Horodatage du dernier son joué (sert au son par défaut des éléments cliquables). */
   private lastAny = 0;
   private background = false;
+  private idleTimer = 0;
 
   private context(): AudioContext | null {
     if (typeof window === "undefined" || !("AudioContext" in window)) return null;
     if (!this.ctx) this.ctx = new AudioContext();
     if (this.ctx.state === "suspended") void this.ctx.resume();
-    return this.ctx;
+    // un contexte ouvert garde le fil audio de Chromium éveillé (même muet) : endormi quelques
+    // secondes après le dernier son (assez pour finir le son de démarrage d'un pack), il ne
+    // coûte plus rien pendant une partie
+    const ctx = this.ctx;
+    window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(() => void ctx.suspend().catch(() => undefined), IDLE_SUSPEND_MS);
+    return ctx;
   }
 
   /** Fenêtre principale masquée (zone de notification) : plus aucun son d'interface. */

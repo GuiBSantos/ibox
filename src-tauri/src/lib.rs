@@ -29,7 +29,10 @@ pub mod perf;
 pub mod power;
 pub mod scanner;
 pub mod shell;
+#[cfg(not(target_os = "android"))]
+mod game_watch;
 pub mod theme_pack;
+pub mod menu_music;
 pub mod wallpaper;
 pub mod uninstall;
 pub mod inetbox;
@@ -148,6 +151,9 @@ pub fn run() {
             app.manage(shell::Behavior::default());
             app.manage(remote_play::RemotePlay::open(app.handle()));
             app.manage(smartconfig::commands::SmartConfigState::default());
+            // parties lancées hors d'iBox, applications plein écran : l'interface se met en veille
+            #[cfg(not(target_os = "android"))]
+            game_watch::start(app.handle().clone());
             let conflicts = smartconfig::commands::recover(app.handle());
             if conflicts > 0 {
                 eprintln!("iBox SmartConfig : {conflicts} optimisation(s) interrompue(s) à vérifier");
@@ -200,6 +206,7 @@ pub fn run() {
             manuals::commands::manual_layout_save,
             manuals::commands::manual_import,
             manuals::commands::manual_remove,
+            manuals::commands::manual_search_web,
             manuals::commands::manual_search,
             manuals::commands::manual_apply,
             manuals::commands::manual_auto,
@@ -348,6 +355,9 @@ pub fn run() {
             theme_pack::theme_pack_list,
             theme_pack::theme_pack_read,
             theme_pack::theme_pack_remove,
+            menu_music::menu_music_set,
+            menu_music::menu_music_read,
+            menu_music::menu_music_clear,
             lib_cmd::library_backups,
             library::portable::portable_export,
             library::portable::portable_stage,

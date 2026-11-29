@@ -250,7 +250,7 @@ export function Comments({ shareId, onCount }: { shareId: string; onCount: (n: n
         <motion.button key={sent} type="submit" data-focusable disabled={busy || !text.trim()} aria-label="Envoyer"
           initial={sent ? { scale: 1.25, rotate: -25 } : false} animate={{ scale: 1, rotate: 0 }} whileTap={{ scale: 0.88 }}
           transition={SPRING.pop}
-          className="ibox-focusable grid size-11 shrink-0 place-items-center rounded-full bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)] transition-[opacity,transform] active:translate-y-[3px] active:shadow-[inset_0_0_0_2.5px_var(--key-line)] disabled:opacity-40 [--ring-radius:999px]">
+          className="ibox-focusable grid size-11 shrink-0 place-items-center rounded-full bg-[var(--accent-key)] text-[var(--accent-key-on)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_3px_0_var(--key-line)] transition-[opacity,transform] active:translate-y-[3px] active:shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line)] disabled:opacity-40 [--ring-radius:999px]">
           <Icon name="chevronRight" size="1.2rem" />
         </motion.button>
       </form>

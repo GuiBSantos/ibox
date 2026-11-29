@@ -31,6 +31,19 @@ export interface Candidate {
   score: number;
   /** Jeu SteamGridDB d'origine : son fond et son logo sont ajoutés avec la jaquette. */
   sourceGame: number | null;
+  /** Console dont l'image habille la boîte (identifiant iBox), si elle est connue. */
+  console: string | null;
+}
+
+/** Propositions pour un format : la console dont on veut la jaquette. */
+export interface CandidatesPage {
+  items: Candidate[];
+  /** Console des propositions (celle du jeu par défaut). */
+  format: string;
+  /** Image trouvée par iBox au départ, quand elle a été remplacée. */
+  autoUrl: string | null;
+  /** Sources qui n'ont pas répondu. */
+  notes: string[];
 }
 
 export interface JobProgress {
@@ -90,9 +103,12 @@ export const metadataApi = {
     }),
   cancel: () => call<void>("metadata_cancel"),
   status: () => call<MetadataStatus>("metadata_status"),
-  /** Propositions ; `query` : autre nom ou lien d'une page SteamGridDB. */
-  candidates: (gameId: number, kind: MediaKind, query?: string) =>
-    call<Candidate[]>("media_candidates", { gameId, kind, options: currentFetchOptions(), query: query?.trim() || null }),
+  /**
+   * Propositions ; `query` : autre nom ou lien d'une page SteamGridDB ; `format` :
+   * console dont on veut la jaquette (celle du jeu si absent).
+   */
+  candidates: (gameId: number, kind: MediaKind, query?: string, format?: string) =>
+    call<CandidatesPage>("media_candidates", { gameId, kind, options: currentFetchOptions(), query: query?.trim() || null, format: format ?? null }),
   apply: (gameId: number, kind: MediaKind, c: Candidate) =>
     call<MediaRef>("media_apply", { gameId, kind, url: c.url, provider: c.provider, sourceGame: c.sourceGame ?? null }),
   importFile: (gameId: number, kind: MediaKind, path: string) => call<MediaRef>("media_import", { gameId, kind, path }),

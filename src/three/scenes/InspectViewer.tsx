@@ -13,6 +13,8 @@ import { FrameCap } from "../FrameCap";
 import { useGraphics } from "@/services/budget";
 import { useInterfaceSleep } from "@/services/performance";
 import { cachedRect, tuneRenderer } from "../rendererTuning";
+import { AnimatePresence, motion } from "motion/react";
+import { SceneLoadingArt } from "../SceneLoading";
 import { damp } from "../springs";
 import { cameFromShelf, flightPending, rememberViewerPose, setFlightTarget, setViewerReady } from "../handoff";
 
@@ -211,6 +213,8 @@ export function InspectViewer(props: ViewerProps) {
   }, []);
   const [live, setLive] = useState(false);
   const markLive = useCallback(() => setLive(true), []);
+  // boîtier qui arrive en vol depuis l'étagère 3D : il occupe déjà la place, pas d'attente dessous
+  const [flownIn] = useState(() => flightPending(props.game.id));
   // profil graphique (définition, plafond d'images) et veille de l'interface, comme l'étagère ;
   // le boîtier garde son balancement d'attente : pas de mise au repos ici
   const graphics = useGraphics();
@@ -315,6 +319,21 @@ export function InspectViewer(props: ViewerProps) {
         {live && !asleep && graphics.fps && <FrameCap fps={graphics.fps} />}
         <Rig {...props} tint={tint} onCompiled={markLive} onManualPress={onOpenManual ? onManualPress : undefined} />
       </Canvas>
+      {/* l'attente reste jusqu'à la première image du boîtier (shaders compilés) : avant, elle
+          disparaissait au montage du canevas et la fiche restait vide un moment */}
+      <AnimatePresence>
+        {!live && !flownIn && (
+          <motion.div
+            key="attente"
+            aria-hidden
+            initial={false}
+            exit={{ opacity: 0, transition: { duration: 0.18 } }}
+            className="pointer-events-none absolute inset-0 grid place-items-center"
+          >
+            <SceneLoadingArt label="Préparation du boîtier…" />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

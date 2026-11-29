@@ -44,9 +44,22 @@ class AmbiencePlayer {
   private background = false;
   /** La musique de l'utilisateur joue (Music in the Box) : l'ambiance lui laisse la place. */
   private yielding = false;
+  /** Une autre application plein écran recouvre iBox, qui n'a pas le focus (`services/attention.ts`). */
+  private covered = false;
   private ducks = 0;
   /** Piste d'un pack de thème (en boucle), à la place de l'air composé. */
-  private track: AudioBuffer | null = null;
+  private packTrack: AudioBuffer | null = null;
+  /** Musique choisie dans Paramètres › Son : passe avant celle du pack et l'air d'iBox. */
+  private customTrack: AudioBuffer | null = null;
+  private customRequest = 0;
+  /** Fenêtre réduite dans la barre des tâches (WebView2 ne le dit pas toujours par `document.hidden`). */
+  private minimized = false;
+  /** Silence total demandé (intro) : rien ne joue, pas même baissé. */
+  private hushes = 0;
+  /** Piste jouée : la musique choisie, sinon celle du pack. */
+  private get track(): AudioBuffer | null {
+    return this.customTrack ?? this.packTrack;
+  }
   private trackSource: AudioBufferSourceNode | null = null;
   /** Change à chaque `setTrack` : une piste encore en lecture pour un pack retiré ne démarre pas. */
   private trackRequest = 0;
@@ -60,7 +73,7 @@ class AmbiencePlayer {
     if (hold) {
       window.clearInterval(this.timer);
       this.timer = 0;
-    } else if (this.playing && !this.track) {
+    } else if (this.playing && !this.track && !this.timer) {
       this.wake();
     }
   }
@@ -77,16 +90,53 @@ class AmbiencePlayer {
       buffer = await ctx.decodeAudioData(await res.arrayBuffer());
       if (mine !== this.trackRequest) return;
     }
-    this.stopTrack();
-    this.track = buffer;
+    this.packTrack = buffer;
     // la piste est là (ou on revient à l'air d'iBox) : plus d'attente
     this.holding = false;
+    this.switchSource();
+  }
+
+  /** Musique des menus choisie par l'utilisateur (`null` : celle du pack ou l'air d'iBox). */
+  async setCustomTrack(url: string | null): Promise<void> {
+    const mine = ++this.customRequest;
+    let buffer: AudioBuffer | null = null;
+    if (url) {
+      const ctx = this.context();
+      if (!ctx) return;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Musique introuvable : ${url}`);
+      buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+      if (mine !== this.customRequest) return;
+    }
+    if (buffer === this.customTrack) return;
+    this.customTrack = buffer;
+    this.switchSource();
+  }
+
+  /** Change de source (air, pack, musique choisie) sans couper le moteur. */
+  private switchSource(): void {
+    this.stopTrack();
     if (this.playing) {
-      // on passe d'une source à l'autre sans couper le moteur
       window.clearInterval(this.timer);
       this.timer = 0;
       this.wake();
     }
+  }
+
+  /**
+   * Silence complet le temps d'une séquence qui a son propre son (intro) : plus fort qu'un
+   * `duck`, l'air ne joue pas du tout. Renvoie la fonction qui le rend.
+   */
+  hush(): () => void {
+    this.hushes++;
+    this.sync();
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      this.hushes--;
+      this.sync();
+    };
   }
 
   private stopTrack(): void {
@@ -108,6 +158,18 @@ class AmbiencePlayer {
   setYielding(value: boolean): void {
     if (this.yielding === value) return;
     this.yielding = value;
+    this.sync();
+  }
+
+  setCovered(value: boolean): void {
+    if (this.covered === value) return;
+    this.covered = value;
+    this.sync();
+  }
+
+  private setMinimized(value: boolean): void {
+    if (this.minimized === value) return;
+    this.minimized = value;
     this.sync();
   }
 
@@ -139,6 +201,13 @@ class AmbiencePlayer {
   /** À appeler une fois au démarrage de l'application. Renvoie le nettoyage. */
   attach(): () => void {
     this.attached = true;
+    // un pack ou une musique choisie vont fournir leur piste : l'air d'iBox ne commence pas en
+    // attendant (on l'entendait quelques notes pendant l'intro) ; au pire, il reprend après 8 s
+    const prefs = useSettings.getState();
+    if (prefs.themePack || prefs.menuMusic) {
+      this.holdForTrack(true);
+      window.setTimeout(() => this.holdForTrack(false), 8000);
+    }
     const unsubscribe = useSettings.subscribe((s, prev) => {
       if (s.ambienceEnabled !== prev.ambienceEnabled || s.ambienceVolume !== prev.ambienceVolume) this.sync();
     });
@@ -148,12 +217,28 @@ class AmbiencePlayer {
       if (this.playing && this.ctx?.state === "suspended") void this.ctx.resume();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // fenêtre réduite : WebView2 garde souvent `document.hidden` à faux, on le demande à Tauri
+    let offResize: (() => void) | undefined;
+    let alive = true;
+    if ("__TAURI_INTERNALS__" in window) {
+      void import("@tauri-apps/api/window").then(async ({ getCurrentWindow }) => {
+        const win = getCurrentWindow();
+        const check = () => void win.isMinimized().then((m) => this.setMinimized(m), () => undefined);
+        const offs = await Promise.all([win.onResized(check), win.onFocusChanged(check)]);
+        const off = () => offs.forEach((f) => f());
+        if (alive) offResize = off;
+        else off();
+        check();
+      }).catch(() => undefined);
+    }
     window.addEventListener("pointerdown", onGesture, true);
     window.addEventListener("keydown", onGesture, true);
     this.sync();
     return () => {
       unsubscribe();
       document.removeEventListener("visibilitychange", onVisibility);
+      alive = false;
+      offResize?.();
       window.removeEventListener("pointerdown", onGesture, true);
       window.removeEventListener("keydown", onGesture, true);
       this.attached = false;
@@ -163,7 +248,7 @@ class AmbiencePlayer {
 
   private shouldPlay(): boolean {
     const s = useSettings.getState();
-    return this.attached && s.ambienceEnabled && s.ambienceVolume > 0 && !document.hidden && !this.suspended && !this.background && !this.yielding;
+    return this.attached && s.ambienceEnabled && s.ambienceVolume > 0 && !document.hidden && !this.suspended && !this.background && !this.covered && !this.minimized && this.hushes === 0 && !this.yielding;
   }
 
   private context(): AudioContext | null {

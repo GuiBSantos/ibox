@@ -7,6 +7,8 @@ import { reportContextLost, useRender3D, useThreeD } from "@/services/render3d";
 import { FlatShelf } from "@/components/library/FlatShelf";
 import { FlatCase } from "@/components/game/FlatCase";
 import { AmbientShelf } from "@/components/home/AmbientShelf";
+import { preloadable } from "@/app/preloadable";
+import { SceneLoadingArt } from "./SceneLoading";
 
 /**
  * Chargement différé des scènes 3D : Three.js (le plus gros module) n'est plus
@@ -20,11 +22,12 @@ import { AmbientShelf } from "@/components/home/AmbientShelf";
  * Vitrine de l'accueil (`ambient`) : en mode performance comme sans 3D, une rangée de jaquettes
  * qui glisse seule (`AmbientShelf`) remplace l'étagère, sans contexte WebGL.
  */
-const loadInspect = () => import("./scenes/InspectViewer");
-const loadShelf = () => import("./scenes/ShelfView");
-
-const InspectViewerImpl = lazy(() => loadInspect().then((m) => ({ default: m.InspectViewer })));
-const ShelfViewImpl = lazy(() => loadShelf().then((m) => ({ default: m.ShelfView })));
+// préchargées, elles se rendent sans suspendre (`preloadable`) : l'emplacement d'attente ne
+// clignote plus une image à chaque ouverture de fiche ou d'étagère
+const Inspect = preloadable(() => import("./scenes/InspectViewer"), (m) => m.InspectViewer);
+const Shelf = preloadable(() => import("./scenes/ShelfView"), (m) => m.ShelfView);
+const InspectViewerImpl = Inspect.Component;
+const ShelfViewImpl = Shelf.Component;
 const loadFlight = () => import("./scenes/FlightLayer");
 const FlightLayerImpl = lazy(() => loadFlight().then((m) => ({ default: m.FlightLayer })));
 
@@ -80,7 +83,7 @@ export function FlightLayer() {
  */
 export function preload3D(enabled: () => boolean = () => true): void {
   const run = () =>
-    void (enabled() ? Promise.all([loadInspect(), loadShelf(), loadFlight()]) : Promise.reject(new Error("sans 3D")))
+    void (enabled() ? Promise.all([Inspect.preload(), Shelf.preload(), loadFlight()]) : Promise.reject(new Error("sans 3D")))
       // modèles physiques des boîtiers (Blender → GLB), chargés une fois pour tous les jeux
       .then(() => Promise.all([import("./cases/GltfCase"), import("./cases/caseSpecs")]))
       .then(([m, specs]) => m.preloadCaseModels(specs.CASE_MODELS))
@@ -100,10 +103,7 @@ function SceneLoading({ label }: { label: string }) {
       aria-label={label}
       className="ibox-focusable absolute inset-0 grid place-items-center outline-none [--ring-radius:1.25rem]"
     >
-      <div className="flex flex-col items-center gap-3">
-        <div className="ibox-shimmer h-40 w-28 rounded-2xl" />
-        <span className="text-[0.85rem] font-bold text-ink-soft">{label}</span>
-      </div>
+      <SceneLoadingArt label={label} />
     </div>
   );
 }

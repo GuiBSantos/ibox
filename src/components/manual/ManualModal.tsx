@@ -7,6 +7,7 @@ import { formatBytes } from "@/services/metadata";
 import { manualsApi, regionLabel, SURE_MATCH, useManual, type ManualCandidate } from "@/services/manuals";
 import { manualCover } from "@/services/manualPdf";
 import { notify } from "@/services/notifications";
+import { getPlatform } from "@/domain/platforms";
 
 /**
  * Manuel d'un jeu : le feuilleter, en chercher un en ligne, importer son
@@ -86,6 +87,13 @@ export function ManualModal({ game, onClose, onRead }: { game: Game; onClose: ()
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Dernier recours : recherche web déjà remplie, ouverte dans le navigateur. */
+  const searchWeb = () => {
+    const title = game.title.replace(/[™®©]/g, "").replace(/\s+/g, " ").trim();
+    const platform = game.platformId === "pc" ? "PC" : (getPlatform(game.platformId)?.shortName ?? "");
+    manualsApi.searchWeb(`"${title}" ${platform} manual pdf`.replace(/\s+/g, " ")).catch((e) => setError(e instanceof Error ? e.message : String(e)));
   };
 
   const remove = async () => {
@@ -177,9 +185,14 @@ export function ManualModal({ game, onClose, onRead }: { game: Game; onClose: ()
       {results && (
         <div className="mt-5">
           {results.length === 0 ? (
-            <p className="rounded-lg bg-ink/5 px-4 py-3 text-[0.9rem] text-ink-soft">
-              Aucun manuel trouvé pour ce jeu. Vous pouvez importer votre propre PDF.
-            </p>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg bg-ink/5 px-4 py-3">
+              <p className="min-w-0 flex-1 text-[0.9rem] text-ink-soft">
+                Aucun manuel trouvé pour ce jeu. Vous pouvez en chercher un sur le web, puis importer le PDF.
+              </p>
+              <Button icon="search" variant="soft" onClick={searchWeb}>
+                Chercher sur le web
+              </Button>
+            </div>
           ) : (
             <ul className="flex flex-col gap-2">
               {results.map((c) => (

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { Game } from "@/domain/types";
-import { metadataApi, type Candidate, type MediaKind } from "@/services/metadata";
+import { metadataApi, type CandidatesPage, type MediaKind } from "@/services/metadata";
+import { consoleTag, coverAspect, formatChoices, formatName, hasFormat, otherFormats } from "@/domain/coverFormats";
 import { useLibrary } from "@/services/library";
 import { Modal } from "@/components/ui/Modal";
 import { Button, Segmented } from "@/components/ui/Button";
@@ -27,7 +28,13 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
   const fetchMetadata = useLibrary((s) => s.fetchMetadata);
   const metaRunning = useLibrary((s) => s.meta.running);
   const [kind, setKind] = useState<MediaKind>(initialKind);
-  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const [page, setPage] = useState<CandidatesPage | null>(null);
+  const candidates = page?.items ?? null;
+  // format des jaquettes : la console dont on veut la boîte (celle du jeu par défaut)
+  const [format, setFormat] = useState<string>(game.platformId);
+  const [moreFormats, setMoreFormats] = useState(false);
+  // consoles où iiDB a des jaquettes de ce jeu (gardées d'un format à l'autre)
+  const [seen, setSeen] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +44,12 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
   const [link, setLink] = useState("");
   const [query, setQuery] = useState("");
   const searchable = kind === "front" || kind === "logo" || kind === "hero" || kind === "back" || kind === "spine" || kind === "full";
+  const formatted = hasFormat(kind);
+  const choices = formatChoices(game.platformId, seen.map((console) => ({ provider: "iidb", console })), format);
+  // sources qui n'ont pas répondu (les autres propositions restent)
+  const silent = page?.notes.join(" · ") ?? "";
+  // jaquette : vignettes à la forme de la boîte choisie (DS plus large que haute, Switch étroite…)
+  const aspect = kind === "front" ? { aspectRatio: String(coverAspect(format)) } : undefined;
   // forme des vignettes : fonds très larges, logos plutôt larges, jaquettes verticales, tranches fines
   const shape =
     kind === "hero" ? "aspect-[31/10]" : kind === "full" ? "aspect-[2/1.4]" : kind === "logo" ? "aspect-[4/3]" : kind === "spine" ? "aspect-[1/5]" : "aspect-[3/4]";
@@ -74,19 +87,24 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
   // Propositions des sources
   useEffect(() => {
     let alive = true;
-    setCandidates(null);
+    setPage(null);
     setError(null);
     if (!kindInfo.auto) return;
     setLoading(true);
     metadataApi
-      .candidates(dbId, kind, searchable ? query : undefined)
-      .then((list) => alive && setCandidates(list))
+      .candidates(dbId, kind, searchable ? query : undefined, formatted ? format : undefined)
+      .then((p) => {
+        if (!alive) return;
+        setPage(p);
+        const found = p.items.filter((c) => c.provider === "iidb" && c.console).map((c) => c.console!);
+        if (found.length) setSeen((s) => [...new Set([...s, ...found])]);
+      })
       .catch((e) => alive && setError(e instanceof Error ? e.message : String(e)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [dbId, kind, kindInfo.auto, query, searchable]);
+  }, [dbId, kind, kindInfo.auto, query, searchable, formatted, format]);
 
   const run = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label);
@@ -108,6 +126,50 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
       <div className="no-scrollbar -mx-1 overflow-x-auto px-1 pb-1">
         <Segmented<MediaKind> label="Type d'image" value={kind} onChange={setKind} options={KINDS.map(({ value, label }) => ({ value, label }))} />
       </div>
+      {formatted && (
+        <div className="mt-3">
+          <div className="flex items-center gap-3">
+            <span className="shrink-0 text-[0.75rem] font-extrabold text-ink-soft">Boîte</span>
+            <div className="no-scrollbar -mx-1 min-w-0 overflow-x-auto px-1 pb-1">
+              <Segmented<string>
+                label="Format de la boîte"
+                value={format}
+                onChange={(f) => {
+                  setFormat(f);
+                  setMoreFormats(false);
+                }}
+                options={choices.map((id) => ({ value: id, label: id === game.platformId ? `${formatName(id)} · ce jeu` : formatName(id) }))}
+              />
+            </div>
+            <button
+              data-focusable
+              aria-expanded={moreFormats}
+              onClick={() => setMoreFormats((v) => !v)}
+              className="ibox-focusable shrink-0 rounded-full px-2 text-[0.75rem] font-bold text-accent-text [--ring-radius:999px]"
+            >
+              {moreFormats ? "Fermer" : "Autre console…"}
+            </button>
+          </div>
+          {moreFormats && (
+            <div className="mt-2 flex flex-wrap gap-2" data-nav-group="media-formats">
+              {otherFormats(choices).map((id) => (
+                <button
+                  key={id}
+                  data-focusable
+                  onClick={() => {
+                    sound.play("tab");
+                    setFormat(id);
+                    setMoreFormats(false);
+                  }}
+                  className="ibox-focusable shrink-0 rounded-full bg-cream-deep px-3 py-1.5 text-[0.8rem] font-bold text-ink hover:bg-ink/10 [--ring-radius:999px]"
+                >
+                  {formatName(id)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="mt-5 grid grid-cols-[13rem_minmax(0,1fr)] gap-6">
         {/* Image actuelle */}
@@ -223,12 +285,16 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
           ) : loading ? (
             <div className={`mt-2 grid ${cols} gap-3`}>
               {Array.from({ length: 8 }, (_, i) => (
-                <div key={i} className={`ibox-shimmer ${shape} rounded-lg`} />
+                <div key={i} className={`ibox-shimmer ${shape} rounded-lg`} style={aspect} />
               ))}
             </div>
           ) : candidates && candidates.length > 0 ? (
             <div className={`mt-2 grid max-h-[26rem] ${cols} gap-3 overflow-y-auto p-1`} data-nav-group="media-candidates">
-              {candidates.map((c, i) => (
+              {candidates.map((c, i) => {
+                const auto = c.url === page?.autoUrl;
+                const tag = consoleTag(c, format);
+                const label = auto ? "Trouvée par iBox" : tag ? `${tag} · ${c.label}` : c.label;
+                return (
                 <motion.button
                   key={c.url}
                   initial={{ opacity: 0, y: 8 }}
@@ -239,9 +305,9 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
                   disabled={!!busy}
                   onClick={() => void run(c.url, () => metadataApi.apply(dbId, kind, c))}
                   className="ibox-focusable group flex flex-col overflow-hidden rounded-lg bg-cream-deep text-left disabled:opacity-60 [--ring-radius:var(--radius-lg)]"
-                  title={c.label}
+                  title={label}
                 >
-                  <span className={`relative grid ${shape} place-items-center overflow-hidden bg-white/40`}>
+                  <span className={`relative grid ${shape} place-items-center overflow-hidden bg-white/40`} style={aspect}>
                     {/* scintillement tant que la vignette arrive, puis fondu */}
                     <span className="ibox-shimmer absolute inset-0" />
                     <img
@@ -258,20 +324,26 @@ export function MediaModal({ game, onClose, initialKind = "front" }: { game: Gam
                     />
                     {busy === c.url && <span className="ibox-shimmer absolute inset-0 opacity-70" />}
                   </span>
-                  <span className="px-2 py-1.5 text-[0.72rem] leading-tight font-bold text-ink line-clamp-2">{c.label}</span>
+                  <span className={`px-2 py-1.5 text-[0.72rem] leading-tight font-bold line-clamp-2 ${auto ? "text-accent-text" : "text-ink"}`}>{label}</span>
                 </motion.button>
-              ))}
+                );
+              })}
             </div>
           ) : (
             !error && (
               <p className="mt-2 rounded-lg bg-cream-deep px-4 py-3 text-[0.9rem] font-semibold text-ink-soft">
                 {kind === "back" || kind === "spine" || kind === "full"
                   ? "Pas encore de vraie image pour ce jeu. Cherchez un autre nom, importez votre propre image ou collez un lien : elle restera jusqu'à ce que vous la retiriez."
+                  : formatted && format !== game.platformId && !query
+                  ? "Aucune jaquette de cette console pour ce jeu. Essayez un autre nom, une autre console, ou importez votre propre image."
                   : searchable
                   ? "Aucune proposition pour ce nom. Essayez un autre nom, ou collez le lien de la page du jeu sur SteamGridDB (par ex. steamgriddb.com/game/…)."
                   : "Aucune source libre ne propose ce type d'image pour cette console. Importez votre propre image."}
               </p>
             )
+          )}
+          {silent && candidates && candidates.length > 0 && (
+            <p className="mt-2 text-[0.75rem] font-semibold text-ink-soft">Sans réponse : {silent}</p>
           )}
           {error && (
             <div role="alert" className="mt-3 rounded-lg bg-peach-soft px-4 py-3 text-[0.88rem] font-bold text-peach-deep">

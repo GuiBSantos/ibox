@@ -96,6 +96,8 @@ export const manualsApi = {
   saveLayout: (gameId: number, layout: string) => call<void>("manual_layout_save", { gameId, layout }),
   importFile: (gameId: number, path: string) => call<ManualInfo>("manual_import", { gameId, path }),
   remove: (gameId: number) => call<void>("manual_remove", { gameId }),
+  /** Recherche web dans le navigateur (dernier recours). */
+  searchWeb: (query: string) => call<void>("manual_search_web", { query }),
   search: (gameId: number) => call<ManualSearch>("manual_search", { gameId, options: manualOptions() }),
   apply: (gameId: number, token: string) => call<ManualInfo>("manual_apply", { gameId, token }),
   auto: (gameId: number, force = false) => call<ManualAuto>("manual_auto", { gameId, options: manualOptions(), force }),

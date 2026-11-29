@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { EASE } from "@/motion/tokens";
 import { input } from "@/input/InputController";
 import { useShell, type Hint } from "@/app/shellState";
 import { useGamepad } from "@/input/gamepad";
@@ -96,10 +97,14 @@ export function HintBar() {
         {hints.map((h) => (
           <motion.div
             key={h.label + h.keys.join() + (active ? family : "")}
-            layout
+            // pas de glissement (`layout`) : quand la liste change d'ordre (bibliothèque qui ajoute
+            // « X Jouer »), les indications gardées traversaient les autres et les textes se croisaient
+            // en changeant d'écran, toute la rangée change : les indications sortantes restent un
+            // instant à leur place ; elles partent vite et les nouvelles n'apparaissent qu'ensuite
+            // (deux textes croisés au même endroit étaient illisibles)
             initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: EASE.out, delay: 0.08 } }}
+            exit={{ opacity: 0, y: 6, transition: { duration: 0.1, ease: EASE.in } }}
             className="flex items-center gap-2 text-[0.82rem] font-bold text-ink-soft"
           >
             {active

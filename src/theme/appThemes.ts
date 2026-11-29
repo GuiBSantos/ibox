@@ -95,7 +95,9 @@ const WII: Record<string, string> = {
   "--key-lip": "0px",
   "--key-lip-hover": "0px",
   "--key-press": "1px",
-  "--key-shine": ld("inset 0 -3px 6px rgba(58, 67, 76, 0.06)", "inset 0 -3px 6px rgba(0, 0, 0, 0.18)"),
+  // `light-dark()` n'accepte que des couleurs : posé sur toute l'ombre, il rendait invalide le
+  // `box-shadow` des touches (ni trait, ni reflet : touches sans contour)
+  "--key-shine": `inset 0 -3px 6px ${ld("rgba(58, 67, 76, 0.06)", "rgba(0, 0, 0, 0.18)")}`,
   "--shadow-slab": `0 0 0 1px ${ld("rgba(58, 67, 76, 0.1)", "rgba(0, 0, 0, 0.45)")}, 0 4px 14px ${ld("rgba(58, 67, 76, 0.08)", "rgba(0, 0, 0, 0.35)")}`,
   "--shadow-slab-sm": `0 0 0 1px ${ld("rgba(58, 67, 76, 0.1)", "rgba(0, 0, 0, 0.45)")}, 0 2px 6px ${ld("rgba(58, 67, 76, 0.08)", "rgba(0, 0, 0, 0.3)")}`,
   // polices : la ronde de lecture partout, l'heure fine
@@ -172,6 +174,34 @@ export const APP_THEMES: AppTheme[] = [
   { id: "aurore", name: "Aurore", note: "Rose, orange et ciel du matin", colors: ["#FFE7E4", "#FF7E9D", "#6FB6FF", "#FFB55C", "#FF8066"], vars: v("#FFE7E4", "#FFD5CF", "#6FB6FF", "#FF7E9D", "#FFB55C", "#FF8066", "#2A1618", "#3A2023", "#F2607F") },
 ];
 
+/** Trait des touches d'iBox (`styles/tokens.css`), quand le thème n'en déclare pas. */
+const DEFAULT_STROKE = 2.5;
+let nominalStroke = DEFAULT_STROKE;
+let dprQuery: MediaQueryList | null = null;
+
+/**
+ * Épaisseur arrondie au pixel de l'écran. Le trait (2,5 px, 1,5 px en Wii) est un `box-shadow`
+ * inset, que le navigateur n'arrondit pas : sa dernière rangée de pixels tombait à moitié dans la
+ * touche, d'où un bord intérieur flou sur toutes les touches et les cases.
+ */
+export function snapStroke(css: number, dpr: number): number {
+  const d = dpr > 0 ? dpr : 1;
+  return Math.max(1, Math.round(css * d)) / d;
+}
+
+/** `--key-stroke` et ses variantes plus épaisses (cadres des chaînes, tuiles bonbon), au pixel près. */
+function applyStroke(): void {
+  const root = document.documentElement;
+  const dpr = window.devicePixelRatio || 1;
+  root.style.setProperty("--key-stroke", `${snapStroke(nominalStroke, dpr)}px`);
+  root.style.setProperty("--key-stroke-plus", `${snapStroke(nominalStroke + 0.5, dpr)}px`);
+  root.style.setProperty("--key-stroke-bold", `${snapStroke(nominalStroke + 1.5, dpr)}px`);
+  // la densité change (fenêtre déplacée sur un autre écran, zoom) : on recalcule
+  dprQuery?.removeEventListener("change", applyStroke);
+  dprQuery = typeof matchMedia === "function" ? matchMedia(`(resolution: ${dpr}dppx)`) : null;
+  dprQuery?.addEventListener("change", applyStroke);
+}
+
 /** Applique une palette aux variables de l'interface. */
 export function applyAppTheme(id: string): void {
   const root = document.documentElement;
@@ -180,4 +210,6 @@ export function applyAppTheme(id: string): void {
   const t = APP_THEMES.find((x) => x.id === id);
   if (t) Object.entries(t.vars).forEach(([k, val]) => root.style.setProperty(k, compat(val)));
   root.dataset.palette = t?.id ?? "ibox";
+  nominalStroke = parseFloat(t?.vars["--key-stroke"] ?? "") || DEFAULT_STROKE;
+  applyStroke();
 }

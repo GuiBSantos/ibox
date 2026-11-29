@@ -230,9 +230,12 @@ export const useLauncher = create<LauncherState>((set, get) => ({
     const { listen } = await import("@tauri-apps/api/event");
     // jeu Steam suivi par le natif : la musique se tait et l'interface se repose pendant la partie
     const offStore = await listen<StoreGameEvent>("launch://store-game", (e) => {
-      const storeGame = nextStoreGame(get().storeGame, e.payload);
-      if (storeGame === get().storeGame) return;
+      const before = get().storeGame;
+      const storeGame = nextStoreGame(before, e.payload);
+      if (storeGame === before) return;
       set({ storeGame });
+      // partie suivie finie : sa session a pris sa vraie durée (temps de jeu, dernière partie)
+      if (before && !storeGame) void import("./library").then(({ useLibrary }) => useLibrary.getState().reload());
       music.setSuspended(storeGame !== null || get().phase === "running");
     });
     const offEnded = await listen<Ended>("launch://ended", (e) => {

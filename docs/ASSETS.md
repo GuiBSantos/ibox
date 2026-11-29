@@ -87,8 +87,12 @@ Switch, Switch 2, PC, PS1, PS2, PSP.
   Les choix faits avant cette version n'étaient pas marqués comme manuels (enregistrés sous
   « steamgriddb ») : par prudence, rien n'est écrasé. Désormais, tout choix dans le sélecteur
   est « épinglé » (`pinned`).
-- **Sélecteur d'images d'un jeu** : la galerie iiDB du jeu reconnu apparaît en premier (le jeu
-  est reconnu à la demande s'il ne l'a jamais été).
+- **Sélecteur d'images d'un jeu** (`MediaModal.tsx`, `metadata/formats.rs`, `domain/coverFormats.ts`) :
+  choix du **format de la boîte** (console du jeu par défaut, consoles où iiDB a des jaquettes du
+  jeu, « Autre console… »). Ordre : image trouvée par iBox au départ (`media.auto_source/auto_ref`,
+  migration 020), galerie iiDB du format choisi, vraies boîtes libretro/LaunchBox de cette console,
+  Steam et SteamGridDB (format PC, ou console du jeu), puis iiDB des autres consoles. Le jeu est
+  reconnu par iiDB à la demande s'il ne l'a jamais été. (Retiré par erreur le 13/11/2026, rétabli en 1.0.40.)
 - Crédit « Images : iiDB (iisu.network) » sur les fiches concernées.
 
 ## Accueil, fiches et options d'affichage (phase 5)

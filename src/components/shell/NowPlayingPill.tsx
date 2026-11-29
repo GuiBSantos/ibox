@@ -28,7 +28,7 @@ export function NowPlayingPill() {
           transition={{ ...SPRING.smooth, opacity: TWEEN.fast }}
           role="group"
           aria-label="Musique en cours"
-          className="flex h-12 items-center gap-0.5 rounded-full bg-[var(--ibox-white)] p-1 pr-1.5 shadow-[0_4px_0_light-dark(rgba(74,46,55,0.16),rgba(0,0,0,0.35))]"
+          className="flex h-12 items-center gap-0.5 rounded-full bg-[var(--ibox-white)] p-1 pr-1.5 shadow-[0_4px_0_light-dark(color-mix(in_srgb,var(--key-line)_16%,transparent),rgba(0,0,0,0.35))]"
         >
           <button
             data-focusable

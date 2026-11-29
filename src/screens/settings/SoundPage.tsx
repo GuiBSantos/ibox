@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useSettings } from "@/services/settings";
 import { Button } from "@/components/ui/Button";
 import { Group, Row, Toggle, VolumeControl } from "./ui";
+import { clearMenuMusic, pickMenuMusic, useBusy, useMenuMusicError } from "@/services/menuMusic";
+import { isTauri } from "@/services/native";
 
 // ——— Son ———
 
@@ -17,6 +19,7 @@ export function SoundPage() {
       <Row label="Volume de l'ambiance">
         <VolumeControl value={s.ambienceVolume} disabled={!s.ambienceEnabled} onChange={(v) => s.set("ambienceVolume", v)} label="l'ambiance" />
       </Row>
+      <MenuMusic />
       <Row label="Effets sonores">
         <Toggle checked={s.soundEnabled} onChange={(v) => s.set("soundEnabled", v)} label="Effets sonores" />
       </Row>
@@ -25,6 +28,31 @@ export function SoundPage() {
       </Row>
       <GameJingles />
     </Group>
+  );
+}
+
+/** Musique des menus : un fichier du PC à la place de l'air d'iBox (et de celui d'un pack). */
+function MenuMusic() {
+  const name = useSettings((st) => st.menuMusicName ?? null);
+  const enabled = useSettings((st) => st.ambienceEnabled);
+  const error = useMenuMusicError((st) => st.error);
+  const [busy, run] = useBusy();
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!isTauri()) return null;
+  const choose = () => {
+    setMsg(null);
+    void run(pickMenuMusic()).catch((e) => setMsg(e instanceof Error ? e.message : String(e)));
+  };
+  return (
+    <Row
+      label="Musique des menus"
+      note={error ?? msg ?? (name ? `${name} · remplace la musique d'iBox et celle du thème` : "La musique d'iBox (ou celle du thème). Choisissez un fichier audio pour la remplacer.")}
+    >
+      <div className="flex gap-2">
+        <Button icon="folder" disabled={busy || !enabled} onClick={choose}>{busy ? "Import…" : name ? "Changer…" : "Choisir…"}</Button>
+        {name && <Button icon="reset" disabled={busy} onClick={() => void clearMenuMusic()}>Musique d'origine</Button>}
+      </div>
+    </Row>
   );
 }
 

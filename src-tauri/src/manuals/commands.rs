@@ -133,6 +133,18 @@ pub async fn manual_remove(app: AppHandle, game_id: i64) -> Res<()> {
     Ok(())
 }
 
+/// Ouvre dans le navigateur une recherche web de manuel (dernier recours quand
+/// aucune source ne connaît le jeu). Seul le texte cherché vient de l'interface :
+/// l'adresse est toujours celle du moteur de recherche.
+#[tauri::command]
+pub fn manual_search_web(query: String) -> Res<()> {
+    let q = query.trim();
+    if q.is_empty() || q.chars().count() > 200 {
+        return Err("recherche invalide".into());
+    }
+    crate::shell::open_target(format!("https://duckduckgo.com/?q={}", crate::metadata::http::encode_segment(q)))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CandidateOut {

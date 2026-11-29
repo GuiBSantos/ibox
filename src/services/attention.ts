@@ -17,6 +17,8 @@
 import { create } from "zustand";
 import { useLauncher, type LaunchPhase } from "./launcher";
 import { usePlatform } from "./platform";
+import { isTauri } from "./native";
+import { music } from "./music";
 import { padPolicy, setPadPaused } from "@/input/gamepad";
 
 export interface AttentionSignals {
@@ -32,6 +34,8 @@ export interface AttentionSignals {
   launching?: boolean;
   /** Mode Jeu du Steam Deck (gamescope : une seule fenêtre à l'écran). */
   gameMode?: boolean;
+  /** Une autre application occupe tout l'écran d'iBox (jeu hors bibliothèque, vidéo) : `shell://fullscreen`. */
+  covered?: boolean;
 }
 
 /** Ancien nom (veille seule). */
@@ -43,7 +47,7 @@ export interface Attention {
 }
 
 /** L'interface peut-elle s'arrêter de s'animer ? */
-export const shouldSleep = (s: AttentionSignals): boolean => s.documentHidden || s.windowHidden || (s.playing && !s.focused);
+export const shouldSleep = (s: AttentionSignals): boolean => s.documentHidden || s.windowHidden || ((s.playing || s.covered === true) && !s.focused);
 
 /** Conclusions des signaux (pur, testé). */
 export function attentionOf(s: AttentionSignals): Attention {
@@ -57,7 +61,7 @@ export const useInterfaceSleep = useAttention;
 /** Lecture hors React. */
 export const interfaceAsleep = (): boolean => useAttention.getState().asleep;
 
-const signals: AttentionSignals = { documentHidden: false, windowHidden: false, focused: true, playing: false, launching: false, gameMode: false };
+const signals: AttentionSignals = { documentHidden: false, windowHidden: false, focused: true, playing: false, launching: false, gameMode: false, covered: false };
 
 function refresh(): void {
   const next = attentionOf(signals);
@@ -65,6 +69,8 @@ function refresh(): void {
   if (next.asleep !== prev.asleep || next.alone !== prev.alone) useAttention.setState(next);
   // manettes : plus lues pendant la veille ; seules à l'écran, lues même sans focus annoncé
   setPadPaused(next.asleep);
+  // derrière une application plein écran, l'ambiance des menus se tait aussi
+  music.setCovered(signals.covered === true && !signals.focused);
   padPolicy.trustVisible = next.alone;
   if (typeof document === "undefined") return;
   if (next.asleep) document.documentElement.dataset.asleep = "";
@@ -117,6 +123,18 @@ export function attachAttention(): () => void {
     signals.gameMode = p.gameMode;
     refresh();
   });
+  // une autre application plein écran sur l'écran d'iBox (natif : `game_watch.rs`)
+  let offCovered = () => undefined as void;
+  let stopped = false;
+  if (isTauri()) {
+    void import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<boolean>("shell://fullscreen", (e) => {
+        signals.covered = e.payload;
+        signals.focused = document.hasFocus();
+        refresh();
+      }).then((off) => (stopped ? off() : (offCovered = off))),
+    );
+  }
   sync();
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("focus", sync);
@@ -124,6 +142,9 @@ export function attachAttention(): () => void {
   window.addEventListener("pointerdown", awake, true);
   window.addEventListener("keydown", awake, true);
   return () => {
+    stopped = true;
+    offCovered();
+    signals.covered = false;
     offLauncher();
     offPlatform();
     document.removeEventListener("visibilitychange", sync);

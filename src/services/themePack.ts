@@ -315,11 +315,16 @@ export async function loadThemePack(): Promise<void> {
     if (!usePackLibrary.getState().loaded) await refreshPacks();
     const pack = id ? usePackLibrary.getState().packs.find((p) => p.id === id) : undefined;
     const key = pack ? `${pack.id}|${JSON.stringify(pack.manifest)}` : null;
-    if (key === loadedFor) return;
+    if (key === loadedFor) {
+      if (!key) music.holdForTrack(false);
+      return;
+    }
     loadedFor = key;
     clearApplied();
     release("applied");
     if (!pack) {
+      // pas (ou plus) de pack : l'air d'iBox n'a rien à attendre (voir music.attach)
+      music.holdForTrack(false);
       useThemePack.setState({ manifest: null, images: {}, active: false, error: null, startup: null, events: {}, jingles: {} });
       return;
     }
@@ -336,7 +341,7 @@ export async function loadThemePack(): Promise<void> {
             trackError = `Musique du pack illisible (${menu}) : ${e instanceof Error ? e.message : String(e)}`;
             music.holdForTrack(false);
           }))
-      : Promise.resolve();
+      : (music.holdForTrack(false), Promise.resolve());
     const images: PackState["images"] = {};
     await Promise.all(
       Object.entries(manifest.images ?? {}).map(async ([slot, files]) => {

@@ -178,7 +178,7 @@ function LanguagePicker() {
           role="radio"
           aria-checked={lang === v}
           onClick={() => choose(v)}
-          className={`ibox-focusable rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors [--ring-radius:999px] ${lang === v ? "bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_2.5px_var(--key-line)]" : "text-ink-soft hover:text-ink"}`}
+          className={`ibox-focusable rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors [--ring-radius:999px] ${lang === v ? "bg-[var(--brand)] text-[var(--brand-on)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line)]" : "text-ink-soft hover:text-ink"}`}
         >
           {label}
         </button>

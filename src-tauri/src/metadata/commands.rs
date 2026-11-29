@@ -5,7 +5,7 @@ use super::http::Http;
 use super::job::{download_image, Job, JobProgress, JobSummary};
 use super::matching::{decide, name_key, Decision};
 use super::media::{MediaRow, MediaStore};
-use super::{gametdb, keys, launchbox, libretro_system, libretro_thumbs, steam_art, steamgriddb, Candidate, FetchOptions, MediaKind, MetaError};
+use super::{formats, gametdb, keys, launchbox, libretro_thumbs, steam_art, steamgriddb, Candidate, FetchOptions, MediaKind, MetaError};
 use crate::library::commands::LibraryState;
 use crate::db;
 use rusqlite::params;
@@ -103,7 +103,33 @@ pub fn metadata_cancel(state: State<MetadataState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
-/// Propositions d'images pour le sélecteur (meilleures d'abord).
+/// Propositions du sélecteur d'images, pour un format (console) donné.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandidatesPage {
+    pub items: Vec<Candidate>,
+    /// Console dont les jaquettes sont proposées (celle du jeu par défaut).
+    pub format: String,
+    /// Adresse de l'image trouvée par iBox au départ, quand elle a été remplacée.
+    pub auto_url: Option<String>,
+    /// Sources qui n'ont pas répondu (les autres propositions restent affichées).
+    pub notes: Vec<String>,
+}
+
+/// Nom de source enregistré en base pour un fournisseur de propositions.
+fn provider_id(provider: &str) -> &'static str {
+    match provider {
+        steamgriddb::PROVIDER => steamgriddb::PROVIDER,
+        steam_art::PROVIDER => steam_art::PROVIDER,
+        "iidb" => "iidb",
+        "launchbox" => "launchbox",
+        "gametdb" => "gametdb",
+        _ => "libretro",
+    }
+}
+
+/// Propositions d'images pour le sélecteur (meilleures d'abord). `format` : console
+/// dont on veut la jaquette (celle du jeu si absent) ; voir `formats.rs`.
 #[tauri::command]
 pub async fn media_candidates(
     app: AppHandle,
@@ -111,12 +137,12 @@ pub async fn media_candidates(
     kind: MediaKind,
     options: FetchOptions,
     query: Option<String>,
-) -> Res<Vec<Candidate>> {
+    format: Option<String>,
+) -> Res<CandidatesPage> {
     blocking(&app, move |conn, st| {
         let pref = options.preferred_region();
         // un dos personnalisé peut venir d'une jaquette SteamGridDB (en attendant le vrai)
         let sg_kind = if kind == MediaKind::Back { MediaKind::Front } else { kind };
-        let sg_ok = matches!(kind, MediaKind::Front | MediaKind::Logo | MediaKind::Hero | MediaKind::Back);
         let as_kind = |mut list: Vec<Candidate>| {
             for c in &mut list {
                 c.kind = kind;
@@ -129,30 +155,57 @@ pub async fn media_candidates(
             [game_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )?;
-        // Recherche libre (autre nom, ou lien d'une page SteamGridDB) : SteamGridDB et LaunchBox
-        if let Some(q) = query.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
-            let mut out = Vec::new();
-            if options.uses("launchbox") {
-                out.extend(launchbox::candidates(conn, &platform, q, kind, true, pref)?);
-            }
-            if sg_ok {
-                if keys::has(steamgriddb::PROVIDER) {
-                    out.extend(as_kind(steamgriddb::candidates(&st.http, q, sg_kind)?));
-                } else if out.is_empty() {
-                    return Err(MetaError::MissingKey("SteamGridDB"));
-                }
-            }
-            return Ok(out);
-        }
-        let mut out: Vec<Candidate> = Vec::new();
-        let mut errors: Vec<String> = Vec::new();
+        let format = format
+            .map(|f| f.trim().to_ascii_lowercase())
+            .filter(|f| !f.is_empty() && f.len() <= 24 && f.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+            .unwrap_or_else(|| platform.clone());
+        let own = format == platform;
+        let plan = formats::plan(&platform, &format, kind);
+        // recherche libre : autre nom, ou lien d'une page SteamGridDB
+        let query = query.as_deref().map(str::trim).filter(|q| !q.is_empty()).map(str::to_string);
+        let wanted = query.clone().unwrap_or_else(|| formats::title_for_format(&title, &platform, &format));
+        let mut notes: Vec<String> = Vec::new();
 
-        if options.uses("libretro") && libretro_system(&platform).is_some() && libretro_thumbs::KINDS.contains(&kind) {
-            match libretro_thumbs::ensure_index(&st.http, conn, &platform, kind, false) {
+        // l'image trouvée par iBox au départ, si elle a été remplacée
+        let auto = match query {
+            Some(_) => None,
+            None => st.media.auto_origin(conn, game_id, kind)?.filter(|(_, url)| steamgriddb::allowed_image_host(url)).map(|(source, url)| Candidate {
+                provider: provider_id(&source),
+                kind,
+                thumb: url.clone(),
+                url,
+                label: String::new(),
+                width: None,
+                height: None,
+                score: 1.0,
+                source_game: None,
+                console: None,
+            }),
+        };
+        let auto_url = auto.as_ref().map(|c| c.url.clone());
+
+        // iiDB (clé de l'utilisateur) : galerie du jeu reconnu, toutes consoles
+        let mut iidb = Vec::new();
+        if plan.iidb && query.is_none() && keys::has(crate::assets::iidb::KEY) {
+            match crate::assets::games::iidb_candidates(conn, game_id, kind) {
+                Ok(list) => iidb = list,
+                Err(e) => notes.push(format!("iiDB : {e}")),
+            }
+        }
+
+        // vraies boîtes de la console demandée : libretro, LaunchBox, scans GameTDB
+        let mut boxes: Vec<Candidate> = Vec::new();
+        if options.uses("libretro") && plan.libretro {
+            match libretro_thumbs::ensure_index(&st.http, conn, &format, kind, false) {
                 Ok(_) => {
-                    let names = libretro_thumbs::names(conn, &platform, kind)?;
-                    let stem = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-                    let mut picked: Vec<(String, f32)> = match decide(&stem, &title, options.preferred_region(), &names) {
+                    let names = libretro_thumbs::names(conn, &format, kind)?;
+                    // nom du fichier : seulement pour une ROM de cette console
+                    let stem = if own && query.is_none() {
+                        std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default()
+                    } else {
+                        wanted.clone()
+                    };
+                    let mut picked: Vec<(String, f32)> = match decide(&stem, &wanted, pref, &names) {
                         Decision::Auto { name, confidence } => {
                             // toutes les variantes régionales du même titre
                             let key = name_key(&name);
@@ -165,23 +218,24 @@ pub async fn media_candidates(
                     };
                     picked.truncate(16);
                     for (name, score) in picked {
-                        if let Some(url) = libretro_thumbs::url(&platform, kind, &name) {
-                            out.push(Candidate { provider: "libretro", kind, thumb: url.clone(), url, label: name, width: None, height: None, score, source_game: None });
+                        if let Some(url) = libretro_thumbs::url(&format, kind, &name) {
+                            boxes.push(Candidate { provider: "libretro", kind, thumb: url.clone(), url, label: name, width: None, height: None, score, source_game: None, console: Some(format.clone()) });
                         }
                     }
                 }
-                Err(e) => errors.push(format!("libretro : {e}")),
+                Err(e) => notes.push(format!("libretro : {e}")),
             }
         }
-        // vraies faces de la boîte : LaunchBox (toutes régions), scans complets GameTDB
-        if options.uses("launchbox") {
-            out.extend(launchbox::candidates(conn, &platform, &title, kind, false, pref)?);
+        if options.uses("launchbox") && plan.launchbox {
+            // pour une autre console que celle du jeu : seulement ses boîtes à elle
+            let list = launchbox::candidates(conn, &format, &wanted, kind, query.is_some(), pref)?;
+            boxes.extend(list.into_iter().filter(|c| own || c.console.as_deref() == Some(format.as_str())));
         }
-        if options.uses("gametdb") && kind == MediaKind::Full {
+        if options.uses("gametdb") && plan.gametdb && query.is_none() {
             for url in gametdb::full_cover_urls(conn, &platform, serial.as_deref(), &title)? {
                 let region = url.split('/').rev().nth(1).unwrap_or("").to_string();
                 let hd = url.contains("coverfullHQ");
-                out.push(Candidate {
+                boxes.push(Candidate {
                     provider: "gametdb",
                     kind,
                     thumb: url.clone(),
@@ -191,43 +245,49 @@ pub async fn media_candidates(
                     height: None,
                     score: 1.0,
                     source_game: None,
+                    console: Some(platform.clone()),
                 });
             }
         }
-        // jeu Steam : image officielle du magasin Steam, en tête
-        if steam_art::KINDS.contains(&kind) {
-            if let Some(appid) = steamgriddb::steam_appid(conn, game_id) {
-                if let Ok(Some(assets)) = steam_art::assets(&st.http, &appid) {
+
+        // grilles au format PC : image officielle Steam, puis SteamGridDB
+        let mut grids: Vec<Candidate> = Vec::new();
+        let appid = if query.is_none() { steamgriddb::steam_appid(conn, game_id) } else { None };
+        if plan.steam {
+            if let Some(appid) = &appid {
+                if let Ok(Some(assets)) = steam_art::assets(&st.http, appid) {
                     if let Some(url) = assets.url(kind) {
-                        out.insert(0, Candidate { provider: steam_art::PROVIDER, kind, thumb: url.to_string(), url: url.to_string(), label: "Steam".into(), width: None, height: None, score: 1.0, source_game: None });
+                        grids.push(Candidate { provider: steam_art::PROVIDER, kind, thumb: url.to_string(), url: url.to_string(), label: "Steam".into(), width: None, height: None, score: 1.0, source_game: None, console: Some("pc".into()) });
                     }
                 }
             }
         }
-        if options.uses("steamgriddb") && sg_ok && keys::has(steamgriddb::PROVIDER) {
+        let sg_key = keys::has(steamgriddb::PROVIDER);
+        if options.uses("steamgriddb") && plan.steamgriddb && sg_key {
             // jeu Steam : d'abord les images du bon jeu, trouvé par son identifiant Steam
-            if let Some(appid) = steamgriddb::steam_appid(conn, game_id) {
-                if let Ok(Some(hit)) = steamgriddb::game_by_steam(&st.http, &appid) {
+            if let Some(appid) = &appid {
+                if let Ok(Some(hit)) = steamgriddb::game_by_steam(&st.http, appid) {
                     if let Ok(list) = steamgriddb::candidates(&st.http, &hit.id.to_string(), sg_kind) {
-                        out.extend(as_kind(list));
+                        grids.extend(as_kind(list));
                     }
                 }
             }
-            match steamgriddb::candidates(&st.http, &title, sg_kind) {
-                Ok(list) => {
-                    for c in as_kind(list) {
-                        if !out.iter().any(|o| o.url == c.url) {
-                            out.push(c);
-                        }
-                    }
-                }
-                Err(e) => errors.push(format!("SteamGridDB : {e}")),
+            match steamgriddb::candidates(&st.http, &wanted, sg_kind) {
+                Ok(list) => grids.extend(as_kind(list)),
+                Err(e) => notes.push(format!("SteamGridDB : {e}")),
             }
         }
-        if out.is_empty() && !errors.is_empty() {
-            return Err(MetaError::Invalid(errors.join(" · ")));
+
+        let items = formats::arrange(&format, auto, iidb, boxes, grids);
+        if items.is_empty() {
+            if query.is_some() && plan.steamgriddb && !sg_key {
+                return Err(MetaError::MissingKey("SteamGridDB"));
+            }
+            if !notes.is_empty() {
+                return Err(MetaError::Invalid(notes.join(" · ")));
+            }
         }
-        Ok(out)
+        Ok(CandidatesPage { items, format, auto_url, notes })
     })
     .await
 }
@@ -244,14 +304,9 @@ pub async fn media_apply(
 ) -> Res<MediaRow> {
     blocking(&app, move |conn, st| {
         let bytes = download_image(&st.http, &url)?;
-        let source = match provider.as_str() {
-            steamgriddb::PROVIDER => steamgriddb::PROVIDER,
-            steam_art::PROVIDER => steam_art::PROVIDER,
-            "iidb" => "iidb",
-            "launchbox" => "launchbox",
-            "gametdb" => "gametdb",
-            _ => "libretro",
-        };
+        let source = provider_id(&provider);
+        // l'image trouvée automatiquement reste proposée (« Trouvée par iBox »)
+        st.media.remember_auto(conn, game_id, kind)?;
         let row = st.media.save(conn, game_id, kind, 0, &bytes, source, Some(&url))?;
         // choix de l'utilisateur : jamais remplacé automatiquement
         conn.execute("UPDATE media SET pinned = 1 WHERE game_id = ?1 AND kind = ?2 AND slot = 0", params![game_id, kind.as_str()])?;
@@ -284,6 +339,7 @@ pub async fn media_import_url(app: AppHandle, game_id: i64, kind: MediaKind, url
     blocking(&app, move |conn, st| {
         let url = check_image_link(&url)?;
         let bytes = st.http.bytes(url.as_str(), super::media::MAX_IMAGE_BYTES, "l'image")?;
+        st.media.remember_auto(conn, game_id, kind)?;
         let row = st.media.save(conn, game_id, kind, 0, &bytes, "user", Some(url.as_str())).map_err(|e| match e {
             MetaError::Invalid(_) => MetaError::Invalid(
                 "ce lien ne mène pas à une image (PNG, JPEG ou WebP). Ouvrez l'image seule, puis « Copier l'adresse de l'image »".into(),
@@ -325,6 +381,7 @@ pub async fn media_import(app: AppHandle, game_id: i64, kind: MediaKind, path: S
             return Err(MetaError::Invalid("image trop volumineuse (25 Mo maximum)".into()));
         }
         let bytes = std::fs::read(&path)?;
+        st.media.remember_auto(conn, game_id, kind)?;
         let row = st.media.save(conn, game_id, kind, 0, &bytes, "user", None)?;
         if kind == MediaKind::Front || kind == MediaKind::Full {
             conn.execute("UPDATE games SET media_status = 'found' WHERE id = ?1", [game_id])?;

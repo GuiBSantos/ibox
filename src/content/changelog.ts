@@ -10,6 +10,18 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.40",
+    date: "2026-11-29",
+    highlights: [
+      { icon: "sparkle", title: "Plus fluide, plus net", text: "Grand coup de polish : plus de barre qui clignote en bas à l’ouverture des Paramètres, plus d’écran vide entre deux pages, les textes du haut et du bas ne se croisent plus, les contours des touches sont nets et plus rien n’est rogné dans les fenêtres." },
+      { icon: "front", title: "La bonne jaquette pour la bonne boîte", text: "Dans Images du jeu, choisissez la console de la jaquette : celle du jeu, ou une autre (DS, 3DS, Switch…). Les jaquettes iiDB sont de retour, et celle qu’iBox avait trouvée reste proposée quand vous en essayez une autre." },
+      { icon: "sparkle", title: "Votre musique dans les menus", text: "Paramètres › Son › Musique des menus : choisissez un fichier audio de votre PC pour remplacer la musique d’iBox (et celle d’un pack). La musique se tait quand iBox est réduit, et reste silencieuse pendant l’intro." },
+      { icon: "gamepad", title: "L’onglet Consoles retrouve sa place", text: "En revenant d’une console, vous retrouvez la marque et la console où vous étiez. Changer de marque est plus propre, les cartes gardent leur taille, et la touche iBox Platforms est nette et gigote de temps en temps." },
+      { icon: "grid", title: "Thème Wii plus soigné", text: "À la manette, on voit toujours où l’on est. Ma collection s’intègre mieux à sa chaîne, les cases restent entières pendant la personnalisation, et les contours suivent les couleurs du thème." },
+      { icon: "shelf", title: "Moins de ressources en jeu", text: "iBox se met en veille quand un jeu de votre bibliothèque est lancé en dehors d’iBox ou qu’une autre application passe en plein écran. Et ouvrir Ma collection depuis l’accueil ne laisse plus de boîtier en plan." },
+    ],
+  },
+  {
     version: "1.0.39",
     date: "2026-11-29",
     highlights: [

@@ -32,7 +32,7 @@ export function HomeTabs() {
       <kbd className="grid h-6 min-w-6 place-items-center rounded-md bg-cream-deep px-1 font-sans text-[0.75rem] font-extrabold text-ink-soft">{letter}</kbd>
     );
   return (
-    <div className="flex items-center gap-2 rounded-full bg-white py-1 pr-2 pl-2 shadow-[0_4px_0_light-dark(rgba(74,46,55,0.12),rgba(0,0,0,0.35))]">
+    <div className="flex items-center gap-2 rounded-full bg-white py-1 pr-2 pl-2 shadow-[0_4px_0_light-dark(color-mix(in_srgb,var(--key-line)_12%,transparent),rgba(0,0,0,0.35))]">
       <span aria-hidden className="opacity-80">{key("lb", "Q")}</span>
       <div role="tablist" aria-label="Accueil" className="flex gap-1">
         {TABS.map((t) => {
@@ -53,7 +53,7 @@ export function HomeTabs() {
                 <motion.span
                   layoutId="home-tab-pill"
                   transition={reduced ? { duration: 0 } : SPRING.snappy}
-                  className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_3px_0_var(--key-line)]"
+                  className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-[inset_0_0_0_var(--key-stroke)_var(--key-line),0_3px_0_var(--key-line)]"
                 />
               )}
               {/* l'icône choisie fait un petit saut en recevant la pastille */}

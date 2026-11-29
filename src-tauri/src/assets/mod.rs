@@ -859,6 +859,7 @@ mod tests {
             display_name: None,
             is_animated: false,
             mime_type: None,
+            console_id: None,
         }
     }
 

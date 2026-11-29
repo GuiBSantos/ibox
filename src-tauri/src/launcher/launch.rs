@@ -130,6 +130,27 @@ fn handed_off(child: &mut std::process::Child, limit: std::time::Duration) -> Op
     }
 }
 
+/// Partie suivie après la remise à une boutique : la session close à la remise prend la vraie
+/// durée de la partie, et le temps de jeu du jeu gagne la différence.
+pub fn extend_session(conn: &rusqlite::Connection, game_id: i64, session_id: i64, seconds: u64) -> rusqlite::Result<()> {
+    let before: i64 = conn.query_row("SELECT COALESCE(seconds, 0) FROM play_sessions WHERE id = ?1", [session_id], |r| r.get(0))?;
+    let seconds = seconds as i64;
+    if seconds <= before {
+        return Ok(());
+    }
+    conn.execute("UPDATE play_sessions SET ended_at = ?2, seconds = ?3 WHERE id = ?1", params![session_id, now_iso(), seconds])?;
+    let min = MIN_PLAYED_SECONDS as i64;
+    if seconds >= min {
+        // déjà comptée à la remise si elle durait assez : seule la différence s'ajoute
+        let (count, added) = if before >= min { (0, seconds - before) } else { (1, seconds) };
+        conn.execute(
+            "UPDATE games SET play_count = play_count + ?2, play_seconds = play_seconds + ?3 WHERE id = ?1",
+            params![game_id, count, added],
+        )?;
+    }
+    Ok(())
+}
+
 /// Clôt une session. Un échec de lancement ne compte pas comme une partie :
 /// la « dernière partie » revient à la dernière session réussie.
 pub fn finish_session(
@@ -164,6 +185,30 @@ pub fn finish_session(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn partie_de_boutique_prend_sa_vraie_duree() {
+        let conn = crate::db::open_in_memory().unwrap();
+        conn.execute_batch(
+            "INSERT INTO games (id, platform_id, title, sort_title, added_at, id_method, id_confidence)
+               VALUES (1, 'pc', 'Rivals', 'rivals', 'x', 'manual', 1);
+             INSERT INTO play_sessions (id, game_id, started_at) VALUES (1, 1, '2026-11-28T10:00:00Z');
+             INSERT INTO play_sessions (id, game_id, started_at) VALUES (2, 1, '2026-11-28T12:00:00Z');",
+        )
+        .unwrap();
+        let totals = |c: &rusqlite::Connection| c.query_row("SELECT play_count, play_seconds FROM games WHERE id = 1", [], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?))).unwrap();
+        // remise à Steam en 2 s (pas comptée), partie d'une heure : comptée une fois, 3600 s
+        finish_session(&conn, 1, 1, 2, None, None).unwrap();
+        extend_session(&conn, 1, 1, 3600).unwrap();
+        assert_eq!(totals(&conn), (1, 3600));
+        // remise lente (20 s, déjà comptée) : seule la différence s'ajoute
+        finish_session(&conn, 1, 2, 20, None, None).unwrap();
+        assert_eq!(totals(&conn), (2, 3620));
+        extend_session(&conn, 1, 2, 600).unwrap();
+        assert_eq!(totals(&conn), (2, 4200));
+        let s: i64 = conn.query_row("SELECT seconds FROM play_sessions WHERE id = 2", [], |r| r.get(0)).unwrap();
+        assert_eq!(s, 600);
+    }
 
     #[test]
     fn un_echec_ne_devient_pas_la_derniere_partie() {

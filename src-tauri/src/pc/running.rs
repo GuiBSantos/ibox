@@ -58,7 +58,16 @@ fn install_dirs(conn: &Connection) -> Vec<(i64, String, String)> {
 
 /// (jeu, titre, processus) du jeu PC en cours, sans cache.
 pub fn find_process(conn: &Connection) -> Option<(i64, String, u32)> {
-    let dirs = install_dirs(conn);
+    scan(install_dirs(conn))
+}
+
+/// Processus de ce jeu PC, s'il tourne (jeu lancé par une boutique pour iBox).
+pub fn find_game_process(conn: &Connection, game_id: i64) -> Option<u32> {
+    let dirs = install_dirs(conn).into_iter().filter(|(id, _, _)| *id == game_id).collect();
+    scan(dirs).map(|(_, _, pid)| pid)
+}
+
+fn scan(dirs: Vec<(i64, String, String)>) -> Option<(i64, String, u32)> {
     if dirs.is_empty() { return None; }
     let mut guard = SYS.lock().ok()?;
     let sys = guard.get_or_insert_with(System::new);
