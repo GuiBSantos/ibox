@@ -1,6 +1,8 @@
 /** Português (Brasil) translation. French source keys and placeholders are preserved. */
 export const NAME = "Português (Brasil)";
 export const STRINGS: Record<string, string> = {
+  "iBox va lire vos dossiers et récupérer les jaquettes de vos jeux. Vous pouvez commencer à jouer pendant ce temps.": "O iBox vai ler suas pastas e buscar as capas dos seus jogos. Você pode começar a jogar enquanto isso.",
+  "Ajoutez vos dossiers de jeux quand vous voulez, dans Paramètres › Bibliothèque.": "Adicione suas pastas de jogos quando quiser, em Configurações › Biblioteca.",
   "(aucun)": "(nenhum)",
   "(vide)": "(vazio)",
   "(choisi pour ce jeu)": "(escolhido para este jogo)",

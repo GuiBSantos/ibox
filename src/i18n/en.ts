@@ -9,6 +9,8 @@
 export const NAME = "English";
 
 export const STRINGS: Record<string, string> = {
+  "iBox va lire vos dossiers et récupérer les jaquettes de vos jeux. Vous pouvez commencer à jouer pendant ce temps.": "iBox will scan your folders and fetch your game covers. You can start playing in the meantime.",
+  "Ajoutez vos dossiers de jeux quand vous voulez, dans Paramètres › Bibliothèque.": "Add your game folders whenever you like in Settings › Library.",
   // ——— Général ———
   "(aucun)": "(none)",
   "(vide)": "(empty)",

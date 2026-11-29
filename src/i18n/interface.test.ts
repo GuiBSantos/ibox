@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { CONSOLES, localizeSpec } from "../domain/platformCatalog";
 import { DEMO_GAMES } from "../domain/demoLibrary";
 import { PC_DEMO_GAMES } from "../domain/pcDemo";
@@ -7,6 +8,20 @@ import { STRINGS } from "./pt-BR";
 import { STRINGS as EN } from "./en";
 
 describe("Brazilian Portuguese interface coverage", () => {
+  it("translates both final setup messages directly from the wizard source", () => {
+    const source = readFileSync("src/components/start/SetupWizard.tsx", "utf8");
+    const done = source.slice(source.indexOf("function Done()"));
+    const messages = [...done.matchAll(/"((?:\\.|[^"\\])*)"/g)]
+      .map(match => JSON.parse(match[0]) as string)
+      .filter(text => text.startsWith("iBox va ") || text.startsWith("Ajoutez vos "));
+    expect(messages).toHaveLength(2);
+    for (const message of messages) {
+      expect(EN[message], message).toBeTruthy();
+      expect(STRINGS[message], message).toBeTruthy();
+      expect(tr(message, "pt-BR"), message).toBe(STRINGS[message]);
+      expect(tr(message, "pt-BR"), message).not.toBe(message);
+    }
+  });
   it("covers the English reference without missing or obsolete keys", () => {
     expect(Object.keys(STRINGS).sort()).toEqual(Object.keys(EN).sort());
     expect(Object.values(STRINGS).every(value => value.trim())).toBe(true);
