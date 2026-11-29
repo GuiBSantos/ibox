@@ -1,6 +1,8 @@
 /** 日本語 translation. French source keys and placeholders are preserved. */
 export const NAME = "日本語";
 export const STRINGS: Record<string, string> = {
+  "iBox va lire vos dossiers et récupérer les jaquettes de vos jeux. Vous pouvez commencer à jouer pendant ce temps.": "iBoxがフォルダーをスキャンし、ゲームのカバーを取得します。その間もゲームを始められます。",
+  "Ajoutez vos dossiers de jeux quand vous voulez, dans Paramètres › Bibliothèque.": "ゲームのフォルダーは、設定 › ライブラリからいつでも追加できます。",
   "(aucun)": "(なし)",
   "(vide)": "(空)",
   "(choisi pour ce jeu)": "(このゲーム用に選択)",
