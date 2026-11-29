@@ -46,6 +46,7 @@ import { useLauncher } from "@/services/launcher";
 import { usePlatformArtStore } from "@/services/platformArt";
 import { applyAppTheme } from "@/theme/appThemes";
 import { loadThemePack } from "@/services/themePack";
+import { PackSwitch } from "@/components/shell/PackSwitch";
 import { Backdrop } from "@/components/shell/Backdrop";
 import { TopBar } from "@/components/shell/TopBar";
 import { HintBar } from "@/components/shell/HintBar";
@@ -403,7 +404,8 @@ export function App() {
   const dark = useIsDark();
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    void syncWindowTheme(theme);
+    // barre de titre de Windows : le mode réellement affiché (un thème peut imposer le clair)
+    void syncWindowTheme(dark ? theme : theme === "dark" || theme === "system" ? "light" : theme);
   }, [dark, theme]);
   // les pages des plugins (panneau d'iClips…) s'ouvrent dans la langue et le thème d'iBox
   const language = useSettings((s) => s.language ?? "en");
@@ -538,6 +540,7 @@ export function App() {
       <SmartConfigFeedback />
       {remotePlay && <RemotePlayLayer />}
       <FlightLayer />
+      <PackSwitch />
       <PerfOverlay />
       {singleWindow && (
         <Suspense fallback={null}>

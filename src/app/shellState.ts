@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { useIsPresent } from "motion/react";
 import type { Game, Platform } from "@/domain/types";
 import { useSettings } from "@/services/settings";
+import { APP_THEMES } from "@/theme/appThemes";
 
 /** Indication de commande affichée dans la barre du bas. */
 export interface Hint {
@@ -80,7 +81,14 @@ function subscribeDark(cb: () => void) {
 export function useIsDark(): boolean {
   const pref = useSettings((s) => s.theme);
   const system = useSyncExternalStore(subscribeDark, () => darkMq?.matches ?? false);
-  return pref === "dark" || (pref === "system" && system);
+  // un thème pensé pour le clair seul (Wii) l'impose, sans toucher au réglage
+  const forcedLight = useSettings((s) => APP_THEMES.find((t) => t.id === (s.appTheme ?? "ibox"))?.scheme === "light");
+  return !forcedLight && (pref === "dark" || (pref === "system" && system));
+}
+
+/** Le thème choisi impose-t-il le mode clair ? (Paramètres : le réglage Clair / Sombre attend) */
+export function useForcedLight(): boolean {
+  return useSettings((s) => APP_THEMES.find((t) => t.id === (s.appTheme ?? "ibox"))?.scheme === "light");
 }
 
 const mq = typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;

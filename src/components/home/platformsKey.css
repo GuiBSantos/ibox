@@ -1,0 +1,72 @@
+/*
+ * Touche « iBox Platforms » de l'onglet Consoles (`ConsolesView.tsx`) : elle attire l'œil sans
+ * insister. Toutes les 7 s, elle grossit un peu et gigote, son logo saute, sa flèche pousse vers la
+ * droite et un reflet la traverse ; le reste du temps, elle ne bouge pas. Seulement `rotate`,
+ * `scale` et `translate` (le survol garde son soulèvement) ; arrêtée au survol, au focus, en
+ * mouvement réduit et en mode performance.
+ */
+.ibox-platforms-key {
+  position: relative;
+  overflow: hidden;
+  animation: ibox-platforms-wiggle 7s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2.4s infinite;
+}
+.ibox-platforms-key::after {
+  content: "";
+  position: absolute;
+  inset: -30% auto -30% -40%;
+  width: 35%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  translate: -120% 0;
+  rotate: 12deg;
+  animation: ibox-platforms-sheen 7s ease-in-out 2.4s infinite;
+}
+.ibox-platforms-key-logo {
+  animation: ibox-platforms-hop 7s ease-out 2.4s infinite;
+}
+.ibox-platforms-key-arrow {
+  animation: ibox-platforms-nudge 7s ease-in-out 2.4s infinite;
+}
+@keyframes ibox-platforms-wiggle {
+  0%, 76%, 100% { rotate: 0deg; scale: 1; }
+  79% { rotate: -3deg; scale: 1.05; }
+  82% { rotate: 2.6deg; scale: 1.05; }
+  85% { rotate: -1.8deg; scale: 1.03; }
+  88% { rotate: 1deg; scale: 1.02; }
+  91% { rotate: -0.4deg; scale: 1; }
+  94% { rotate: 0deg; scale: 1; }
+}
+@keyframes ibox-platforms-hop {
+  0%, 77%, 100% { translate: 0 0; rotate: 0deg; }
+  81% { translate: 0 -5px; rotate: -14deg; }
+  85% { translate: 0 0; rotate: 6deg; }
+  88% { translate: 0 -2px; rotate: 0deg; }
+  91% { translate: 0 0; }
+}
+@keyframes ibox-platforms-nudge {
+  0%, 80%, 100% { translate: 0 0; }
+  83% { translate: 4px 0; }
+  86% { translate: 0 0; }
+  89% { translate: 4px 0; }
+  92% { translate: 0 0; }
+}
+@keyframes ibox-platforms-sheen {
+  0%, 78% { translate: -120% 0; }
+  92%, 100% { translate: 420% 0; }
+}
+/* survol ou focus : la touche a déjà ses propres effets, l'appel se tait */
+.ibox-platforms-key:is(:hover, :focus-visible),
+.ibox-platforms-key:is(:hover, :focus-visible) :is(.ibox-platforms-key-logo, .ibox-platforms-key-arrow),
+.ibox-platforms-key:is(:hover, :focus-visible)::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-platforms-key,
+  .ibox-platforms-key::after,
+  .ibox-platforms-key-logo,
+  .ibox-platforms-key-arrow { animation: none; }
+}
+html[data-perf="lite"] :is(.ibox-platforms-key, .ibox-platforms-key-logo, .ibox-platforms-key-arrow),
+html[data-perf="lite"] .ibox-platforms-key::after {
+  animation: none;
+}

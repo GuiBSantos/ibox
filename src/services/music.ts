@@ -50,6 +50,20 @@ class AmbiencePlayer {
   private trackSource: AudioBufferSourceNode | null = null;
   /** Change à chaque `setTrack` : une piste encore en lecture pour un pack retiré ne démarre pas. */
   private trackRequest = 0;
+  /** Un pack va fournir sa piste : l'air synthétisé se tait en attendant (jamais la musique d'iBox entre-temps). */
+  private holding = false;
+
+  /** `true` : la piste d'un pack arrive, rien ne joue d'ici là ; `false` : l'air d'iBox reprend s'il n'y a pas de piste. */
+  holdForTrack(hold: boolean): void {
+    if (this.holding === hold) return;
+    this.holding = hold;
+    if (hold) {
+      window.clearInterval(this.timer);
+      this.timer = 0;
+    } else if (this.playing && !this.track) {
+      this.wake();
+    }
+  }
 
   /** Piste de menu d'un pack (`null` : l'air synthétisé d'iBox). */
   async setTrack(url: string | null): Promise<void> {
@@ -65,6 +79,8 @@ class AmbiencePlayer {
     }
     this.stopTrack();
     this.track = buffer;
+    // la piste est là (ou on revient à l'air d'iBox) : plus d'attente
+    this.holding = false;
     if (this.playing) {
       // on passe d'une source à l'autre sans couper le moteur
       window.clearInterval(this.timer);
@@ -187,6 +203,8 @@ class AmbiencePlayer {
       }
       return;
     }
+    // la piste d'un pack est en chemin : silence plutôt que l'air d'iBox
+    if (this.holding) return;
     if (!this.timer) {
       this.compose();
       // Minuterie plutôt que requestAnimationFrame : rAF s'arrête quand la fenêtre est masquée

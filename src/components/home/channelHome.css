@@ -347,3 +347,32 @@ html[data-input="keyboard"] .ibox-channel .ibox-channel-face:focus {
 html[data-perf="lite"] .ibox-channel-disc {
   animation: none;
 }
+
+/* ——— collections : décoration réduite au centre, icône iiDB en bannière ——— */
+.ibox-channel-decor-img {
+  max-width: 62%;
+  max-height: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(10, 20, 40, 0.22));
+  animation: ibox-jacket-float 5.6s ease-in-out infinite;
+}
+.ibox-channel-icon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  max-width: 70%;
+  max-height: 80%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(10, 20, 40, 0.3));
+  transition: scale 260ms var(--ease-spring);
+}
+.ibox-channel-face:hover .ibox-channel-icon {
+  scale: 1.05;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ibox-channel-decor-img { animation: none; }
+}
+html[data-perf="lite"] .ibox-channel-decor-img {
+  animation: none;
+}

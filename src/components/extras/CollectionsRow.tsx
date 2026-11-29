@@ -129,7 +129,7 @@ function GameHero({ game, className }: { game?: Game; className?: string }) {
   return <img src={url} alt="" draggable={false} className={`object-cover ${className ?? ""}`} />;
 }
 /** Image personnalisée d'une collection (fichier local), en URL blob. */
-function useCollectionArt(id: number, kind: "logo" | "hero" | "icon", stamp?: number) {
+export function useCollectionArt(id: number, kind: "logo" | "hero" | "icon", stamp?: number) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!stamp) return setUrl(null);

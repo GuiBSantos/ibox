@@ -28,6 +28,11 @@ export interface AppTheme {
    * deux lisent la même disposition (`homeTiles`) : la personnalisation reste commune.
    */
   home?: "tiles" | "channels";
+  /**
+   * Mode imposé : `light` = toujours clair, quel que soit le réglage Clair / Sombre (gardé tel
+   * quel, il revient avec un autre thème). Pour un thème pensé pour un seul mode.
+   */
+  scheme?: "light";
 }
 
 /** `light-dark()` pour les variables d'un thème complet. */
@@ -154,7 +159,7 @@ export const APP_THEMES: AppTheme[] = [
   { id: "brume", name: "Brume", note: "Gris bleutés, sobre mais présent", colors: ["#E6EAF0", "#7F98B8", "#9A92C8", "#88B8AA", "#D6A48C"], vars: v("#E6EAF0", "#D6DCE6", "#7F98B8", "#9A92C8", "#88B8AA", "#D6A48C", "#161B23", "#202733", "#5E7BA0") },
   { id: "bonbon", name: "Bonbon", note: "Couleurs acidulées, très joueuses", colors: ["#FFE8F7", "#29C2FF", "#C35CFF", "#33E39A", "#FF5FA2"], vars: v("#FFE8F7", "#FCD3EE", "#29C2FF", "#C35CFF", "#33E39A", "#FF5FA2", "#25132A", "#341B3B", "#E040A0", true) },
   { id: "sable", name: "Sable", note: "Désert doré et terre cuite", colors: ["#F6E9D2", "#E0A852", "#C98A6B", "#A8B866", "#D9694A"], vars: v("#F6E9D2", "#EDDAB8", "#E0A852", "#C98A6B", "#A8B866", "#D9694A", "#241B10", "#33271A", "#C8862E") },
-  { id: "wii", name: "Wii", note: "Thème complet : blanc, gris clair et cyan, touches en pilule", colors: ["#F2F4F6", "#34BEED", "#FFFFFF", "#C6CDD4", "#3A434C"], vars: WII, full: true, home: "channels" },
+  { id: "wii", name: "Wii", note: "Thème complet : blanc, gris clair et cyan, touches en pilule", colors: ["#F2F4F6", "#34BEED", "#FFFFFF", "#C6CDD4", "#3A434C"], vars: WII, full: true, home: "channels", scheme: "light" },
   { id: "aurore", name: "Aurore", note: "Rose, orange et ciel du matin", colors: ["#FFE7E4", "#FF7E9D", "#6FB6FF", "#FFB55C", "#FF8066"], vars: v("#FFE7E4", "#FFD5CF", "#6FB6FF", "#FF7E9D", "#FFB55C", "#FF8066", "#2A1618", "#3A2023", "#F2607F") },
 ];
 

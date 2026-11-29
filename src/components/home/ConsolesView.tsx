@@ -19,6 +19,7 @@ import { usePerformanceMode } from "@/services/budget";
 import { Icon } from "@/components/ui/Icon";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { ArtworkPicker } from "@/components/assets/ArtworkPicker";
+import "./platformsKey.css";
 
 const CARD_SPRING = { type: "spring" as const, stiffness: 320, damping: 30, mass: 0.9 };
 const BRAND_ORDER = ["Nintendo", "Sony", "Microsoft", "Sega", "Atari", "Windows", "Google"];
@@ -369,16 +370,16 @@ function PlatformsKey({ onOpen }: { onOpen: () => void }) {
       data-focusable
       data-focus-id="all-platforms"
       onClick={() => { sound.play("enter"); onOpen(); }}
-      className="ibox-focusable group flex h-14 shrink-0 items-center gap-3 rounded-full bg-[var(--brand)] py-1.5 pr-5 pl-2 text-left text-[var(--brand-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_4px_0_var(--key-line)] transition-transform duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:translate-y-0.5 [--ring-radius:999px]"
+      className="ibox-focusable ibox-platforms-key group flex h-14 shrink-0 items-center gap-3 rounded-full bg-[var(--brand)] py-1.5 pr-5 pl-2 text-left text-[var(--brand-on)] shadow-[inset_0_0_0_2.5px_var(--key-line),0_4px_0_var(--key-line)] transition-transform duration-200 ease-[var(--ease-spring)] hover:-translate-y-0.5 active:translate-y-0.5 [--ring-radius:999px]"
     >
-      <span className="grid size-11 place-items-center rounded-full bg-white/90">
+      <span className="ibox-platforms-key-logo grid size-11 place-items-center rounded-full bg-white/90">
         <img src="/logo.svg" alt="" draggable={false} className="size-8 transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-rotate-12 group-hover:scale-110" />
       </span>
       <span className="flex flex-col leading-tight">
         <span className="font-display text-[1.05rem] font-semibold">iBox Platforms</span>
         <span className="text-[0.8rem] font-bold opacity-80">Consoles et émulateurs</span>
       </span>
-      <Icon name="chevronRight" size="1.1em" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+      <span className="ibox-platforms-key-arrow grid"><Icon name="chevronRight" size="1.1em" className="transition-transform duration-200 group-hover:translate-x-0.5" /></span>
     </button>
   );
 }

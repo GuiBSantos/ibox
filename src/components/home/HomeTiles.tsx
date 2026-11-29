@@ -8,7 +8,7 @@ import { useConsoleMode } from "@/services/interactionMode";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
 import { createPortal } from "react-dom";
-import "./jacket.css";
+import { AnimatedJacket } from "./AnimatedJacket";
 import { SPRING, TWEEN } from "@/motion/tokens";
 import { useSettings } from "@/services/settings";
 import { useCollections, useCollectionStyles } from "@/services/extras";
@@ -101,14 +101,15 @@ export function GameTile({ tile, editing }: { tile: Tile; editing?: boolean }) {
   const go = useNav((s) => s.go);
   if (!game) return <div className="grid h-full place-items-center rounded-tile border-2 border-dashed border-ink/15 text-ink-faint"><Icon name="front" size="2em" /></div>;
   const visual = tile.config?.visual ?? "cover";
-  // jaquette seule : rien d'autre que la jaquette, au centre
-  const showName = visual !== "jacket" && tile.config?.showName !== false;
+  // jaquette : rien d'autre qu'elle, au centre et animée (l'ancienne « Jaquette seule » aussi)
+  const jacket = visual === "cover" || visual === "jacket";
+  const showName = !jacket && tile.config?.showName !== false;
   return (
     <button
       data-focusable={editing ? undefined : true}
       tabIndex={editing ? -1 : undefined}
       // jaquette : elle s'envole jusqu'au boîtier à l'ouverture de la fiche (components/game/CoverFlight)
-      data-cover-flight={visual === "cover" || visual === "jacket" ? game.id : undefined}
+      data-cover-flight={jacket ? game.id : undefined}
       onClick={() => { sound.play("enter"); go({ name: "game", gameId: game.id }); }}
       aria-label={game.title}
       className="ibox-focusable ibox-lift group flex h-full w-full flex-col items-center justify-center gap-2 rounded-tile [--ring-radius:var(--radius-tile)]"
@@ -137,26 +138,8 @@ function GameVisualView({ game, visual, image }: { game: Game; visual: GameVisua
     );
   if (visual === "hero" && hero)
     return <span className={candy}><img src={hero} alt="" draggable={false} className="size-full object-cover" /></span>;
-  if (visual === "jacket") {
-    // la plus grande jaquette qui tienne dans la case, à ses proportions, avec de l'air autour
-    const aspect = requirePlatform(game.platformId).layout.coverAspect;
-    return (
-      <span className="ibox-jacket size-full">
-        <span className="ibox-jacket-body" style={{ width: `min(72cqw, calc(80cqh * ${aspect}))`, aspectRatio: String(aspect) }}>
-          <span aria-hidden className="ibox-jacket-shadow" />
-          <span className="ibox-jacket-sway block size-full">
-            {/* vignette nette (chargée tout de suite : la jaquette est la case entière) */}
-            <CoverImage game={game} className="size-full" rounded="rounded-[0.55rem]" sheen={false} thumb={480} />
-          </span>
-        </span>
-      </span>
-    );
-  }
-  return (
-    <span className="aspect-[3/4.2] w-[min(100cqw,calc(100cqh*3/4.2))]">
-      <CoverImage game={game} className="size-full" rounded="rounded-[0.7rem]" />
-    </span>
-  );
+  // jaquette : seule, centrée, animée (figures au hasard)
+  return <AnimatedJacket game={game} />;
 }
 
 export function TitleTile({ text }: { text?: string }) {
@@ -831,7 +814,6 @@ function AddTileDialog({ present, onClose, onPick }: { present: Set<TileType>; o
 
 const VISUELS: { v: GameVisual; label: string }[] = [
   { v: "cover", label: "Jaquette" },
-  { v: "jacket", label: "Jaquette seule" },
   { v: "logo", label: "Logo" },
   { v: "hero", label: "Illustration" },
   { v: "image", label: "Autre image" },
@@ -903,10 +885,10 @@ function GameTileEditor({ tile, onClose, onSave }: { tile: Tile | null; onClose:
               {!shown.length && <p className="col-span-full py-6 text-center font-semibold text-ink-soft">Aucun jeu ne correspond.</p>}
             </div>
           </div>
-          <Choices label="Son image" value={c.visual ?? "cover"} options={VISUELS.map((x) => ({ value: x.v, label: x.label }))}
+          <Choices label="Son image" value={c.visual === "jacket" ? "cover" : c.visual ?? "cover"} options={VISUELS.map((x) => ({ value: x.v, label: x.label }))}
             onChange={(v) => (v === "image" ? setPicking(true) : set({ visual: v }))} />
           <Choices label="Taille" value={draft.size} options={sizesOf("game").map((z) => ({ value: z, label: TAILLE[z] }))} onChange={(z) => setDraft((d) => ({ ...d, size: z }))} />
-          {c.visual !== "jacket" && <Choices label="Son nom" value={c.showName === false ? "non" : "oui"} options={[{ value: "oui", label: "Affiché" }, { value: "non", label: "Caché" }]} onChange={(v) => set({ showName: v === "oui" })} />}
+          {c.visual !== "jacket" && (c.visual ?? "cover") !== "cover" && <Choices label="Son nom" value={c.showName === false ? "non" : "oui"} options={[{ value: "oui", label: "Affiché" }, { value: "non", label: "Caché" }]} onChange={(v) => set({ showName: v === "oui" })} />}
           <div className={MODAL_ACTIONS}>
             <Button variant="ghost" onClick={onClose}>Annuler</Button>
             <Button variant="primary" icon="check" disabled={!c.gameId} onClick={() => onSave(draft)}>{tile ? "Enregistrer" : "Ajouter à l'accueil"}</Button>

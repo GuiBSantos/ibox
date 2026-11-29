@@ -9,3 +9,13 @@ html[data-pack-cursor] :is(input, textarea, [contenteditable="true"]) {
 html[data-pack-cursor] :is(.cursor-grab, .cursor-grabbing, .cursor-grabbing *) {
   cursor: var(--pack-cursor-grab) !important;
 }
+
+/* Changement de pack (`components/shell/PackSwitch.tsx`) : un anneau cyan respire autour de l'aperçu */
+.ibox-pack-switch-ring {
+  box-shadow: 0 0 0 4px #34beed;
+  animation: ibox-pack-switch-ring 1.1s ease-in-out infinite;
+}
+@keyframes ibox-pack-switch-ring {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}

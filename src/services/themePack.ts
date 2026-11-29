@@ -190,6 +190,20 @@ export function playPackStartup(): void {
   }, 250);
 }
 
+/** Jingle de démarrage tout de suite (changement de pack : on arrive sur l'accueil à cet instant). */
+export function playPackStartupNow(): void {
+  stopStartupWait();
+  startupPlayed = true;
+  const url = useThemePack.getState().startup;
+  const { soundEnabled, soundVolume } = useSettings.getState();
+  if (!url || !soundEnabled || soundVolume <= 0) return;
+  const el = new Audio(url);
+  el.volume = Math.min(1, soundVolume * 0.8);
+  const restore = music.duck();
+  el.onended = () => restore();
+  void el.play().catch(() => restore());
+}
+
 /** Pauses de 250 ms sans rien devant l'accueil avant le jingle de démarrage. */
 const STARTUP_CALM_TICKS = 3;
 let startupWait = 0;
@@ -286,6 +300,7 @@ function clearApplied(): void {
   root.style.removeProperty("--pack-cursor");
   root.style.removeProperty("--pack-cursor-grab");
   sound.clearSoundFiles();
+  music.holdForTrack(false);
   void music.setTrack(null).catch(() => undefined);
   stopPackJingle();
   stopStartupWait();
@@ -310,6 +325,18 @@ export async function loadThemePack(): Promise<void> {
     }
     const { manifest } = pack;
     const url = (file: string) => fileUrl(pack.id, file);
+    // la musique du pack d'abord : l'air d'iBox se tait dès maintenant, la piste se lit en parallèle
+    const menu = manifest.music?.menu;
+    let trackError: string | null = null;
+    const track = menu
+      ? (music.holdForTrack(true),
+        url(menu)
+          .then((u) => (loadedFor === key ? music.setTrack(u) : undefined))
+          .catch((e) => {
+            trackError = `Musique du pack illisible (${menu}) : ${e instanceof Error ? e.message : String(e)}`;
+            music.holdForTrack(false);
+          }))
+      : Promise.resolve();
     const images: PackState["images"] = {};
     await Promise.all(
       Object.entries(manifest.images ?? {}).map(async ([slot, files]) => {
@@ -332,18 +359,17 @@ export async function loadThemePack(): Promise<void> {
     };
     if (await cursor(manifest.cursor?.default, "--pack-cursor")) root.dataset.packCursor = "";
     await cursor(manifest.cursor?.grab ?? manifest.cursor?.default, "--pack-cursor-grab");
-    const menu = manifest.music?.menu;
-    if (menu) void url(menu).then((u) => (loadedFor === key ? music.setTrack(u) : undefined)).catch(() => undefined);
     const event = (file?: string) => (file ? url(file).catch(() => undefined) : Promise.resolve(undefined));
     const startup = (await event(manifest.music?.startup)) ?? null;
     const [arrive, tabHome, tabConsoles] = await Promise.all([event(manifest.events?.arrive), event(manifest.events?.tabHome), event(manifest.events?.tabConsoles)]);
     const jingles = Object.fromEntries(
       (await Promise.all(Object.entries(manifest.jingles ?? {}).map(async ([k, f]) => [k, await event(f)] as const))).filter((e): e is readonly [string, string] => !!e[1]),
     );
+    await track;
     if (loadedFor !== key) return;
     // le pack vient d'être choisi (ou iBox de démarrer) : son jingle se rejoue à l'arrivée sur l'accueil
     startupPlayed = false;
-    useThemePack.setState({ manifest, images, active: true, error: null, startup, events: { arrive, tabHome, tabConsoles }, jingles });
+    useThemePack.setState({ manifest, images, active: true, error: trackError, startup, events: { arrive, tabHome, tabConsoles }, jingles });
     attachJingles();
   } catch (e) {
     useThemePack.setState({ error: e instanceof Error ? e.message : String(e) });
@@ -385,7 +411,7 @@ export async function installPack(from: "file" | "folder"): Promise<string | nul
   await refreshPacks();
   // réinstaller le pack actif : on le relit (même identifiant, fichiers nouveaux)
   loadedFor = null;
-  await activatePack(id);
+  await switchPack(id, true);
   return usePackLibrary.getState().packs.find((p) => p.id === id)?.manifest.name ?? id;
 }
 
@@ -519,4 +545,55 @@ function attachJingles(): void {
     offNav();
     document.removeEventListener("visibilitychange", onHidden);
   };
+}
+
+// ——— changement de pack : transition et retour à l'accueil ———
+
+export interface PackSwitchState {
+  phase: "idle" | "cover" | "reveal";
+  name: string;
+  preview?: string;
+  /** centre du rideau : la carte choisie */
+  x: number;
+  y: number;
+}
+
+export const usePackSwitch = create<PackSwitchState>(() => ({ phase: "idle", name: "", x: 0, y: 0 }));
+
+const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+/**
+ * Change de pack (ou revient à `null`, Default) avec une transition : un rideau part de la carte
+ * choisie et couvre l'écran sur l'aperçu du pack, le pack s'applique dessous, iBox revient à
+ * l'accueil, puis le rideau s'ouvre sur le son de démarrage du pack. `force` : même si ce pack est
+ * déjà actif (réinstallation).
+ */
+export async function switchPack(id: string | null, force = false): Promise<void> {
+  const s = useSettings.getState();
+  if (!force && (s.themePack ?? null) === id) return;
+  if (usePackSwitch.getState().phase !== "idle") return;
+  const reduced = s.motion === "reduced" || (s.motion !== "full" && typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const pack = id ? usePackLibrary.getState().packs.find((p) => p.id === id) : undefined;
+  const r = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement.getBoundingClientRect() : null;
+  usePackSwitch.setState({
+    phase: "cover",
+    name: pack?.manifest.name ?? "Default",
+    preview: pack?.preview,
+    x: r ? r.left + r.width / 2 : window.innerWidth / 2,
+    y: r ? r.top + r.height / 2 : window.innerHeight / 2,
+  });
+  try {
+    await wait(reduced ? 120 : 520);
+    const start = performance.now();
+    await activatePack(id);
+    // retour à l'accueil, comme une console qu'on rallume sur son menu
+    useNav.getState().home();
+    await wait(Math.max(0, (reduced ? 200 : 700) - (performance.now() - start)));
+  } finally {
+    usePackSwitch.setState({ phase: "reveal" });
+    if (id) playPackStartupNow();
+    else sound.play("home");
+    await wait(reduced ? 150 : 620);
+    usePackSwitch.setState({ phase: "idle" });
+  }
 }

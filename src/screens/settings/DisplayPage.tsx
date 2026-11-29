@@ -20,9 +20,10 @@ import { usePlatformArt, usePlatformArtStore } from "@/services/platformArt";
 import { hasMedia, useMediaUrl } from "@/art/useMediaUrl";
 import { APP_THEMES } from "@/theme/appThemes";
 import { wallpaperApi } from "@/services/wallpaper";
-import { activatePack, installPack, removePack, usePackLibrary, refreshPacks, type InstalledPack } from "@/services/themePack";
+import { installPack, removePack, switchPack, usePackLibrary, useThemePack, refreshPacks, type InstalledPack } from "@/services/themePack";
 import { Modal, MODAL_ACTIONS } from "@/components/ui/Modal";
 import { isTauri } from "@/services/native";
+import { useForcedLight } from "@/app/shellState";
 import { ArtworkPicker } from "@/components/assets/ArtworkPicker";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { matchesQuery } from "@/domain/text";
@@ -59,6 +60,7 @@ function InteractionGroup() {
 
 export function DisplayPage() {
   const s = useSettings();
+  const forcedLight = useForcedLight();
   return (
     <>
       <Group title="Langue" icon="globe">
@@ -84,7 +86,8 @@ export function DisplayPage() {
         </Row>
       </Group>
       <Group title="Mode" icon="sparkle">
-        <div data-nav-group="settings-mode" className="grid grid-cols-3 gap-3 border-none py-1">
+        {forcedLight && <p className="mb-2 text-[0.82rem] font-semibold text-ink-soft">Ce thème est toujours clair. Votre choix ci-dessous revient avec un autre thème.</p>}
+        <div data-nav-group="settings-mode" className={`grid grid-cols-3 gap-3 border-none py-1 ${forcedLight ? "opacity-55" : ""}`}>
           {(
             [
               { value: "system", label: "Système", note: isLinux() ? "Suit le système" : "Suit Windows" },
@@ -271,6 +274,8 @@ function ThemePacksGroup() {
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<InstalledPack | null>(null);
   const [adding, setAdding] = useState(false);
+  // problème du pack actif (fichier illisible…) : affiché ici plutôt que perdu
+  const packError = useThemePack((p) => (s.themePack ? p.error : null));
   const native = isTauri();
   useEffect(() => { if (!loaded) void refreshPacks(); }, [loaded]);
   const run = async (fn: () => Promise<unknown>, cue: "select" | "save" | "off" = "select") => {
@@ -295,7 +300,7 @@ function ThemePacksGroup() {
       <div data-nav-group="themes-packs" className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3 border-none py-1">
         <ChoiceCard
           active={!s.themePack}
-          onClick={() => void run(() => activatePack(null))}
+          onClick={() => void run(() => switchPack(null))}
           label="Default"
           preview={<ThemeMiniature colors={palette.colors} />}
           raw
@@ -304,7 +309,7 @@ function ThemePacksGroup() {
           <div key={p.id} className="relative h-full">
             <ChoiceCard
               active={s.themePack === p.id}
-              onClick={() => void run(() => activatePack(p.id))}
+              onClick={() => void run(() => switchPack(p.id))}
               label={p.manifest.name}
               preview={<PackPreview pack={p} />}
               raw
@@ -341,7 +346,7 @@ function ThemePacksGroup() {
           </div>
         </Modal>
       )}
-      {error && <p role="alert" className="mt-2 text-[0.85rem] font-bold text-peach-deep">{error}</p>}
+      {(error ?? packError) && <p role="alert" data-no-i18n className="mt-2 text-[0.85rem] font-bold text-peach-deep">{error ?? packError}</p>}
       {removing && (
         <Modal title={`Désinstaller « ${removing.manifest.name} » ?`} onClose={() => setRemoving(null)} width="30rem">
           <p className="text-[0.95rem] font-semibold text-ink-soft">

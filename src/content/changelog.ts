@@ -10,6 +10,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: "1.0.38",
+    date: "2026-11-29",
+    highlights: [
+      { icon: "front", title: "Des jaquettes vivantes", text: "Une case Jeu montre sa jaquette seule, sans texte, au centre. Elle flotte doucement et fait de temps en temps une figure au hasard : un tour sur elle-même, un saut, un salto, un dandinement ou une toupie." },
+      { icon: "sparkle", title: "Changer de pack, en douceur", text: "Choisir un pack de thème ou revenir à Default lance une petite transition sur l’aperçu du pack, puis iBox revient à l’accueil sur le son de démarrage du pack. La musique du pack remplace vraiment celle d’iBox, et tous les boutons prennent les sons du pack." },
+      { icon: "grid", title: "Des chaînes plus soignées", text: "Dans le thème Wii, une décoration animée se pose au centre de sa chaîne au lieu de la déborder, une icône de collection devient une bannière, le fond des collections s’affiche de nouveau, et le survol d’une chaîne à la souris fait son petit son." },
+      { icon: "sparkle", title: "Le thème Wii toujours clair", text: "Le thème Wii s’affiche toujours en clair. Votre réglage Clair ou Sombre n’est pas touché : il revient avec un autre thème." },
+      { icon: "gamepad", title: "iBox Platforms se fait remarquer", text: "Dans l’onglet Consoles, la touche iBox Platforms gigote de temps en temps pour rappeler où trouver toutes les consoles et leurs émulateurs." },
+    ],
+  },
+  {
     version: "1.0.37",
     date: "2026-11-29",
     highlights: [

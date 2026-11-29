@@ -7,7 +7,8 @@ import { useNav } from "@/app/navigation";
 import { useHomeTab } from "@/app/homeTab";
 import { useReducedMotion, useScreenActive } from "@/app/shellState";
 import { CoverImage } from "@/components/game/CoverImage";
-import { CollectionTile } from "@/components/extras/CollectionsRow";
+import { CollectionTile, openCollection, useCollectionArt } from "@/components/extras/CollectionsRow";
+import { useCollections, useCollectionStyles } from "@/services/extras";
 import { PlatformGlyph } from "@/components/platform/PlatformGlyph";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useInterfaceSleep } from "@/services/performance";
@@ -276,6 +277,15 @@ function ChannelZoom() {
   );
 }
 
+/** Survol d'une chaîne : un son de déplacement, pas plus d'un toutes les 90 ms (balayage rapide). */
+let lastTick = 0;
+function hoverTick(): void {
+  const now = performance.now();
+  if (now - lastTick < 90) return;
+  lastTick = now;
+  sound.play("move");
+}
+
 /** Chaîne : un seul élément focalisable qui remplit le cadre. */
 function ChannelButton({ label, onOpen, children, title, focusId, jingle }: {
   label: string;
@@ -293,6 +303,8 @@ function ChannelButton({ label, onOpen, children, title, focusId, jingle }: {
       data-focusable
       data-focus-id={focusId}
       aria-label={label}
+      // survol à la souris : le petit son de déplacement, comme quand la manette passe d'une chaîne à l'autre
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") hoverTick(); }}
       onClick={(e) => {
         // appui sur une chaîne, puis son d'arrivée dans l'écran qu'elle ouvre
         sound.play("enter");
@@ -342,10 +354,49 @@ function ChannelFace({ tile, visible }: { tile: Tile; visible: boolean }) {
       return <GameTile tile={tile} />;
     case "collection":
     case "image":
-      return tile.config?.collectionId !== undefined ? <CollectionTile collectionId={tile.config.collectionId} /> : null;
+      return tile.config?.collectionId !== undefined ? <CollectionFace id={tile.config.collectionId} /> : null;
     default:
       return null;
   }
+}
+
+/**
+ * Collection ou décoration dans une chaîne. Les cases de l'accueil en cases sont pensées carrées :
+ * dans une chaîne large, une décoration (image, GIF) est réduite au centre, et une icône iiDB devient
+ * une bannière (l'icône floutée en fond, l'icône nette au centre). Les autres collections gardent leur
+ * carte (fond choisi, jaquettes).
+ */
+function CollectionFace({ id }: { id: number }) {
+  const collection = useCollections((s) => s.list.find((c) => c.id === id));
+  const style = useCollectionStyles((s) => s.styles[id]);
+  const icon = useCollectionArt(id, "icon", style?.iconStamp);
+  const [pixel, setPixel] = useState(false);
+  if (!collection) return null;
+  // petit sprite (pixel art) : agrandi net, sans flou
+  const onLoad = (e: React.SyntheticEvent<HTMLImageElement>) => setPixel(Math.max(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight) <= 160);
+  if (style?.decor) {
+    return (
+      <div className="ibox-channel-decor relative grid place-items-center" aria-label={collection.name} role="img">
+        {icon && <img src={icon} alt="" draggable={false} onLoad={onLoad} style={{ imageRendering: pixel ? "pixelated" : undefined }} className="ibox-channel-decor-img" />}
+      </div>
+    );
+  }
+  if (style?.iconStamp && icon) {
+    return (
+      <ChannelButton label={collection.name} onOpen={() => openCollection(id)}>
+        <img src={icon} alt="" draggable={false} aria-hidden className="absolute inset-0 size-full scale-150 object-cover opacity-55 blur-2xl" />
+        <div className="ibox-channel-gloss absolute inset-0" />
+        <img src={icon} alt="" draggable={false} onLoad={onLoad} style={{ imageRendering: pixel ? "pixelated" : undefined }} className="ibox-channel-icon" />
+      </ChannelButton>
+    );
+  }
+  // une carte de collection est faite de deux boutons (la carte et sa roue « Modifier ») :
+  // un conteneur les garde ensemble, sinon la roue s'étirait sur toute la chaîne et cachait le fond
+  return (
+    <div className="ibox-channel-collection relative overflow-hidden">
+      <CollectionTile collectionId={id} />
+    </div>
+  );
 }
 
 /** Un jeu : sa jaquette debout sur un fond tiré d'elle (flou), son nom dessous ; son disque tourne derrière (pack). */
